@@ -231,7 +231,7 @@ setup, selects no fastest row and computes no ratio.
 
 | Field | Values |
 |---|---|
-| `likelihood.dataset_type` | `imaging`, `interferometer`, `datacube`, `point_source_image`, `point_source_source`, `multi_galaxy`, `group`, `cluster`, `multi_dataset`, `weak` |
+| `likelihood.dataset_type` | `imaging`, `interferometer`, `datacube`, `point_source_image`, `point_source_source`, `multi_galaxy`, `multi_galaxy_hard`, `group`, `cluster`, `multi_dataset`, `weak` |
 | `likelihood.variant` | non-empty string, e.g. `delaunay`, `mge`, `source_plane` |
 | `setup.backend` | `numba`, `jax` |
 | `setup.device` | `cpu`, `gpu` |
