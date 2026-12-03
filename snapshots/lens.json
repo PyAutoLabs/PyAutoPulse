@@ -3,8 +3,8 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "16dde88ab87507a2b7ee2a92d1ee312661ca094b",
-  "fetched_at": "2026-11-28T11:37:05Z",
+  "commit": "b9bb627ffba5f33b2dd2f7ec8bf078385769d959",
+  "fetched_at": "2026-12-03T09:52:11Z",
   "summary": {
     "archive_record_count": 103,
     "comparison_policy": {
@@ -1861,14 +1861,14 @@
         "cells": 232
       },
       "observed": {
-        "current": 685,
-        "records": 1630,
-        "superseded": 945
+        "current": 695,
+        "records": 1642,
+        "superseded": 947
       }
     },
     "evidence_updated_at": null,
     "evidence_updated_at_reason": "No common measurement wall-clock across legacy evidence; inspect each record's measured_at.",
-    "generated_at": "2026-11-28T10:36:48Z",
+    "generated_at": "2026-12-03T09:12:51Z",
     "hazards": [],
     "limitations": [
       "Phase-0 labels (autolens_profiling#442): nothing was re-measured. A current record is the canonical cell row on a reference host class for a planned baseline cell.",
@@ -4812,6 +4812,34 @@
         "path": "results/multi_galaxy/rectangular/hst/numba_cpu_sparse_fp64/hpc_ral_cpu/parity.json",
         "record_id": "lifecycle/b7ba7f751e33237bf6a3",
         "setup_id": "numba_cpu_sparse_fp64",
+        "status": "match"
+      },
+      {
+        "host_class": "hpc_ral_cpu",
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "location": "cell",
+        "model_variant": "default",
+        "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/parity.json",
+        "record_id": "lifecycle/df2e10036c962e713a2e",
+        "setup_id": "jax_cpu_dense_fp64",
+        "status": "match"
+      },
+      {
+        "host_class": "hpc_a100",
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "location": "cell",
+        "model_variant": "default",
+        "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/parity.json",
+        "record_id": "lifecycle/da9dda3f0097b32e1c76",
+        "setup_id": "jax_gpu_dense_fp64",
         "status": "match"
       },
       {
@@ -7895,7 +7923,7 @@
         "setup_id": "jax_cpu_dense_fp64"
       }
     ],
-    "producer_revision": "6a027974162c3eb4bc6310bf192fcea07e38c411",
+    "producer_revision": "3423ed0252b3379dc1764e21db9c91049737bb8b",
     "project": "autolens_profiling",
     "recommendations": [],
     "records": [
@@ -45631,6 +45659,157 @@
           "slq_log_det_regularization_p16_m80.first_call_s": 0.0059819770976901054,
           "slq_log_det_regularization_p16_m80.lower_s": 0.0789744509384036,
           "slq_p16_m320_vmap16.first_call_s": 2.4938396867364645
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/breakdown.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/fit.png",
+            "sha256": "8526b95532fc44f9a40f6f294e6079dd16180baa91c68eda9f7c7efe963c400d"
+          }
+        ],
+        "host_class": "hpc_a100",
+        "id": "lifecycle/278c435efa9a4a753753",
+        "identity": {
+          "backend": "gpu",
+          "device": "a100",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "gpu",
+            "cache_fresh": true,
+            "cpu_count": 124,
+            "device": "cuda:0",
+            "hostname": "euclid-ral-gpu-2",
+            "nvidia_smi": "NVIDIA A100 80GB PCIe, 571 MiB, 81920 MiB",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T14:21:00Z",
+        "measurement": "breakdown",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/e7a018ac254a602f17bc",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "statistic": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "component_total",
+        "model_variant": "default",
+        "pointers": {
+          "component_total": "/total_step_by_step",
+          "prefix_1.steady_per_call_s": "/jit_phases/prefix_1/steady_per_call_s",
+          "prefix_2.steady_per_call_s": "/jit_phases/prefix_2/steady_per_call_s",
+          "prefix_3.steady_per_call_s": "/jit_phases/prefix_3/steady_per_call_s",
+          "prefix_4.steady_per_call_s": "/jit_phases/prefix_4/steady_per_call_s",
+          "prefix_5.steady_per_call_s": "/jit_phases/prefix_5/steady_per_call_s",
+          "prefix_6.steady_per_call_s": "/jit_phases/prefix_6/steady_per_call_s",
+          "prefix_7.steady_per_call_s": "/jit_phases/prefix_7/steady_per_call_s",
+          "steps.Blurred image (non-linear light)": "/steps/Blurred image (non-linear light)",
+          "steps.Data vector D (mapping + PSF)": "/steps/Data vector D (mapping + PSF)",
+          "steps.Mapped reconstruction, chi-squared & log evidence": "/steps/Mapped reconstruction, chi-squared & log evidence",
+          "steps.Ray-trace grids (tracer)": "/steps/Ray-trace grids (tracer)",
+          "steps.Reconstruction (NNLS)": "/steps/Reconstruction (NNLS)",
+          "steps.Regularization (F + H)": "/steps/Regularization (F + H)"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-gpu-2",
+          "measured_at": "2026-12-02T14:21:00Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax gpu: one device; cpus_per_eval = NPROC host threads",
+          "devices_per_eval": 1,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.416462,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/7f113ac1a5e43e3e568d",
+        "setup": {
+          "backend": "jax",
+          "device": "gpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_gpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "component_total": 0.013855179399251938,
+          "prefix_1.steady_per_call_s": 0.0009979035705327988,
+          "prefix_2.steady_per_call_s": 0.0010078215040266515,
+          "prefix_3.steady_per_call_s": 0.008387294597923756,
+          "prefix_4.steady_per_call_s": 0.008300612168386578,
+          "prefix_5.steady_per_call_s": 0.008451472129672765,
+          "prefix_6.steady_per_call_s": 0.013847241504117846,
+          "prefix_7.steady_per_call_s": 0.013855179399251938,
+          "steps.Blurred image (non-linear light)": 9.917933493852659e-06,
+          "steps.Data vector D (mapping + PSF)": 0.007379473093897105,
+          "steps.Mapped reconstruction, chi-squared & log evidence": 7.937895134091377e-06,
+          "steps.Ray-trace grids (tracer)": 0.0009979035705327988,
+          "steps.Reconstruction (NNLS)": 0.005395769374445081,
+          "steps.Regularization (F + H)": 0.00015085996128618752
         }
       },
       {
@@ -88645,6 +88824,170 @@
         }
       },
       {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/breakdown.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/fit.png",
+            "sha256": "8526b95532fc44f9a40f6f294e6079dd16180baa91c68eda9f7c7efe963c400d"
+          }
+        ],
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/51e2fa00b5e5ed65c0d9",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 252,
+            "device": "cpu:0",
+            "hostname": "euclid-ral-compute-2",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_cpu_multi_thread_eigen=false --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T22:20:19Z",
+        "measurement": "compile",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/8682865397f55b96468d",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "statistic": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "prefix_1.compile_s",
+        "model_variant": "default",
+        "pointers": {
+          "prefix_1.compile_s": "/jit_phases/prefix_1/compile_s",
+          "prefix_1.first_call_s": "/jit_phases/prefix_1/first_call_s",
+          "prefix_1.lower_s": "/jit_phases/prefix_1/lower_s",
+          "prefix_2.compile_s": "/jit_phases/prefix_2/compile_s",
+          "prefix_2.first_call_s": "/jit_phases/prefix_2/first_call_s",
+          "prefix_2.lower_s": "/jit_phases/prefix_2/lower_s",
+          "prefix_3.compile_s": "/jit_phases/prefix_3/compile_s",
+          "prefix_3.first_call_s": "/jit_phases/prefix_3/first_call_s",
+          "prefix_3.lower_s": "/jit_phases/prefix_3/lower_s",
+          "prefix_4.compile_s": "/jit_phases/prefix_4/compile_s",
+          "prefix_4.first_call_s": "/jit_phases/prefix_4/first_call_s",
+          "prefix_4.lower_s": "/jit_phases/prefix_4/lower_s",
+          "prefix_5.compile_s": "/jit_phases/prefix_5/compile_s",
+          "prefix_5.first_call_s": "/jit_phases/prefix_5/first_call_s",
+          "prefix_5.lower_s": "/jit_phases/prefix_5/lower_s",
+          "prefix_6.compile_s": "/jit_phases/prefix_6/compile_s",
+          "prefix_6.first_call_s": "/jit_phases/prefix_6/first_call_s",
+          "prefix_6.lower_s": "/jit_phases/prefix_6/lower_s",
+          "prefix_7.compile_s": "/jit_phases/prefix_7/compile_s",
+          "prefix_7.first_call_s": "/jit_phases/prefix_7/first_call_s",
+          "prefix_7.lower_s": "/jit_phases/prefix_7/lower_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-compute-2",
+          "measured_at": "2026-12-02T22:20:19Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
+          "devices_per_eval": 0,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 0.982,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/17ed3dfcbc4498b77617",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_dense_fp64",
+        "status": "superseded",
+        "superseded_by": "lifecycle/9a77acdb62b8b944f9fd",
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "prefix_1.compile_s": 0.26343916403129697,
+          "prefix_1.first_call_s": 0.012738957069814205,
+          "prefix_1.lower_s": 0.7111637438647449,
+          "prefix_2.compile_s": 0.4330549680162221,
+          "prefix_2.first_call_s": 0.008324370021000504,
+          "prefix_2.lower_s": 2.056852276902646,
+          "prefix_3.compile_s": 12.892828619107604,
+          "prefix_3.first_call_s": 0.04530451400205493,
+          "prefix_3.lower_s": 5.259043547092006,
+          "prefix_4.compile_s": 12.447387338848785,
+          "prefix_4.first_call_s": 0.07747941510751843,
+          "prefix_4.lower_s": 5.423495173919946,
+          "prefix_5.compile_s": 11.406922049121931,
+          "prefix_5.first_call_s": 0.05890513211488724,
+          "prefix_5.lower_s": 5.54255063412711,
+          "prefix_6.compile_s": 8.384303892031312,
+          "prefix_6.first_call_s": 0.05464909691363573,
+          "prefix_6.lower_s": 5.0085679742041975,
+          "prefix_7.compile_s": 11.368541076080874,
+          "prefix_7.first_call_s": 0.053482751129195094,
+          "prefix_7.lower_s": 6.304921649163589
+        }
+      },
+      {
         "class": "secondary",
         "day_zero": null,
         "decision_id": null,
@@ -103842,6 +104185,146 @@
         }
       },
       {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/gradient.json"
+        },
+        "figures": [],
+        "gradient": {
+          "fd_h_h2_status": "fail",
+          "fd_max_rel_error": 0.034675486016296206,
+          "fd_rule": "step_sweep",
+          "fd_status": "pass",
+          "fd_sweep_classes": [
+            "agree",
+            "agree",
+            "agree"
+          ],
+          "fd_tolerance": 0.0001,
+          "finite": true,
+          "grad_over_forward": 3.3350034249250604,
+          "grad_over_forward_vmap": 4.761345882653619,
+          "hazard": false,
+          "hazard_reasons": [],
+          "n_parameters": 420
+        },
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/611f13810d5b64fda47b",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 252,
+            "device": "cpu:0",
+            "hostname": "euclid-ral-compute-2",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_cpu_multi_thread_eigen=false --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T22:22:26Z",
+        "measurement": "gradient",
+        "method": {
+          "cache_state": "warm",
+          "id": "gradient-witness",
+          "repetitions": 10,
+          "statistic": "median",
+          "synchronization": "block_until_ready on every output leaf",
+          "unknowns": {},
+          "warmup": "first call (compile) excluded from the steady median"
+        },
+        "metric": "value_and_grad.single_call_s",
+        "model_variant": "default",
+        "pointers": {
+          "forward.first_call_s": "/timings/forward.first_call_s",
+          "forward.single_call_s": "/timings/forward.single_call_s",
+          "forward.vmap_per_call_s": "/timings/forward.vmap_per_call_s",
+          "value_and_grad.first_call_s": "/timings/value_and_grad.first_call_s",
+          "value_and_grad.single_call_s": "/timings/value_and_grad.single_call_s",
+          "value_and_grad.vmap_per_call_s": "/timings/value_and_grad.vmap_per_call_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-compute-2",
+          "measured_at": "2026-12-02T22:22:26Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
+          "devices_per_eval": 0,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 8.314249,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "gradient/b417d95e67e58db982ea",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "Gradient witness: FD step sweep pass, value_and_grad 3.34x the forward call (single call); not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "forward.first_call_s": 15.412714215926826,
+          "forward.single_call_s": 0.050589767401106656,
+          "forward.vmap_per_call_s": 0.037674105071346276,
+          "value_and_grad.first_call_s": 69.57723573199473,
+          "value_and_grad.single_call_s": 0.16871704754885286,
+          "value_and_grad.vmap_per_call_s": 0.1793794450641144
+        }
+      },
+      {
         "class": "optimal",
         "day_zero": "2026.10.25.1",
         "decision_id": "interferometer-delaunay-standard-gpu-a100",
@@ -112205,6 +112688,147 @@
         }
       },
       {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/gradient.json"
+        },
+        "figures": [],
+        "gradient": {
+          "fd_h_h2_status": "fail",
+          "fd_max_rel_error": 0.03467548602813133,
+          "fd_rule": "step_sweep",
+          "fd_status": "pass",
+          "fd_sweep_classes": [
+            "agree",
+            "agree",
+            "agree"
+          ],
+          "fd_tolerance": 0.0001,
+          "finite": true,
+          "grad_over_forward": 3.071847836369715,
+          "grad_over_forward_vmap": 2.2425121920010542,
+          "hazard": false,
+          "hazard_reasons": [],
+          "n_parameters": 420
+        },
+        "host_class": "hpc_a100",
+        "id": "lifecycle/6d2b456d11073edd3c90",
+        "identity": {
+          "backend": "gpu",
+          "device": "a100",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "gpu",
+            "cache_fresh": true,
+            "cpu_count": 124,
+            "device": "cuda:0",
+            "hostname": "euclid-ral-gpu-2",
+            "nvidia_smi": "NVIDIA A100 80GB PCIe, 5405 MiB, 81920 MiB",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T14:26:18Z",
+        "measurement": "gradient",
+        "method": {
+          "cache_state": "warm",
+          "id": "gradient-witness",
+          "repetitions": 10,
+          "statistic": "median",
+          "synchronization": "block_until_ready on every output leaf",
+          "unknowns": {},
+          "warmup": "first call (compile) excluded from the steady median"
+        },
+        "metric": "value_and_grad.single_call_s",
+        "model_variant": "default",
+        "pointers": {
+          "forward.first_call_s": "/timings/forward.first_call_s",
+          "forward.single_call_s": "/timings/forward.single_call_s",
+          "forward.vmap_per_call_s": "/timings/forward.vmap_per_call_s",
+          "value_and_grad.first_call_s": "/timings/value_and_grad.first_call_s",
+          "value_and_grad.single_call_s": "/timings/value_and_grad.single_call_s",
+          "value_and_grad.vmap_per_call_s": "/timings/value_and_grad.vmap_per_call_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-gpu-2",
+          "measured_at": "2026-12-02T14:26:18Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax gpu: one device; cpus_per_eval = NPROC host threads",
+          "devices_per_eval": 1,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 4.186411,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "gradient/13a6e035f3dff9b6f203",
+        "setup": {
+          "backend": "jax",
+          "device": "gpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_gpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "Gradient witness: FD step sweep pass, value_and_grad 3.07x the forward call (single call); not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "forward.first_call_s": 22.4392120228149,
+          "forward.single_call_s": 0.012315724976360798,
+          "forward.vmap_per_call_s": 0.0033812790061347187,
+          "value_and_grad.first_call_s": 111.90299431886524,
+          "value_and_grad.single_call_s": 0.037832033121958375,
+          "value_and_grad.vmap_per_call_s": 0.0075825593958143145
+        }
+      },
+      {
         "class": "optimal",
         "day_zero": "2026.10.25.1",
         "decision_id": "multi-galaxy-rectangular-standard-gpu-a100",
@@ -116043,6 +116667,168 @@
         }
       },
       {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/runtime.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/fit.png",
+            "sha256": "8526b95532fc44f9a40f6f294e6079dd16180baa91c68eda9f7c7efe963c400d"
+          }
+        ],
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/718b910d32a246c4bf84",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 252,
+            "device": "cpu:0",
+            "hostname": "euclid-ral-compute-2",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_cpu_multi_thread_eigen=false --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T22:19:32Z",
+        "measurement": "runtime",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/7ccaf802e198af9ef0dd",
+          "repetitions": null,
+          "statistic": "median",
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "single_jit_median",
+        "model_variant": "default",
+        "pointers": {
+          "full_pipeline.steady_per_call_s": "/jit_phases/full_pipeline/steady_per_call_s",
+          "full_pipeline_vmap3.steady_per_call_s": "/jit_phases/full_pipeline_vmap3/steady_per_call_s",
+          "single_jit_block": "/full_pipeline_single_jit",
+          "single_jit_median": "/full_pipeline_single_jit_median",
+          "vmap.batch_time": "/vmap/batch_time",
+          "vmap.per_call": "/vmap/per_call"
+        },
+        "projected_node_throughput": {
+          "basis": "projected",
+          "cpus_per_eval": 8,
+          "devices_per_eval": 0,
+          "hosts": [
+            {
+              "bound_by": "cores",
+              "calls_per_s": 918.7,
+              "host": "ral_cpu_node",
+              "host_class": "hpc_ral_cpu",
+              "limits": {
+                "cores": 29,
+                "memory": 779
+              },
+              "workers": 29
+            }
+          ],
+          "not_modelled": "The sampler's batch ceiling: Nautilus evaluates at most n_batch points in parallel per batch, so a node cannot use more workers than n_batch. Shared memory bandwidth and caches between workers are also not modelled; the declared parallel efficiency stands in for them.",
+          "parallel_efficiency": {
+            "kind": "upper bound",
+            "source": "declared, unmeasured (phase 4 measures)",
+            "value": 1.0
+          },
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.181524,
+          "per_call_s": 0.031565332498090966,
+          "per_call_source": "vmap.per_call",
+          "status": "projected"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-compute-2",
+          "measured_at": "2026-12-02T22:19:32Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
+          "devices_per_eval": 0,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.181524,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/ff5ec997ff51e03dc5b5",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "full_pipeline.steady_per_call_s": 0.04210983910597861,
+          "full_pipeline_vmap3.steady_per_call_s": 0.031565332498090966,
+          "single_jit_block": 0.04210983910597861,
+          "single_jit_median": 0.0406714475248009,
+          "vmap.batch_time": 0.0946959974942729,
+          "vmap.per_call": 0.031565332498090966
+        }
+      },
+      {
         "class": "secondary",
         "day_zero": "2026.10.25.1",
         "decision_id": null,
@@ -117575,6 +118361,152 @@
         "values": {
           "abs_delta_log_likelihood": 2.7939677238464355e-08,
           "tolerance": 0.12049376604474256
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/breakdown.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/fit.png",
+            "sha256": "8526b95532fc44f9a40f6f294e6079dd16180baa91c68eda9f7c7efe963c400d"
+          }
+        ],
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/72fcef54b0dc2675978b",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 252,
+            "device": "cpu:0",
+            "hostname": "euclid-ral-compute-2",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_cpu_multi_thread_eigen=false --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T22:20:19Z",
+        "measurement": "breakdown",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/e7a018ac254a602f17bc",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "statistic": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "component_total",
+        "model_variant": "default",
+        "pointers": {
+          "component_total": "/total_step_by_step",
+          "prefix_1.steady_per_call_s": "/jit_phases/prefix_1/steady_per_call_s",
+          "prefix_2.steady_per_call_s": "/jit_phases/prefix_2/steady_per_call_s",
+          "prefix_3.steady_per_call_s": "/jit_phases/prefix_3/steady_per_call_s",
+          "prefix_4.steady_per_call_s": "/jit_phases/prefix_4/steady_per_call_s",
+          "prefix_5.steady_per_call_s": "/jit_phases/prefix_5/steady_per_call_s",
+          "prefix_6.steady_per_call_s": "/jit_phases/prefix_6/steady_per_call_s",
+          "prefix_7.steady_per_call_s": "/jit_phases/prefix_7/steady_per_call_s",
+          "steps.Blurred image (non-linear light)": "/steps/Blurred image (non-linear light)",
+          "steps.Curvature matrix F": "/steps/Curvature matrix F",
+          "steps.Data vector D (mapping + PSF)": "/steps/Data vector D (mapping + PSF)",
+          "steps.Ray-trace grids (tracer)": "/steps/Ray-trace grids (tracer)"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-compute-2",
+          "measured_at": "2026-12-02T22:20:19Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
+          "devices_per_eval": 0,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 0.982,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/17ed3dfcbc4498b77617",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "component_total": 0.04542755861766636,
+          "prefix_1.steady_per_call_s": 0.003137340093962848,
+          "prefix_2.steady_per_call_s": 0.0035261783050373197,
+          "prefix_3.steady_per_call_s": 0.041292930394411086,
+          "prefix_4.steady_per_call_s": 0.05474105852190405,
+          "prefix_5.steady_per_call_s": 0.04639256121590733,
+          "prefix_6.steady_per_call_s": 0.045961820613592864,
+          "prefix_7.steady_per_call_s": 0.04542755861766636,
+          "steps.Blurred image (non-linear light)": 0.00038883821107447156,
+          "steps.Curvature matrix F": 0.013448128127492964,
+          "steps.Data vector D (mapping + PSF)": 0.037766752089373766,
+          "steps.Ray-trace grids (tracer)": 0.003137340093962848
         }
       },
       {
@@ -127760,6 +128692,137 @@
           "full_pipeline.compile": 13.324339275015518,
           "full_pipeline.first_call": 0.17939452710561454,
           "full_pipeline.lower": 3.1892501099500805
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/runtime.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/fit.png",
+            "sha256": "8526b95532fc44f9a40f6f294e6079dd16180baa91c68eda9f7c7efe963c400d"
+          }
+        ],
+        "host_class": "hpc_a100",
+        "id": "lifecycle/7d5a0a2b290861849341",
+        "identity": {
+          "backend": "gpu",
+          "device": "a100",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "gpu",
+            "cache_fresh": true,
+            "cpu_count": 124,
+            "device": "cuda:0",
+            "hostname": "euclid-ral-gpu-2",
+            "nvidia_smi": "NVIDIA A100 80GB PCIe, 2621 MiB, 81920 MiB",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T14:27:17Z",
+        "measurement": "compile",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/0ba40c2d717ec78bdf0c",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "statistic": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "full_pipeline.compile_s",
+        "model_variant": "default",
+        "pointers": {
+          "full_pipeline.compile_s": "/jit_phases/full_pipeline/compile_s",
+          "full_pipeline.first_call_s": "/jit_phases/full_pipeline/first_call_s",
+          "full_pipeline.lower_s": "/jit_phases/full_pipeline/lower_s",
+          "full_pipeline_vmap64.first_call_s": "/jit_phases/full_pipeline_vmap64/first_call_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-gpu-2",
+          "measured_at": "2026-12-02T14:27:17Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax gpu: one device; cpus_per_eval = NPROC host threads",
+          "devices_per_eval": 1,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.749881,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/b72f81fd92f5f561734a",
+        "setup": {
+          "backend": "jax",
+          "device": "gpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_gpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "full_pipeline.compile_s": 15.2516232538037,
+          "full_pipeline.first_call_s": 0.6049076169729233,
+          "full_pipeline.lower_s": 3.8963266112841666,
+          "full_pipeline_vmap64.first_call_s": 26.059803256765008
         }
       },
       {
@@ -159347,6 +160410,136 @@
         "values": {
           "abs_delta_log_likelihood": 4.3842192098964006e-09,
           "tolerance": 3.1539482303797294e-05
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/runtime.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/fit.png",
+            "sha256": "8526b95532fc44f9a40f6f294e6079dd16180baa91c68eda9f7c7efe963c400d"
+          }
+        ],
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/9a77acdb62b8b944f9fd",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 252,
+            "device": "cpu:0",
+            "hostname": "euclid-ral-compute-2",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_cpu_multi_thread_eigen=false --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T22:19:32Z",
+        "measurement": "compile",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/0ba40c2d717ec78bdf0c",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "statistic": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "full_pipeline.compile_s",
+        "model_variant": "default",
+        "pointers": {
+          "full_pipeline.compile_s": "/jit_phases/full_pipeline/compile_s",
+          "full_pipeline.first_call_s": "/jit_phases/full_pipeline/first_call_s",
+          "full_pipeline.lower_s": "/jit_phases/full_pipeline/lower_s",
+          "full_pipeline_vmap3.first_call_s": "/jit_phases/full_pipeline_vmap3/first_call_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-compute-2",
+          "measured_at": "2026-12-02T22:19:32Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
+          "devices_per_eval": 0,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.181524,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/ff5ec997ff51e03dc5b5",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "full_pipeline.compile_s": 9.532758007058874,
+          "full_pipeline.first_call_s": 0.059148665983229876,
+          "full_pipeline.lower_s": 4.230400792090222,
+          "full_pipeline_vmap3.first_call_s": 19.888319313060492
         }
       },
       {
@@ -226279,6 +227472,102 @@
         }
       },
       {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/parity.json"
+        },
+        "figures": [],
+        "host_class": "hpc_a100",
+        "id": "lifecycle/da9dda3f0097b32e1c76",
+        "identity": {
+          "backend": null,
+          "device": "a100",
+          "hardware_details": {},
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoLens": "2026.12.1.1",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1"
+          },
+          "unknowns": {
+            "backend": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T14:27:24Z",
+        "measurement": "parity",
+        "method": {
+          "cache_state": null,
+          "id": "parity-witness",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "repetitions": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "statistic": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "synchronization": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "warmup": "A parity witness compares one log-likelihood evaluation; not a timing."
+          },
+          "warmup": null
+        },
+        "metric": "abs_delta_log_likelihood",
+        "model_variant": "default",
+        "parity": {
+          "log_likelihood": 21752.553628510497,
+          "reference": {
+            "date": "2026-12-02",
+            "source": "eager NumPy dense-mapping al.AnalysisImaging(use_jax=False, no sparse operator) in the same process: multi_galaxy_hard/hst, same dataset, model and instance (the JIT log_likelihood_function value)"
+          },
+          "reference_log_likelihood": 21752.553628577138,
+          "status": "match"
+        },
+        "pointers": {
+          "tolerance": "/tolerance"
+        },
+        "provenance": {
+          "has_provenance": false,
+          "host": null,
+          "measured_at": "2026-12-02T14:27:24Z",
+          "qualified": false,
+          "unknowns": {
+            "host": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "run_id": "parity/6edd62b8667951525941",
+        "setup": {
+          "backend": "jax",
+          "device": "gpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_gpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "dimensionless",
+        "validation": {
+          "reason": "Parity witness status match (|delta log L| against tolerance, recorded by the producing run); not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "abs_delta_log_likelihood": 6.6640495788306e-08,
+          "tolerance": 2.175255362857714
+        }
+      },
+      {
         "class": "secondary",
         "day_zero": null,
         "decision_id": null,
@@ -231809,6 +233098,103 @@
         },
         "values": {
           "host_peak_rss": 589.24609375
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_cpu_dense_fp64/hpc_ral_cpu/parity.json"
+        },
+        "figures": [],
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/df2e10036c962e713a2e",
+        "identity": {
+          "backend": null,
+          "device": null,
+          "hardware_details": {},
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoLens": "2026.12.1.1",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1"
+          },
+          "unknowns": {
+            "backend": "Not recorded in this legacy evidence; no current default substituted.",
+            "device": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T22:19:39Z",
+        "measurement": "parity",
+        "method": {
+          "cache_state": null,
+          "id": "parity-witness",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "repetitions": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "statistic": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "synchronization": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "warmup": "A parity witness compares one log-likelihood evaluation; not a timing."
+          },
+          "warmup": null
+        },
+        "metric": "abs_delta_log_likelihood",
+        "model_variant": "default",
+        "parity": {
+          "log_likelihood": 21752.553628510563,
+          "reference": {
+            "date": "2026-12-02",
+            "source": "eager NumPy dense-mapping al.AnalysisImaging(use_jax=False, no sparse operator) in the same process: multi_galaxy_hard/hst, same dataset, model and instance (the JIT log_likelihood_function value)"
+          },
+          "reference_log_likelihood": 21752.553628577138,
+          "status": "match"
+        },
+        "pointers": {
+          "tolerance": "/tolerance"
+        },
+        "provenance": {
+          "has_provenance": false,
+          "host": null,
+          "measured_at": "2026-12-02T22:19:39Z",
+          "qualified": false,
+          "unknowns": {
+            "host": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "run_id": "parity/2d4fe990c924b0bbb041",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "dimensionless",
+        "validation": {
+          "reason": "Parity witness status match (|delta log L| against tolerance, recorded by the producing run); not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "abs_delta_log_likelihood": 6.657501216977835e-08,
+          "tolerance": 2.175255362857714
         }
       },
       {
@@ -240158,6 +241544,170 @@
           "steps.Reconstruction (pdip)": 0.017428527801530435,
           "steps.Regularization matrix H": 0.0005913279019296169,
           "steps.Sparse triplets (extent grid)": 0.0001963106042239815
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/runtime.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/fit.png",
+            "sha256": "8526b95532fc44f9a40f6f294e6079dd16180baa91c68eda9f7c7efe963c400d"
+          }
+        ],
+        "host_class": "hpc_a100",
+        "id": "lifecycle/e4fb7386edc6a978bf4c",
+        "identity": {
+          "backend": "gpu",
+          "device": "a100",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "gpu",
+            "cache_fresh": true,
+            "cpu_count": 124,
+            "device": "cuda:0",
+            "hostname": "euclid-ral-gpu-2",
+            "nvidia_smi": "NVIDIA A100 80GB PCIe, 2621 MiB, 81920 MiB",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T14:27:17Z",
+        "measurement": "runtime",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/7ccaf802e198af9ef0dd",
+          "repetitions": null,
+          "statistic": "median",
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "single_jit_median",
+        "model_variant": "default",
+        "pointers": {
+          "full_pipeline.steady_per_call_s": "/jit_phases/full_pipeline/steady_per_call_s",
+          "full_pipeline_vmap64.steady_per_call_s": "/jit_phases/full_pipeline_vmap64/steady_per_call_s",
+          "single_jit_block": "/full_pipeline_single_jit",
+          "single_jit_median": "/full_pipeline_single_jit_median",
+          "vmap.batch_time": "/vmap/batch_time",
+          "vmap.per_call": "/vmap/per_call"
+        },
+        "projected_node_throughput": {
+          "basis": "projected",
+          "cpus_per_eval": 8,
+          "devices_per_eval": 1,
+          "hosts": [
+            {
+              "bound_by": "gpus",
+              "calls_per_s": 3552.0,
+              "host": "ral_gpu_node",
+              "host_class": "hpc_a100",
+              "limits": {
+                "cores": 15,
+                "gpus": 4,
+                "memory": 505
+              },
+              "workers": 4
+            }
+          ],
+          "not_modelled": "The sampler's batch ceiling: Nautilus evaluates at most n_batch points in parallel per batch, so a node cannot use more workers than n_batch. Shared memory bandwidth and caches between workers are also not modelled; the declared parallel efficiency stands in for them.",
+          "parallel_efficiency": {
+            "kind": "upper bound",
+            "source": "declared, unmeasured (phase 4 measures)",
+            "value": 1.0
+          },
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.749881,
+          "per_call_s": 0.0011261422449024394,
+          "per_call_source": "vmap.per_call",
+          "status": "projected"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-gpu-2",
+          "measured_at": "2026-12-02T14:27:17Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax gpu: one device; cpus_per_eval = NPROC host threads",
+          "devices_per_eval": 1,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.749881,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/b72f81fd92f5f561734a",
+        "setup": {
+          "backend": "jax",
+          "device": "gpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_gpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "full_pipeline.steady_per_call_s": 0.01306563727557659,
+          "full_pipeline_vmap64.steady_per_call_s": 0.0011261422449024394,
+          "single_jit_block": 0.01306563727557659,
+          "single_jit_median": 0.012513448018580675,
+          "vmap.batch_time": 0.07207310367375612,
+          "vmap.per_call": 0.0011261422449024394
         }
       },
       {
@@ -253810,6 +255360,171 @@
           "value_and_grad.first_call_s": 31.792666952940635,
           "value_and_grad.single_call_s": 0.1458073470275849,
           "value_and_grad.vmap_per_call_s": 0.1645933997569955
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/breakdown.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/multi_galaxy_hard/mge/hst/jax_gpu_dense_fp64/hpc_a100/fit.png",
+            "sha256": "8526b95532fc44f9a40f6f294e6079dd16180baa91c68eda9f7c7efe963c400d"
+          }
+        ],
+        "host_class": "hpc_a100",
+        "id": "lifecycle/f3d5042ce956214facfe",
+        "identity": {
+          "backend": "gpu",
+          "device": "a100",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "gpu",
+            "cache_fresh": true,
+            "cpu_count": 124,
+            "device": "cuda:0",
+            "hostname": "euclid-ral-gpu-2",
+            "nvidia_smi": "NVIDIA A100 80GB PCIe, 571 MiB, 81920 MiB",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.12.1.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "edc49e8ca1f260c5abba8ae25367984243415931",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.12.1.1",
+            "PyAutoLens.library_revisions": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f27ac3a069be3abe605bb6e3b1fad6eece43cfb6",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "release_pin_basis": "library_revisions equal tag 2026.12.1.1's SHAs (catalogue/release_revisions.json); the source checkout stamped autolens_version 2026.8.17.1",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "hst",
+        "likelihood": {
+          "dataset_type": "multi_galaxy_hard",
+          "variant": "mge"
+        },
+        "limitations": [],
+        "location": "cell",
+        "measured_at": "2026-12-02T14:21:00Z",
+        "measurement": "compile",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/8682865397f55b96468d",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "statistic": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "prefix_1.compile_s",
+        "model_variant": "default",
+        "pointers": {
+          "prefix_1.compile_s": "/jit_phases/prefix_1/compile_s",
+          "prefix_1.first_call_s": "/jit_phases/prefix_1/first_call_s",
+          "prefix_1.lower_s": "/jit_phases/prefix_1/lower_s",
+          "prefix_2.compile_s": "/jit_phases/prefix_2/compile_s",
+          "prefix_2.first_call_s": "/jit_phases/prefix_2/first_call_s",
+          "prefix_2.lower_s": "/jit_phases/prefix_2/lower_s",
+          "prefix_3.compile_s": "/jit_phases/prefix_3/compile_s",
+          "prefix_3.first_call_s": "/jit_phases/prefix_3/first_call_s",
+          "prefix_3.lower_s": "/jit_phases/prefix_3/lower_s",
+          "prefix_4.compile_s": "/jit_phases/prefix_4/compile_s",
+          "prefix_4.first_call_s": "/jit_phases/prefix_4/first_call_s",
+          "prefix_4.lower_s": "/jit_phases/prefix_4/lower_s",
+          "prefix_5.compile_s": "/jit_phases/prefix_5/compile_s",
+          "prefix_5.first_call_s": "/jit_phases/prefix_5/first_call_s",
+          "prefix_5.lower_s": "/jit_phases/prefix_5/lower_s",
+          "prefix_6.compile_s": "/jit_phases/prefix_6/compile_s",
+          "prefix_6.first_call_s": "/jit_phases/prefix_6/first_call_s",
+          "prefix_6.lower_s": "/jit_phases/prefix_6/lower_s",
+          "prefix_7.compile_s": "/jit_phases/prefix_7/compile_s",
+          "prefix_7.first_call_s": "/jit_phases/prefix_7/first_call_s",
+          "prefix_7.lower_s": "/jit_phases/prefix_7/lower_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-gpu-2",
+          "measured_at": "2026-12-02T14:21:00Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.12.1.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax gpu: one device; cpus_per_eval = NPROC host threads",
+          "devices_per_eval": 1,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.416462,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/7f113ac1a5e43e3e568d",
+        "setup": {
+          "backend": "jax",
+          "device": "gpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_gpu_dense_fp64",
+        "status": "superseded",
+        "superseded_by": "lifecycle/7d5a0a2b290861849341",
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "prefix_1.compile_s": 0.6850103801116347,
+          "prefix_1.first_call_s": 0.004661974962800741,
+          "prefix_1.lower_s": 0.6753095528110862,
+          "prefix_2.compile_s": 0.7519464218057692,
+          "prefix_2.first_call_s": 0.09713567793369293,
+          "prefix_2.lower_s": 1.7663635849021375,
+          "prefix_3.compile_s": 15.171584140975028,
+          "prefix_3.first_call_s": 0.3536661579273641,
+          "prefix_3.lower_s": 5.058334834873676,
+          "prefix_4.compile_s": 15.190414782147855,
+          "prefix_4.first_call_s": 0.45905791502445936,
+          "prefix_4.lower_s": 5.120614279061556,
+          "prefix_5.compile_s": 15.204726957250386,
+          "prefix_5.first_call_s": 0.38226576801389456,
+          "prefix_5.lower_s": 5.166401552036405,
+          "prefix_6.compile_s": 15.656087399926037,
+          "prefix_6.first_call_s": 0.41463991021737456,
+          "prefix_6.lower_s": 5.252242353744805,
+          "prefix_7.compile_s": 16.055459952913225,
+          "prefix_7.first_call_s": 0.4463040679693222,
+          "prefix_7.lower_s": 5.2912410870194435
         }
       },
       {
@@ -267953,6 +269668,7 @@
         }
       }
     ],
+    "release_pin": "2026.10.25.1",
     "schema": "profiling-summary",
     "scope": "likelihood-lifecycle",
     "standard_source_pixels": {
