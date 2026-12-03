@@ -7,7 +7,7 @@ import pytest
 import yaml
 from conftest import SHA_A, SHA_B, fixture_doc
 
-from pulse import board, catalogue, ingest, registry, summary
+from pulse import board, catalogue, decisions, ingest, registry, summary
 
 V2 = ("profiling-summary", 2)
 
@@ -364,6 +364,14 @@ def test_a_size_variant_is_current_beside_its_standard_row(v3):
         "(likelihood, instrument, setup_id, host_class, model_variant, measurement, regime)" in e
         for e in errors
     )
+
+
+def test_multi_galaxy_hard_is_a_dataset_type(v3):
+    # autolens_profiling#540: the N=40 cell (3 lenses + 2 MGE sources) is its own dataset type.
+    v3["records"][0]["likelihood"]["dataset_type"] = "multi_galaxy_hard"
+    assert not [e for e in summary.validate(v3) if "dataset_type" in e]
+    assert decisions._LIKELIHOOD.match("multi_galaxy_hard/mge")
+    assert decisions._LIKELIHOOD.match("multi_galaxy/mge")
 
 
 def test_a_planned_cell_without_a_regime_is_covered_by_any_regime():
