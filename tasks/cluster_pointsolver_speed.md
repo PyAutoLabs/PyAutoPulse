@@ -120,6 +120,239 @@ start_dev in progress). This record changes no library or workspace default.
 - spurious-core shipped (PyAutoLens#800, default residual_threshold 10.0, 2026-10-23) plus the point-solver guide (PyAutoLens#801, autolens_workspace#600/#601, HowToLens#101). Next bounded task: the workspace validation check (Mind draft draft/feature/autolens_workspace/cluster_point_solver_validation_check.md, not started).
 - [Full dated review](../checkins/2026-11-06.md). Review time doesn't refresh measurement dates, and the check-in authorizes no compute, default change, release or merge.
 
+## Knowledge (2026-12-04): certified point solver research (point_solver_robust)
+
+**Sources.** All evidence is in autolens_profiling at
+[`b2edc8e6`](https://github.com/PyAutoLabs/autolens_profiling/tree/b2edc8e6) (merged by
+[autolens_profiling#543](https://github.com/PyAutoLabs/autolens_profiling/pull/543), issue #542). Below, `R/` is
+`results/cluster/image_plane/point_solver/` and `S/` is `scripts/cluster/image_plane/point_solver/` at that commit.
+Start at `R/README.md` (what is where, how to reproduce, what is not committed); library commit per result in
+`R/REVISIONS.md` (PyAutoGalaxy 5a2968f7, bf4d9552, 14c0f8ea and later, 67fcc7fc for the final run); campaign ledger
+`wiki/campaigns/cluster/image_plane/point_solver_robust_ledger.md`. Research ran 2026-11-28 to 2026-12-03 on the
+laptop CPU (fp64) and RAL (`ral` CPU partition; one A100 for timing). Origin: Mind draft
+`draft/research/autolens_profiling/cluster_point_solver_optimal_setup.md` and autolens_workspace#704. Library port:
+`al.CertifiedPointSolver`, [PyAutoLens#909](https://github.com/PyAutoLabs/PyAutoLens/issues/909) (open).
+
+**Ground truth.** Three references, each independent of the solver in a different way:
+- the lattice oracle (`scripts/cluster/image_plane/_oracle.py`, dense lattice plus Newton; `S/truth*.py`), and in the
+  final run the same oracle on the library tracer (`R/truth/libtruth_67fcc7fc/`);
+- the uncapped NumPy certified solver at 0.001″ (`S/prototype/solver_certified.py`). It shares the NFW bound tables
+  with the JAX solver, so it is not independent on NFW sets;
+- planted images: choose the image, compute its source, check the solver returns it. This shares only the
+  deflection code.
+
+Matching is one-to-one (Hungarian, 0.01″; 0.001″ against NumPy). Only images with |mu| > 0.1 inside the field box
+count. Source positions are frozen to committed files (`R/truth/`, `R/truth/sources/`). A loader raises if a
+regenerated position moves by more than 1e-6″: a moved library once shifted open-fold sources by 1e-8″ to 2e-7″,
+and the loader silently dropped 167 problems. `S/check_witness.py` loads all 40 sets and checks this.
+
+**Why the triangle solver loses images.** It keeps a triangle only if the source lies inside the straight-edged
+triangle through its three traced corners. That is exact only where the lens map is linear across the triangle,
+which fails beside a small member galaxy. An image 0.39″ from a member of the 13-profile visualization cluster is
+lost at step 0 on the 1.0″ and 0.5″ grids. Padding (`neighbor_degree`) never recovers a dropped triangle. Loss is
+not monotonic in grid scale. The JAX path also truncates each step to the first 20 kept triangles by index
+(`MAX_CONTAINING_SIZE`) with no flag.
+
+**Result: baseline losses** (`R/validation_summary.md`, `R/baseline_table.txt`). Library triangle solver at
+production scale (1.0″ clusters, 0.2″ galaxies): 72 of 697 images lost on the five tuning sets (galaxy, galaxy +
+subhalo, `simple`, the 13-profile cluster, Pandora). On 13 unseen sets it loses 562 of 4,129. At fine scale (0.25″ /
+0.05″) it still loses 252 of 4,129. External codes (`R/external/SUMMARY.md`): Lenstool, glafic2 and lenstronomy
+lose images on the cluster sets at every setting tried, except glafic on dPIE-only sets. On real A2744: Lenstool
+19/330 at nombre 301, glafic 3/330 at 1.0/6, lenstronomy 5/97 at 0.25″. The losses fall with the grid.
+
+**Result: the certified algorithm.** Branch and bound from a coarse lattice that covers the field box. A cell is
+discarded only when a bound on the deflection field proves the source cannot map into it. Each final cell must be
+proven to hold exactly one image (a Krawczyk ball test around the Newton point), proven empty, or proven faint
+(|mu| < 0.1 throughout). Otherwise it raises a flag: `unresolved`, `overflow` (more kept cells than static slots),
+or `refused` (an unsupported model). Scope: one massive lens plane (any number of source redshifts behind it),
+fp64, and the seven profile classes the cluster workspace uses:
+- isothermal sphere and ellipsoid;
+- external shear;
+- spherical and elliptical dPIE, with and without a core;
+- spherical NFW (five classes);
+- elliptical NFW with q ≥ 0.2.
+
+Only the sphere and shear bounds are closed form. The others are tabulated sampled maxima with 1 to 2 % safety
+factors: tested hard, not proved. Final frozen setting `K128_s0.01_ck_sr4_mf0.1_p5_pc_kc_fc_co_slR7_rp4-4-6-20`:
+- 2″ starting lattice on clusters, cells refined to 0.01″;
+- a member-centre test that proves cells beside zero-core centres empty;
+- proven-faint cells dropped;
+- slot rule R7: 128 slots, or 512 above 45 elliptical dPIEs;
+- polar Newton repair about zero-core centres.
+
+Fallback for a flagged solve: `K256_s0.0025_…` (slots doubled, stop scale / 4).
+
+**Result: the final run** (`ral1`, PyAutoGalaxy 67fcc7fc, RAL arrays 419804 and 419932; `R/ral1/SUMMARY.md`).
+- Coverage: 40 sets, 6,514 problems, every set in full.
+- Oracle and NumPy: oracle lost 0, silent 0, spurious 0. Against NumPy (2,705 problems: every flagged, every
+  acted-on, plus random) lost 0, extra 0.
+- Flags: 335 flagged before the fallback, 30 of them the refused two-plane set; 120 still flagged after it.
+- Planted images: lost only in flagged solves, silent 0 everywhere.
+- Against the new library-tracer oracle (16 sets, 4,701 images): two roots differ by 1–2e-6″ on one model. The
+  cause is the prototype's ellipticity clip at |ell_comps| 1e-5 (the library has none), a model-definition
+  difference.
+- Every count is identical to phases 7 and 8, set by set.
+
+Two independent adversarial reviews (`R/review/review_jax_phase4.md`, `R/review2_summary.md`):
+- The first found two silent-loss defects the test sets had missed (the lattice did not cover the field box; no
+  parameter-domain check). Both were fixed in phase 5 and validated: 4,723 in-field images, 0 lost; 12,000 edge
+  plants, 0 lost.
+- The second produced no silent loss. Its one real finding, the elliptical NFW kernel-error allowance 1.2× too small
+  on the compiled path, was fixed (factor 64 → 512) and re-validated with 0 differences. That allowance is measured,
+  not proved, and depends on the compiler.
+
+`jax.grad` of an image position matches finite differences to relative 1e-10 (implicit-function step).
+
+**Result: cost.** All figures are per source, one source / all of a case's sources, fp64, against the library
+`PointSolver` at its production scale.
+
+A100, ral1 job 419806 (`R/ral1/timing_a100/timing_phase8.json`), forward only, 5 warm-ups and the median of 20 calls:
+
+| case | certified (ms) | library (ms) | certified compile | library compile |
+|---|---|---|---|---|
+| galaxy, 60 sources | 2.6 / 0.07 | 1.6 / 0.03 | 10 s | 7 s |
+| 13-profile cluster | 3.7 / 2.0 | 7.4 / 3.5 | 18 s | 21–24 s |
+| Pandora, 191 profiles | 4.7 / 0.92 | 3.9 / 0.67 | 18 s | 250 s |
+| elliptical cluster | 5.5 / 2.8 | 9.6 / 4.8 | 24 s | 32–38 s |
+| SMACS-like, 47 ell. dPIE | 3.1 / 1.9 | 28 / 14 | 8 s | 206–227 s |
+| A2744, 192 ell. dPIE | 4.8 / 3.2 | 121 / 64 | 8 s | 1,433–1,750 s |
+| NFW cluster, 46 profiles | 6.3 / 3.8 | 35 / 17 | 32–34 s | 290–324 s |
+| NFW A2744, 192 profiles | 6.1 / 5.8 | 118 / 59 | 28–174 s | 1,485–1,647 s |
+
+On a GPU the certified solver costs 3 to 6 ms per source whatever the cluster's size. It is 2 to 25× faster than
+the library on clusters, whose cost grows with the number of profiles. The library is 1.2 to 2.5× faster on a
+galaxy and on Pandora.
+
+Laptop CPU, phase 8 (`R/phase8_summary.md`, load 1.6 to 2.0), the certified solver is slower on every case:
+- galaxy: 16 to 21×;
+- small and mid-size clusters: 4 to 7×;
+- the 192-profile models: 1.3 to 2.3×.
+
+The library takes 200 to 760 s to compile the three largest models on the CPU; the certified solver takes 5 to 26 s.
+A JAX persistent compile cache cuts a fresh process's compile from 661 s to 170 s on the NFW cluster set
+(`R/ral1/cache/`). The external-code timing pilot is not quotable. The one-node RAL CPU timing of all codes
+(job 419805) had not run at this commit.
+
+**Tried and failed (do not repeat).**
+- **Tolerant keep rules from traced samples alone.** Pandora needs f ≈ 0.43, kept triangles rise 5–9 → 27–209, and
+  without a Newton finish there are hundreds of spurious and duplicate images. Any sample-only curvature estimate
+  shares the blind spot it is meant to fix.
+- **More padding.** `neighbor_degree` 2 and 3 recover none of the misses.
+- **Finer triangle grids.** They still lose 252 of 4,129, at 15 to 150× the step-0 evaluations.
+- **Seed heuristics** (lattice seeds, or rings round profile centres, plus Newton). Tuned on the tuning sets, then
+  lost 12 % and 5–10 % on unseen sets (`R/seed_family_summary.md`).
+- **Curvature bounded at the nearest distance** instead of a monotone envelope over r ≥ d. It fails on cored
+  profiles: 180 violations in 3,600 triangles.
+- **Stopping refinement at 0.1″ or 0.03″.** It loses subhalo images.
+- **Accepting a converged Newton cell without a uniqueness proof.** It lost an image silently to a neighbour root
+  0.009″ away; every JAX result before 2026-11-29 00:49 is void.
+- **Ignoring unresolved cells beside zero-core centres** on a |mu| ~ r/b heuristic. It missed real losses; only the
+  plain flag is safe.
+- **More slots to clear unresolved flags.** 1,024 slots cleared 0 of 118; two more refinement levels is the fallback
+  that works.
+- **The member-centre test on every cell.** It costs 40 to 80× on a galaxy; run it on kept cells with a radial
+  pre-test.
+- **The library tracer as the JAX solver's deflection backend.** It did not compile on Pandora in 15 minutes (189k
+  jaxpr equations against 4k for stacked parameters).
+- **A static slot count as a proxy for the slot need.** R7 sends heavy few-member models to 128 slots (extra flags,
+  never a loss) and realistic catalogues to 512 where 256 would do. What decides it is the heaviest few members.
+
+**Verdict.** No library or workspace default has changed at this commit.
+
+Recommended cluster default for the PyAutoLens II paper (human's milestone 1): the certified solver at the frozen
+setting, with repair on. In modelling, re-solve a flagged model once with the fallback, outside the vmapped
+likelihood: under `vmap` both branches run, at 3.2× the cost. If it is still flagged, use the images and count it;
+expect 2 to 6 % of cluster models flagged before the fallback. Treat a refused model as a failed likelihood
+evaluation.
+
+At galaxy scale the triangle solver stays the default, with the certified solver as the check.
+
+The human agreed on 2026-11-30 that one algorithm serves both tiers:
+- the certified tier treats a flag as "not certified" and escalates;
+- the default tier returns the images and reports the flag.
+
+**Open.**
+- **Multi-plane and many-source-redshift solving.** Deferred by the human until after milestone 1, and explicitly
+  owed. Mass in a second plane is refused (30 of 30). The bound needs first-derivative bounds for every earlier
+  plane. A full cluster of 60 to 90 sources under `vmap` is untested.
+- **The NFW centre is the weak point.** Only a C0 bound holds on the cell holding the logarithmic cusp, so sources
+  near the centre's own source position flag. This is rare on clusters with a BCG and occurs at galaxy scale. A
+  bright image within ~1e-4″ of an NFW centre can be lost in a flagged solve (2 planted cases). An NFW-centre
+  proven-faint class is costed at about a day.
+- **The galaxy-scale cost of the member-centre test.** An angular restriction of the ellipsoid curve to the cell is
+  the untried candidate.
+- **Profiles with no bound:** power law, Gaussian, MGE and others.
+- **The bounds are sampled maxima,** not proofs. Two independent attacks have failed to break them.
+- **For the port** (PyAutoLens#909):
+  - screen Newton points at NFW centres (review 2, R1);
+  - re-measure the kernel-error allowance on the library's compile path (`S/test_nfw_kernel_compiled.py`);
+  - choose one refusal behaviour for q < 0.2;
+  - follow the library, with no lower ellipticity clip.
+- **Library, not used by the solver:** elliptical NFW `convergence_2d_from` and `shear_yx_2d_from` are frozen within
+  1e-6 r_s of the centre (up to 50 % wrong at 1e-12 r_s). Filed as Mind
+  `draft/bug/autogalaxy/nfw_convergence_shear_centre_clip.md`.
+- **The one-node CPU timing against the external codes** (RAL job 419805) is to follow as an autolens_profiling PR.
+
+## Acceptance criteria for a point-solver speed-up (2026-12-04)
+
+A change that touches the point solver (a new solver, a new setting, a cheaper bound, a new backend, a new profile
+family) is accepted only if it meets all of these. Paths are as in the Knowledge block above.
+
+1. **Truth.** Score against the lattice oracle (`scripts/cluster/image_plane/_oracle.py`, truth in `R/truth/`) and
+   the uncapped NumPy certified solver, plus planted images wherever the NumPy reference shares the bounds under
+   test. Never score against the triangle solver at a finer grid. Settle disagreements between references one by
+   one with a dense local search (`S/adjudicate_validation.py`). Compute magnification with an exact Jacobian
+   beside singular centres: the oracle's finite-difference Jacobian is wrong there.
+2. **Completeness.** Count images with |mu| > 0.1 inside the field lost, after one-to-one matching. Pass: 0 lost on
+   the 40 sets in full (6,514 problems; `python S/ral1_run.py val <set>` for each set). This includes 0 lost against
+   NumPy on every flagged and acted-on problem plus a seeded random sample.
+3. **No silent loss.** 0 images lost in solves that raised no flag, on the sets and in planted checks. A solve that
+   may be incomplete must flag. Report the flag rate per set and the fallback clear rate. The rates to beat are
+   335 of 6,514 flagged before the fallback and 120 after (`R/ral1/SUMMARY.md`); a higher rate is a regression to
+   justify.
+4. **No spurious or duplicate images.** 0 of each. Every returned image maps to its source within 1e-8″. No images
+   for sources just outside fold and cusp caustics (the `open_fold` sets).
+5. **Frozen validation.** Choose settings, static sizes included, on the five tuning sets only. Write them down,
+   then run them unchanged on every other set. A setting chosen or changed after seeing other results is
+   re-validated on fresh draws with new seeds.
+6. **Property tests.** 0 exact-model violations in `S/test_bounds_jax.py`, `S/test_cut_jax.py`,
+   `S/test_faint_jax.py`, `S/test_elliptical.py`, `S/test_nfw_elliptical.py`, `S/test_nfw_elliptical_jac.py` and
+   `S/test_review_fixes.py`. Re-run them whenever a bound, the member-centre test or the faint class changes. A new
+   bound needs its own property test first. A measured allowance (the kernel-error term) is re-measured on the
+   compile path actually used (`S/test_nfw_kernel_compiled.py`).
+7. **Independent review.** A new bound, profile family or discard rule gets an adversarial review by a model that
+   has not seen the author's reasoning, before it becomes a default. The first review found two silent-loss defects
+   that 4,700 test images had not.
+8. **Cost as a vector.** Report:
+   - static cost (slots, evaluations);
+   - compile time;
+   - warm time per source for one source and for all sources;
+   - on the galaxy, the 13-profile cluster, Pandora and at least one 192-profile model;
+   - with the library solver timed as a control in the same block (`S/time_phase8.py`; `S/ral1_run.py timing` on
+     the A100).
+
+   The numbers to beat are the A100 and phase 8 tables above. A speed-up on one case that slows another is reported
+   as both.
+9. **Gradients.** `jax.grad` of image positions matches central finite differences (relative 1e-10 today).
+10. **Scope stated.** State lens planes, profile families, precision (fp64 only so far), field box and what is
+    refused. "0 lost in N images" is not "cannot lose".
+11. **Provenance.** Record the PyAutoGalaxy, PyAutoArray and PyAutoLens revisions. Freeze source positions to the
+    committed files, where a mismatch above 1e-6″ must raise. Report the number of problems actually loaded per set
+    (`S/check_witness.py`).
+
+## Measurement contract additions (2026-12-04)
+
+These extend the "Measurement contract" list in the original task below (kept verbatim there).
+
+
+- The correctness gate for anything that touches the point solver is "Acceptance criteria for a point-solver
+  speed-up (2026-12-04)" above. A speed claim that does not pass it is diagnostic only.
+- Truth for image completeness is the lattice oracle cross-checked by the uncapped certified solver and planted
+  images, never the triangle solver at a finer grid.
+- Point-solver timings are quoted only from one block that also times the library solver as a control, with the
+  machine load recorded. Figures from different blocks, machines or loads are not compared; GPU and one-core CPU
+  figures are never set side by side as a speed-up.
+
 ---
 
 # Cluster PointSolver — robustness, analysis settings and performance

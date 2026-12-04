@@ -363,8 +363,10 @@ tasks:
   status: active
   priority: normal
   path: tasks/cluster_pointsolver_speed.md
-  updated: '2026-11-06'
-  next: 'Decision taken 2026-10-23 (human): keep 1.0″ + validation check; #439/#440 merged (03d36c81). Next: spurious-core
+  updated: '2026-12-04'
+  next: 'Certified point solver research recorded 2026-12-04 (Knowledge block, acceptance criteria; evidence autolens_profiling
+    b2edc8e6, #543). Next: al.CertifiedPointSolver port (PyAutoLens#909), then switch the cluster workspace scripts; RAL
+    CPU timing (job 419805) as an autolens_profiling follow-up. Earlier: Decision taken 2026-10-23 (human): keep 1.0″ + validation check; #439/#440 merged (03d36c81). Next: spurious-core
     candidates library task (start_dev in progress), then the workspace validation check. Check-in 2026-11-06: spurious-core
     shipped (PyAutoLens#800, default residual_threshold 10.0, 2026-10-23) plus the point-solver guide (PyAutoLens#801,
     autolens_workspace#600/#601, HowToLens#101). Next bounded task: the workspace validation check (Mind draft draft/feature/autolens_workspace/cluster_point_solver_validation_check.md,
