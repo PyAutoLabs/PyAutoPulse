@@ -3,15 +3,15 @@
   "organ": "pulse",
   "repo": "PyAutoPulse",
   "status": "yellow",
-  "headline": "3 projects · 2146 records · 0 cached",
-  "updated": "2026-12-06T15:49:08Z",
+  "headline": "3 projects · 2158 records · 0 cached",
+  "updated": "2026-12-07T10:32:29Z",
   "pages_url": "https://pyautolabs.github.io/PyAutoPulse/",
   "items": [
     {
       "id": "pulse:lens:unqualified",
       "severity": "yellow",
       "state": "unknown",
-      "text": "lens: 1660 of 1660 records unqualified (producer provenance flags)",
+      "text": "lens: 1672 of 1672 records unqualified (producer provenance flags)",
       "url": "https://pyautolabs.github.io/autolens_profiling/",
       "prompt": null,
       "actions": [
@@ -27,7 +27,7 @@
     {
       "id": "pulse:lens:census",
       "severity": "info",
-      "text": "lens: 1660 records · 0 comparisons · 11 limitations · 0 qualified · 711 current · 949 superseded · 103 archived (producer-declared)",
+      "text": "lens: 1672 records · 0 comparisons · 11 limitations · 0 qualified · 721 current · 951 superseded · 103 archived (producer-declared)",
       "url": "https://pyautolabs.github.io/autolens_profiling/",
       "prompt": null
     },
