@@ -15,9 +15,9 @@ campaigns:
   evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/504
 - id: point-source-image-cpu
   title: Point-source image plane · CPU
-  status: active
-  updated: '2026-11-06'
-  next: 'No new committed campaign measurements. Phases 1–4 remain shipped; epic closure is a human decision. Carried
+  status: complete
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete; no open tasks remain (remainder task closed with autolens_profiling#370). Evidence below kept. No new committed campaign measurements. Phases 1–4 remain shipped; epic closure is a human decision. Carried
     leftovers remain pending. RAL queue empty at review, but transfer preview timed out: cleanup folders and unpulled
     results unverified. Select one owed cleanup/measurement phase only after review. Check-in 2026-10-17: no project
     wiki/results/issue change since 2026-10-13 beyond autolens_profiling#420/#422/#424 (interferometer only); releases
@@ -55,8 +55,8 @@ campaigns:
 - id: cluster-pointsolver
   title: Cluster PointSolver robustness and performance
   status: active
-  updated: '2026-11-06'
-  next: 'Human decision 2026-10-23 (chat): keep the 1.0″ starting grid as the production default (decision record
+  updated: '2026-12-09'
+  next: 'Update 2026-12-09: the certified point solver has landed (autolens_profiling#545 cluster and point image-plane cells; PyAutoLens#909 CertifiedPointSolver, closed 2026-12-06), recommended for clusters while the triangle solver stays the galaxy-scale default. Remaining work: multi-plane solving. Earlier: Human decision 2026-10-23 (chat): keep the 1.0″ starting grid as the production default (decision record
     cluster-pointsolver-starting-grid; closes the phase-1 deferral). Inputs: phase-1 simple sweep (#438), A2744 pilot
     job 412573 (1.0″ misses fewest, 2/69), starting-grid follow-up autolens_profiling#439 → #440 merged 03d36c81 (no
     fixed scale finds every image; no separation rule). Mitigation: the workspace validation check. Next bounded task:
@@ -88,9 +88,9 @@ campaigns:
   evidence: https://github.com/PyAutoLabs/autolens_profiling/blob/fd29902bd09f/wiki/campaigns/interferometer_likelihood.md
 - id: linear-solver
   title: Linear-solver accuracy and cost
-  status: active
-  updated: '2026-11-06'
-  next: 'Retain the 2026-10-08 human decision: Jacobi for Mapper, raw+polish for MGE-only, no default change. Project
+  status: complete
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete; the 2026-10-08 decision (Jacobi for Mapper, raw+polish for MGE-only) stands. Evidence below kept. Retain the 2026-10-08 human decision: Jacobi for Mapper, raw+polish for MGE-only, no default change. Project
     wiki still says decision pending (stale). No new solver measurements after the recorded phase-5 results; release
     2026.10.12.1 does not supply a rerun. Wide-prior/interferometer gaps remain evidence gaps, not authorized tasks.
     Check-in 2026-10-17: no project wiki/results/issue change since 2026-10-13 beyond autolens_profiling#420/#422/#424
@@ -145,9 +145,9 @@ campaigns:
   evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/416
 - id: autofit
   title: PyAutoFit profiling bootstrap
-  status: active
-  updated: '2026-11-06'
-  next: 'B4a (autofit_profiling#3) and B4b (autofit_profiling#5, issue #4 closed, merged 2026-10-15) shipped: search.fit
+  status: complete
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete; the bootstrap is done (autofit_profiling#4 closed 2026-10-15). Evidence below kept. B4a (autofit_profiling#3) and B4b (autofit_profiling#5, issue #4 closed, merged 2026-10-15) shipped: search.fit
     breakdown cell, profiling-summary@2 exporter, EP/graphical N3/N10/N30 baselines and analytic parity cell; #6 repointed
     RAL paths to the category layout (2026-10-15). Pulse fit fixture/campaign merged (#60, #61); fit receipt ok at
     autofit_profiling 58e56b9 (31 records, fetched 2026-10-15T22:58Z), so the post-deploy refresh is done. Epic 2
@@ -157,9 +157,9 @@ campaigns:
   evidence: https://github.com/PyAutoLabs/autofit_profiling/issues/4
 - id: critical-curves
   title: Critical curves and evaluation grids
-  status: active
-  updated: '2026-11-09'
-  next: 'Feasibility task complete 2026-11-09 (autolens_profiling#521, PR #522): keep marching squares for modeling-run
+  status: complete
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete; feasibility verdict recorded (autolens_profiling#522), follow-ups are Mind drafts. Evidence below kept. Feasibility task complete 2026-11-09 (autolens_profiling#521, PR #522): keep marching squares for modeling-run
     figures at every scale; zero-contour is correct where seeded but recompiles every figure and its +/-3" seeds miss
     group/cluster curves. Next (all human-gated Mind drafts): zero-contour pytree compile cache + field-wide seeds +
     duplicate removal + fallback (draft/refactor/autogalaxy/zero_contour_pytree_compile_cache.md), or a smaller
@@ -170,18 +170,18 @@ campaigns:
   evidence: https://github.com/PyAutoLabs/autolens_profiling/blob/main/wiki/campaigns/lens/critical_curves/critical_curves.md
 - id: certified-solver
   title: Certified positive solver
-  status: parked
-  updated: '2026-11-06'
-  next: 'Parked unchanged. No new campaign evidence; existing C2/library/workspace drafts remain pending. Do not infer
+  status: complete
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete, superseded by the CertifiedPointSolver (PyAutoLens#909 closed 2026-12-06; Mind complete/2026/12/certified-point-solver.md). Evidence below kept. Parked unchanged. No new campaign evidence; existing C2/library/workspace drafts remain pending. Do not infer
     admission from solver timing, and do not change default or restart the campaign. Check-in 2026-10-17: no project
     wiki/results/issue change since 2026-10-13 beyond autolens_profiling#420/#422/#424 (interferometer only); releases
     2026.10.16.1/.2 and 2026.10.17.1 supply no new measurement. Check-in 2026-11-06: unchanged.'
   evidence: https://github.com/PyAutoLabs/autolens_profiling/blob/4db4d988e520a82219152743748c3188d485a4ba/wiki/campaigns/certified_positive_solver.md
 - id: likelihood-lifecycle
   title: Likelihood lifecycle phase 2 (per-dataset-type runtime and breakdown cells on the pinned release)
-  status: active
-  updated: '2026-11-06'
-  next: 'Phases 2, 3 and 6 complete (day_zero 2026.10.25.1: 480 records / 116 cells; day_zero_gradient: 10 records).
+  status: complete
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete; phases 2-6 delivered (day_zero baselines, walltime validation). Evidence below kept. Phases 2, 3 and 6 complete (day_zero 2026.10.25.1: 480 records / 116 cells; day_zero_gradient: 10 records).
     Phase 4 (inference wall-time validation, autolens_inference -> walltime-validation@1): runners for all 20 likelihoods
     merged (#55-#58); 56 imaging/hst rows on 2026.10.17.1 adopted. All GPU legs done; CPU legs: 31 completed. Check-in
     2026-11-06: 4e STARTED (autolens_inference#59). Its branch holds 103 phase-4 rows (293 walltime records, gates
@@ -274,21 +274,21 @@ tasks:
 - id: numba_breakdown_harness_memo_blind
   campaign: measurement-tools
   title: 'Numba breakdown harness: perturb the instance so the operated-matrix memo cannot hide a step'
-  status: ready
+  status: superseded
   priority: medium
   path: tasks/numba_breakdown_harness_memo_blind.md
-  updated: '2026-11-06'
-  next: 'Unchanged and unissued (PyAutoArray#496 closed 2026-08-27). Select one bounded step when prioritised. Check-in
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): superseded; reference PyAutoArray#496 closed 2026-08-27 and the task was never issued. Unchanged and unissued (PyAutoArray#496 closed 2026-08-27). Select one bounded step when prioritised. Check-in
     2026-11-06: unchanged (no autolens_profiling PR/issue, Mind record or measurement touching it since the last review).'
   evidence: https://github.com/PyAutoLabs/PyAutoArray/issues/496
 - id: numba_num_threads_pin_and_delaunay_nn_remeasure
   campaign: measurement-tools
   title: Pin NUMBA_NUM_THREADS=1 in profiling cells; re-measure the DelaunayNN numba Optimal cell after PyAutoArray#677 releases
-  status: blocked
+  status: ready
   priority: medium
   path: tasks/numba_num_threads_pin_and_delaunay_nn_remeasure.md
-  updated: '2026-11-06'
-  next: 'Step 1 done differently than filed: autolens_profiling#519/#520 (merged 2026-11-05, human decision) pin only
+  updated: '2026-12-09'
+  next: 'Unblocked 2026-12-09: PyAutoArray#677 released in 2026.11.12.1; step 1 (phase 1) done. Step 2 re-measure is ready. Step 1 done differently than filed: autolens_profiling#519/#520 (merged 2026-11-05, human decision) pin only
     the two DelaunayNN numba cells to the Nautilus worker route (patched parallel_kernel_allowed, serial Sibson) instead
     of adding NUMBA_NUM_THREADS to THREAD_ENV_VARS. Laptop witness: patched route matches a real forked worker (1.024x);
     serial Sibson is about 1.25x prange@1 (Mind draft draft/bug/autoarray/sibson_serial_kernel_loses_allocation_hoisting.md).
@@ -299,22 +299,22 @@ tasks:
 - id: search_settings_estimation_infrastructure
   campaign: measurement-tools
   title: Search settings-estimation + profiling infrastructure (n_starts / batch_size / n_batch)
-  status: ready
+  status: superseded
   priority: normal
   path: tasks/search_settings_estimation_infrastructure.md
-  updated: '2026-11-06'
-  next: 'Unchanged and unissued (autolens_profiling#82 closed 2026-08-18). Select one bounded step when prioritised.
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): superseded; reference autolens_profiling#82 closed 2026-08-18 and the task was never issued. Unchanged and unissued (autolens_profiling#82 closed 2026-08-18). Select one bounded step when prioritised.
     Check-in 2026-11-06: unchanged (no autolens_profiling PR/issue, Mind record or measurement touching it since the
     last review).'
   evidence: https://github.com/PyAutoLabs/autolens_profiling/issues/82
 - id: jax_compile_probe_needs_own_cell_builder
   campaign: measurement-tools
   title: jax_compile/probe.py lost its cell builder with the searches tier — give profiling its own
-  status: active
+  status: complete
   priority: high
   path: tasks/jax_compile_probe_needs_own_cell_builder.md
-  updated: '2026-11-06'
-  next: 'Manual HST/MGE fp64 jit builder #414 and separate raw pilot runner #416 merged. Bounded Mind implementations
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete; builder #414 and pilot runner autolens_profiling#416 merged 2026-10-13. Manual HST/MGE fp64 jit builder #414 and separate raw pilot runner #416 merged. Bounded Mind implementations
     complete; wider builder coverage/global compile dispatch still unavailable. Agree a next capability or separately
     authorize a qualified pilot; no production compute authorized. Check-in 2026-10-17: autolens_profiling#418 (pilot
     qualification design) open since 2026-10-13 with CI green and no review; #417 open; no new measurements. Check-in
@@ -345,11 +345,11 @@ tasks:
 - id: autofit_profiling_bootstrap
   campaign: autofit
   title: 'autofit_profiling: bootstrap the repo + general PyAutoFit profiling epic'
-  status: active
+  status: complete
   priority: normal
   path: tasks/autofit_profiling_bootstrap.md
-  updated: '2026-11-06'
-  next: 'B4a (autofit_profiling#3) and B4b (autofit_profiling#5, issue #4 closed, merged 2026-10-15) shipped: search.fit
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete with the autofit campaign (autofit_profiling#4 closed 2026-10-15). B4a (autofit_profiling#3) and B4b (autofit_profiling#5, issue #4 closed, merged 2026-10-15) shipped: search.fit
     breakdown cell, profiling-summary@2 exporter, EP/graphical N3/N10/N30 baselines and analytic parity cell; #6 repointed
     RAL paths to the category layout (2026-10-15). Pulse fit fixture/campaign merged (#60, #61); fit receipt ok at
     autofit_profiling 58e56b9 (31 records, fetched 2026-10-15T22:58Z), so the post-deploy refresh is done. Epic 2
@@ -412,11 +412,11 @@ tasks:
 - id: interferometer_nnls_memo_scattered_stream_guard
   campaign: interferometer
   title: 'fnnls warm-start memo: stop it slowing scattered evaluation streams (interferometer CPU, autolens_profiling#332)'
-  status: parked
+  status: complete
   priority: medium
   path: tasks/interferometer_nnls_memo_scattered_stream_guard.md
-  updated: '2026-11-06'
-  next: 'After-measurement autolens_profiling#435 merged 2026-10-17 (human /prm) (issue #426 closed; job 412526, ral
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete (PyAutoArray#613 closed 2026-10-07, PR #615 merged). After-measurement autolens_profiling#435 merged 2026-10-17 (human /prm) (issue #426 closed; job 412526, ral
     compute-10-2, load ~10, 1 thread, 6 rounds, paired bootstrap 90% CI): Delaunay iid #332 flags 1.918 [1.887,1.925]
     (2.17 in #332); 15 timed solves 1.018 [1.013,1.023]; Delaunay walk 0.46; rect iid 0.887/0.987; rect walk 0.15;
     FoM identical. Not evidence #613 is fixed. Research owed: Nautilus-replay witness, varied-seed rounds. Parked,
@@ -428,11 +428,11 @@ tasks:
 - id: interferometer_streaming_scaling
   campaign: interferometer
   title: 'Campaign: interferometer streaming (array-free) vs in-memory — memory and time scaling to 2e8 visibilities'
-  status: parked
+  status: complete
   priority: high
   path: tasks/interferometer_streaming_scaling.md
-  updated: '2026-11-06'
-  next: 'Phase 2 autolens_profiling#435 merged 2026-10-17 (human /prm) (issue #368 closed): from_stream chunk 65536
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete (autolens_profiling#368 closed 2026-10-17). Phase 2 autolens_profiling#435 merged 2026-10-17 (human /prm) (issue #368 closed): from_stream chunk 65536
     fp64, 1e8 vis RAL CPU 707.5 s / 1.78 GB RSS, A100 157.3 s / 1.48 GB device; compile ~3 s constant. In-memory fails
     at 2.5e5 (RAL 10 GB cap) and 4e6 (A100); uncapped CPU ~7.5 kB/vis. Optional 2e8 rows are research; library candidate
     (chunk transformer.image_from) unfiled per human decision 2026-10-17 (chat). Parked. Records: https://github.com/PyAutoLabs/PyAutoMind/blob/main/complete/2026/10/interferometer-streaming-memo-after.md.
@@ -480,11 +480,11 @@ tasks:
 - id: point_solver_profiling_cells
   campaign: cluster-pointsolver
   title: 'PointSolver profiling cells: lensed quasar → cluster runtime tier → single/multi-source → multiplane'
-  status: ready
+  status: superseded
   priority: normal
   path: tasks/point_solver_profiling_cells.md
-  updated: '2026-11-06'
-  next: 'Unissued, no claim. Candidate first cell: a representative-data cluster likelihood_runtime baseline (single-source
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): superseded; absorbed by the lifecycle cluster rows (autolens_profiling#490) and the certified-solver cells (#545). Unissued, no claim. Candidate first cell: a representative-data cluster likelihood_runtime baseline (single-source
     preset). Reconcile onto the phase-1 harness (scripts/cluster/image_plane/robust_settings_sweep.py) when the next
     cell is issued; no duplicate cell. Check-in 2026-11-06: unchanged (no autolens_profiling PR/issue, Mind record
     or measurement touching it since the last review).'
@@ -517,11 +517,11 @@ tasks:
 - id: pointsolver_cpu_speed_campaign_remainder
   campaign: point-source-image-cpu
   title: Point-source (single-source) CPU campaign — carried leftovers and completion evidence
-  status: ready
+  status: complete
   priority: low
   path: tasks/pointsolver_cpu_speed_campaign_remainder.md
-  updated: '2026-11-06'
-  next: 'No new committed campaign measurements. Phases 1–4 remain shipped; epic closure is a human decision. Carried
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): complete (autolens_profiling#370 closed 2026-10-04). No new committed campaign measurements. Phases 1–4 remain shipped; epic closure is a human decision. Carried
     leftovers remain pending. RAL queue empty at review, but transfer preview timed out: cleanup folders and unpulled
     results unverified. Select one owed cleanup/measurement phase only after review. Check-in 2026-11-06: unchanged
     (no autolens_profiling PR/issue, Mind record or measurement touching it since the last review).'
@@ -541,11 +541,11 @@ tasks:
 - id: profile_lens_aggregator_needs_config_dir
   campaign: measurement-tools
   title: 'profile_lens_aggregator.py cannot run from the autolens_workspace_developer root: no config/ directory'
-  status: ready
+  status: superseded
   priority: low
   path: tasks/profile_lens_aggregator_needs_config_dir.md
-  updated: '2026-11-06'
-  next: 'Unchanged: workspace_developer main still has no root config/ (bug presumed live, not re-run). Select one
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): superseded; reference PyAutoFit#1582 closed 2026-09-08 and the task was never issued. Unchanged: workspace_developer main still has no root config/ (bug presumed live, not re-run). Select one
     bounded step when prioritised. Check-in 2026-11-06: unchanged (no autolens_profiling PR/issue, Mind record or
     measurement touching it since the last review).'
   evidence: https://github.com/PyAutoLabs/PyAutoFit/issues/1582
@@ -572,11 +572,11 @@ tasks:
 - id: quick_update_plotting_cost
   campaign: imaging
   title: Quick-update plotting cost — minutes per update, and it is not JAX compile
-  status: ready
+  status: superseded
   priority: medium
   path: tasks/quick_update_plotting_cost.md
-  updated: '2026-11-06'
-  next: 'Unchanged; targets PyAutoLens/PyAutoGalaxy (PyAutoLens#680 closed 2026-07-31, no follow-up issue). Select
+  updated: '2026-12-09'
+  next: 'Closed 2026-12-09 (dashboard review, human decision in chat): superseded (PyAutoLens#680 closed 2026-07-31: quick updates write the normal fit subplot). Unchanged; targets PyAutoLens/PyAutoGalaxy (PyAutoLens#680 closed 2026-07-31, no follow-up issue). Select
     one bounded step when prioritised. Check-in 2026-11-06: unchanged (no autolens_profiling PR/issue, Mind record
     or measurement touching it since the last review).'
   evidence: https://github.com/PyAutoLabs/PyAutoLens/issues/680

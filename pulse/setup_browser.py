@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 from pulse import ORGAN_ROOT, catalogue
+from pulse.ingest import RAW_FILE
 
 
 def theme():
@@ -85,6 +86,21 @@ def _knowledge_html() -> str:
         for title, url in knowledge_pages()
     )
     return f'<div data-id="knowledge-links">{links}</div>'
+
+
+def extra_information_html() -> str:
+    """The top-level "Extra Information" board section: every knowledge page link."""
+    return (
+        '<section id="extra-information"><h2>Extra Information</h2>'
+        + _knowledge_html()
+        + "</section>"
+    )
+
+
+def extra_information_markdown() -> str:
+    """The Markdown twin of :func:`extra_information_html`."""
+    links = [f"- [{title}]({url})" for title, url in knowledge_pages()]
+    return "\n".join(["## Extra Information", "", *links, ""])
 
 
 def lifecycle(doc) -> bool:
@@ -242,11 +258,14 @@ def _e(value) -> str:
 
 
 def time_cell(value, title: str, missing: str) -> str:
-    """A bold, right-aligned 5-DP time cell; the exact value stays in the tooltip."""
+    """A right-aligned 5-DP time cell; the exact value stays in the tooltip.
+
+    Weight comes from the row: CSS bolds ``tr[data-class="optimal"]`` rows only.
+    """
     shown = fixed(value)
     if shown is None:
         return f"<td class='num'><span class='muted' title='{_e(missing)}'>—</span></td>"
-    return f"<td class='num'><b title='{_e(f'{value} s · {title}')}'>{shown}</b></td>"
+    return f"<td class='num'><span class='time' title='{_e(f'{value} s · {title}')}'>{shown}</span></td>"
 
 
 def detail_href(view: str, instance: str, record_id: str) -> str:
@@ -469,11 +488,7 @@ def _render_lifecycle(snapshot):
         + "<th class='open'><span class='visually-hidden'>Details</span></th>"
         f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
         f'<p class="empty" data-id="no-rows"{" hidden" if visible else ""}>'
-        "No record matches this selection.</p>"
-        + coverage
-        + '<h4 class="extra-info">Extra Information</h4>'
-        + _knowledge_html()
-        + "</section>"
+        "No record matches this selection.</p>" + coverage + "</section>"
     )
 
 
@@ -685,6 +700,33 @@ def tied_siblings(record, siblings) -> list[dict]:
     ]
 
 
+def fit_figure_html(snapshot, record, title: str) -> str:
+    """The record's ``kind: fit`` figure, shown from its commit-pinned raw URL.
+
+    Display only: Pulse links the producer's PNG at the captured commit and never
+    copies, re-renders or judges it. Empty when there is no fit figure or no commit.
+    """
+    path = next(
+        (
+            f.get("path")
+            for f in record.get("figures") or []
+            if isinstance(f, dict) and f.get("kind") == "fit" and isinstance(f.get("path"), str)
+        ),
+        None,
+    )
+    if not path or not snapshot.commit or not snapshot.instance.github:
+        return ""
+    url = RAW_FILE.format(
+        github=snapshot.instance.github, sha=snapshot.commit, path=quote(path, safe="/")
+    )
+    return (
+        '<details class="metric-panel" data-axis="fit-figure" open><summary>Fit figure</summary>'
+        f'<figure class="fit-figure"><img loading="lazy" src="{_e(url)}" '
+        f'alt="{_e(f"Fit figure for {title}")}" style="max-width:100%;height:auto">'
+        f"<figcaption><code>{_e(path)}</code></figcaption></figure></details>"
+    )
+
+
 def detail_page(snapshot, record, siblings, back: str, project: str) -> str:
     """The old per-setup page, server-rendered for one runtime row (hidden until routed)."""
     e = _e
@@ -692,7 +734,7 @@ def detail_page(snapshot, record, siblings, back: str, project: str) -> str:
     title = detail_title(project, record)
     values = record.get("values") or {}
     block = record.get(PNT) if isinstance(record.get(PNT), dict) else {}
-    kind, node_text, node_detail = node_throughput(record)
+    kind, node_text, _detail = node_throughput(record)
     node_html = e(node_text) + (
         " <span class='projected-badge'>projected</span>" if kind == "projected" else ""
     )
@@ -717,7 +759,7 @@ def detail_page(snapshot, record, siblings, back: str, project: str) -> str:
             (est.get("ruling") or "") if est else "",
         )
     )
-    headline.append(_headline("Node throughput", node_html, node_detail))
+    headline.append(_headline("Node throughput", node_html))
     same = tied_siblings(record, siblings)
     untied = record.get("status") == "superseded" and not same
     panels = []
@@ -814,6 +856,7 @@ def detail_page(snapshot, record, siblings, back: str, project: str) -> str:
             if untied
             else ""
         )
+        + fit_figure_html(snapshot, record, title)
         + "".join(panels)
         + '<details class="metric-panel" data-axis="status" open><summary>Status, decision and '
         "validation</summary>" + status + "</details>"
@@ -955,8 +998,6 @@ def _markdown_lifecycle(snapshot):
     missing = not_measured(doc)
     lines += ["", f"Coverage: {len(missing)} optimal cell(s) not measured.", ""]
     lines += [f"- {esc(_cell_label(c))}" for c in missing]
-    lines += ["", "#### Extra Information", ""]
-    lines += [f"- [{title}]({url})" for title, url in knowledge_pages()]
     lines += ["", "</details>", ""]
     return lines
 

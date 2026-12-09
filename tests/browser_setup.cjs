@@ -51,6 +51,13 @@ const { execFileSync } = require("node:child_process");
       "https://raw.githubusercontent.com/**",
       async (route) => {
         const url = route.request().url();
+        // Detail pages show the producer's fit PNG from the same pinned commit;
+        // answer it here so the shard assertions below stay about shards.
+        if (url.endsWith(".png")) {
+          assert(url.includes("/" + "b".repeat(40) + "/"));
+          await route.fulfill({ status: 404, body: "" });
+          return;
+        }
         requests.push(url);
         assert(
           ["b".repeat(40), real.capture_commit].some((commit) =>
@@ -679,18 +686,34 @@ const { execFileSync } = require("node:child_process");
         "1 optimal cell not measured",
       ),
     );
-    const knowledge = life.locator('[data-id="knowledge-links"] [data-id="knowledge-link"] a');
+    // Knowledge links live in their own top-level section, just above Decision History.
+    assert.equal(await life.locator('[data-id="knowledge-links"]').count(), 0);
+    const extra = page.locator("#extra-information");
+    await openGroups(extra);
+    const knowledge = extra.locator('[data-id="knowledge-links"] [data-id="knowledge-link"] a');
     assert((await knowledge.count()) >= 1);
+    assert(
+      await page.evaluate(() => {
+        const a = document.getElementById("extra-information");
+        const b = document.getElementById("decision-history");
+        return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }),
+    );
+    assert.equal(
+      await page.locator('a[href="#extra-information"]').first().textContent(),
+      "Extra Information",
+    );
     for (const link of await knowledge.all()) {
       assert(await link.isVisible());
       assert.equal(await link.getAttribute("target"), "_blank");
     }
-    // Bold 5-DP runtime; headers on one line (no "Likeliho- od").
-    const runtime = row("imaging-delaunay-hst-ral-runtime").locator("td.num b").first();
+    // 5-DP runtime, bold on optimal rows only; headers on one line (no "Likeliho- od").
+    const weight = (loc) => loc.evaluate((el) => Number(getComputedStyle(el).fontWeight));
+    const runtime = row("imaging-delaunay-hst-ral-runtime").locator("td.num").first();
     assert.equal(await runtime.textContent(), "0.21000");
-    assert(
-      Number(await runtime.evaluate((el) => getComputedStyle(el).fontWeight)) >= 700,
-    );
+    assert((await weight(runtime)) < 700);
+    const optimalCell = row("imaging-delaunay-hst-a100-runtime").locator("td").first();
+    assert((await weight(optimalCell)) >= 700);
     // Headers are two lines: name, then the unit in brackets in italics; each
     // line stays on one line and every header has the same two-line height.
     const header = (table) =>

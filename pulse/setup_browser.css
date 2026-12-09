@@ -337,7 +337,7 @@ button.retry {
   vertical-align: top;
 }
 /* Headers and cells never wrap (the table scrolls inside its box); times
- * are right-aligned, bold and tabular. */
+ * are right-aligned and tabular; optimal rows are bold. */
 .lifecycle-table th,
 .lifecycle-table td {
   white-space: nowrap;
@@ -346,9 +346,6 @@ button.retry {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.lifecycle-table td.num b {
-  font-weight: 700;
 }
 .lifecycle-table .open {
   position: relative;
@@ -390,9 +387,8 @@ button.retry {
 .history-toggle {
   font-size: 0.85rem;
 }
-.extra-info {
-  margin: 1.2rem 0 0.3rem;
-  font-size: 0.9rem;
+.lifecycle-table tr[data-class="optimal"] td {
+  font-weight: 700;
 }
 .lifecycle-table th .th-name,
 .lifecycle-table th .th-unit {
