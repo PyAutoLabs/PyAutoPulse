@@ -3,8 +3,8 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "68e6546c8d164caaac9c379921efbefd9806fd26",
-  "fetched_at": "2026-12-07T10:32:22Z",
+  "commit": "069a5e2fd0f2d97aa034dbc18930d64fb2c6a04a",
+  "fetched_at": "2026-12-09T22:16:00Z",
   "summary": {
     "archive_record_count": 103,
     "comparison_policy": {
@@ -1763,6 +1763,101 @@
         },
         {
           "evidence": {
+            "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/runtime.json"
+          },
+          "id": "no-current/af21853f9112dbf5150d",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "compile",
+            "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/runtime.json"
+          },
+          "id": "no-current/bcee7f8a90ed17222c22",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "runtime",
+            "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/source_plane/pandora/jax_cpu_na_fp64/local_laptop/runtime.json"
+          },
+          "id": "no-current/7ced06d80e652b1b0b76",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "source_plane"
+            },
+            "measurement": "compile",
+            "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/source_plane/pandora/jax_cpu_na_fp64/local_laptop/parity.json"
+          },
+          "id": "no-current/931a94d37fd10d50c96c",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "source_plane"
+            },
+            "measurement": "parity",
+            "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/source_plane/pandora/jax_cpu_na_fp64/local_laptop/runtime.json"
+          },
+          "id": "no-current/e5f2da7b679e8b88969c",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "source_plane"
+            },
+            "measurement": "runtime",
+            "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
             "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/experiments/robust_settings_sweep_draws53_73_81/breakdown.json"
           },
           "id": "no-current/ed3ff7c29ae68ce4ad38",
@@ -1862,13 +1957,13 @@
       },
       "observed": {
         "current": 721,
-        "records": 1672,
-        "superseded": 951
+        "records": 1675,
+        "superseded": 954
       }
     },
     "evidence_updated_at": null,
     "evidence_updated_at_reason": "No common measurement wall-clock across legacy evidence; inspect each record's measured_at.",
-    "generated_at": "2026-12-07T09:53:30Z",
+    "generated_at": "2026-12-09T21:14:43Z",
     "hazards": [],
     "limitations": [
       "Phase-0 labels (autolens_profiling#442): nothing was re-measured. A current record is the canonical cell row on a reference host class for a planned baseline cell.",
@@ -1884,6 +1979,20 @@
       "Carried-forward pins (catalogue/release_revisions.json carry_forward): a record measured on a declared 'from' tag in a declared domain publishes the 'to' tag as release_pin without a rerun; measured_release_pin and its library SHAs stay as provenance and identity.software.release_pin_basis starts 'carried_forward' (2026.10.23.1 -> 2026.10.25.1, imaging only, human ruling 2026-10-26)."
     ],
     "parity_witnesses": [
+      {
+        "host_class": "local_laptop",
+        "instrument": "pandora",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "location": "cell",
+        "model_variant": "default",
+        "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/parity.json",
+        "record_id": null,
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "not_assessed"
+      },
       {
         "host_class": "hpc_ral_cpu",
         "instrument": "simple",
@@ -1909,6 +2018,20 @@
         "model_variant": "triangle",
         "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/hpc_ral_cpu/triangle/parity.json",
         "record_id": "lifecycle/6ae9b1489b533473bd52",
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "match"
+      },
+      {
+        "host_class": "local_laptop",
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "location": "cell",
+        "model_variant": "default",
+        "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/parity.json",
+        "record_id": "lifecycle/f500a38246e11252db39",
         "setup_id": "jax_cpu_na_fp64",
         "status": "match"
       },
@@ -1952,6 +2075,20 @@
         "path": "results/cluster/image_plane/simple/jax_gpu_na_fp64/hpc_a100/triangle/parity.json",
         "record_id": "lifecycle/74508488695455916aea",
         "setup_id": "jax_gpu_na_fp64",
+        "status": "match"
+      },
+      {
+        "host_class": "local_laptop",
+        "instrument": "pandora",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "source_plane"
+        },
+        "location": "cell",
+        "model_variant": "default",
+        "path": "results/cluster/source_plane/pandora/jax_cpu_na_fp64/local_laptop/parity.json",
+        "record_id": "lifecycle/b5e0d828f23c67c88e68",
+        "setup_id": "jax_cpu_na_fp64",
         "status": "match"
       },
       {
@@ -8007,7 +8144,7 @@
         "setup_id": "jax_cpu_dense_fp64"
       }
     ],
-    "producer_revision": "acf6693fb39dedb6618262a070a59fce083d824b",
+    "producer_revision": "68e6546c8d164caaac9c379921efbefd9806fd26",
     "project": "autolens_profiling",
     "recommendations": [],
     "records": [
@@ -191057,6 +191194,172 @@
       },
       {
         "class": "secondary",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/runtime.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/fit.png",
+            "sha256": "84a60440a768d709a587d8f0737ca7dc6a3a256b8df4b935f888ef66037212c4"
+          }
+        ],
+        "host_class": "local_laptop",
+        "id": "lifecycle/b48b04f905afc10647f1",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 12,
+            "device": "cpu:0",
+            "hostname": "DESKTOP-H143S82",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.8.17.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "0c52ec05202c7e2063caf8c6aab367d2b07f0f66",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "51a700fd982f41c532ee6b5c3749b2c7dc29ad53",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "2265c25c5e1782d173b31597fc3a0060ab97be7a",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "68e6546c8d164caaac9c379921efbefd9806fd26",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "limitations": [
+          "undesignated_regime_or_host: host local_laptop inherits the optimal role of designation cluster-image-plane-standard-cpu-many-core (standard regime, cpu_many_core) without its decision_id",
+          "point_solver_change: 2026-12-06 the canonical image-plane point solver changed from triangle to certified (human 2026-12-06, autolens_profiling#545 (\"do what ensures we dont lose images\")): at the canonical settings (100x100 @ 1.0\", decision D1) the triangle PointSolver finds 4 of point_0's 5 images (the missed image at (10.36, 8.15), magnification -0.89, is inside the field and above the 0.1 threshold); CertifiedPointSolver and the independent lens-equation oracle (scripts/cluster/image_plane/_oracle.py) find all 5, at the runtime's solved beta* and the breakdown's back-traced centroid alike; point_1 is 2/2 for all three. Rows of the triangle solver, the trend before that date, are model variant triangle (catalogue/solver_changes.json; wiki/campaigns/cluster/image_plane/certified_solver_profiling_ledger.md)"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-09T21:00:19Z",
+        "measurement": "runtime",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/7ccaf802e198af9ef0dd",
+          "repetitions": null,
+          "statistic": "median",
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "single_jit_median",
+        "model_variant": "default",
+        "pointers": {
+          "full_pipeline_plain.steady_per_call_s": "/jit_phases/full_pipeline_plain/steady_per_call_s",
+          "full_pipeline_solved.steady_per_call_s": "/jit_phases/full_pipeline_solved/steady_per_call_s",
+          "full_pipeline_vmap3.steady_per_call_s": "/jit_phases/full_pipeline_vmap3/steady_per_call_s",
+          "single_jit_block": "/full_pipeline_single_jit",
+          "single_jit_median": "/full_pipeline_single_jit_median",
+          "vmap.batch_time": "/vmap/batch_time",
+          "vmap.per_call": "/vmap/per_call"
+        },
+        "projected_node_throughput": {
+          "basis": "projected",
+          "cpus_per_eval": 8,
+          "devices_per_eval": 0,
+          "hosts": [
+            {
+              "bound_by": "cores",
+              "calls_per_s": 28.16,
+              "host": "laptop",
+              "host_class": "local_laptop",
+              "limits": {
+                "cores": 1,
+                "memory": 27
+              },
+              "workers": 1
+            }
+          ],
+          "not_modelled": "The sampler's batch ceiling: Nautilus evaluates at most n_batch points in parallel per batch, so a node cannot use more workers than n_batch. Shared memory bandwidth and caches between workers are also not modelled; the declared parallel efficiency stands in for them.",
+          "parallel_efficiency": {
+            "kind": "upper bound",
+            "source": "declared, unmeasured (phase 4 measures)",
+            "value": 1.0
+          },
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.175646,
+          "per_call_s": 0.03550964811115086,
+          "per_call_source": "vmap.per_call",
+          "status": "projected"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "DESKTOP-H143S82",
+          "measured_at": "2026-12-09T21:00:19Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.8.17.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
+          "devices_per_eval": 0,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.175646,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/c3f3ac511e8128e33344",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "superseded",
+        "superseded_by": "lifecycle/86d6277f36e3c8ec1d2f",
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "full_pipeline_plain.steady_per_call_s": 0.048713424999732524,
+          "full_pipeline_solved.steady_per_call_s": 0.052973020002051875,
+          "full_pipeline_vmap3.steady_per_call_s": 0.03550964811115086,
+          "single_jit_block": 0.052973020002051875,
+          "single_jit_median": 0.04565826450198074,
+          "vmap.batch_time": 0.10652894433345257,
+          "vmap.per_call": 0.03550964811115086
+        }
+      },
+      {
+        "class": "secondary",
         "day_zero": "2026.10.25.1",
         "decision_id": "imaging-delaunay-standard-cpu-many-core",
         "evidence": {
@@ -238292,6 +238595,144 @@
         }
       },
       {
+        "class": "secondary",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/runtime.json"
+        },
+        "figures": [
+          {
+            "kind": "fit",
+            "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/fit.png",
+            "sha256": "84a60440a768d709a587d8f0737ca7dc6a3a256b8df4b935f888ef66037212c4"
+          }
+        ],
+        "host_class": "local_laptop",
+        "id": "lifecycle/df67318f9743f3b4233f",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 12,
+            "device": "cpu:0",
+            "hostname": "DESKTOP-H143S82",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.8.17.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "0c52ec05202c7e2063caf8c6aab367d2b07f0f66",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "51a700fd982f41c532ee6b5c3749b2c7dc29ad53",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "2265c25c5e1782d173b31597fc3a0060ab97be7a",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "68e6546c8d164caaac9c379921efbefd9806fd26",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "limitations": [
+          "undesignated_regime_or_host: host local_laptop inherits the optimal role of designation cluster-image-plane-standard-cpu-many-core (standard regime, cpu_many_core) without its decision_id",
+          "point_solver_change: 2026-12-06 the canonical image-plane point solver changed from triangle to certified (human 2026-12-06, autolens_profiling#545 (\"do what ensures we dont lose images\")): at the canonical settings (100x100 @ 1.0\", decision D1) the triangle PointSolver finds 4 of point_0's 5 images (the missed image at (10.36, 8.15), magnification -0.89, is inside the field and above the 0.1 threshold); CertifiedPointSolver and the independent lens-equation oracle (scripts/cluster/image_plane/_oracle.py) find all 5, at the runtime's solved beta* and the breakdown's back-traced centroid alike; point_1 is 2/2 for all three. Rows of the triangle solver, the trend before that date, are model variant triangle (catalogue/solver_changes.json; wiki/campaigns/cluster/image_plane/certified_solver_profiling_ledger.md)"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-09T21:00:19Z",
+        "measurement": "compile",
+        "method": {
+          "cache_state": null,
+          "id": "legacy/c8727dce967d1a836549",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "Not recorded in this legacy evidence; no current default substituted.",
+            "repetitions": "Not recorded in this legacy evidence; no current default substituted.",
+            "statistic": "Not recorded in this legacy evidence; no current default substituted.",
+            "synchronization": "Not recorded in this legacy evidence; no current default substituted.",
+            "warmup": "Not recorded in this legacy evidence; no current default substituted."
+          },
+          "warmup": null
+        },
+        "metric": "full_pipeline_plain.compile_s",
+        "model_variant": "default",
+        "pointers": {
+          "full_pipeline_plain.compile_s": "/jit_phases/full_pipeline_plain/compile_s",
+          "full_pipeline_plain.first_call_s": "/jit_phases/full_pipeline_plain/first_call_s",
+          "full_pipeline_plain.lower_s": "/jit_phases/full_pipeline_plain/lower_s",
+          "full_pipeline_solved.compile_s": "/jit_phases/full_pipeline_solved/compile_s",
+          "full_pipeline_solved.first_call_s": "/jit_phases/full_pipeline_solved/first_call_s",
+          "full_pipeline_solved.lower_s": "/jit_phases/full_pipeline_solved/lower_s",
+          "full_pipeline_vmap3.first_call_s": "/jit_phases/full_pipeline_vmap3/first_call_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "DESKTOP-H143S82",
+          "measured_at": "2026-12-09T21:00:19Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.8.17.1",
+        "resources": {
+          "cpus_per_eval": 8,
+          "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
+          "devices_per_eval": 0,
+          "peak_rss_basis": "in_process_ru_maxrss",
+          "peak_rss_gb": 1.175646,
+          "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
+          "source": "row"
+        },
+        "run_id": "legacy/c3f3ac511e8128e33344",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "superseded",
+        "superseded_by": "lifecycle/ccf6774f9d486d6e4c9c",
+        "unit": "s",
+        "validation": {
+          "reason": "Legacy evidence labelled by the phase-0 day-zero rule; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "full_pipeline_plain.compile_s": 20.24472973799857,
+          "full_pipeline_plain.first_call_s": 0.10470371900009923,
+          "full_pipeline_plain.lower_s": 2.108041334002337,
+          "full_pipeline_solved.compile_s": 23.307426993000263,
+          "full_pipeline_solved.first_call_s": 0.10138741999980994,
+          "full_pipeline_solved.lower_s": 8.065085615999124,
+          "full_pipeline_vmap3.first_call_s": 43.59044809899933
+        }
+      },
+      {
         "class": "optimal",
         "day_zero": null,
         "decision_id": "group-delaunay-standard-gpu-a100",
@@ -261886,6 +262327,105 @@
           "full_pipeline.first_call_s": 5.897848395979963,
           "full_pipeline.lower_s": 0.42251910199411213,
           "full_pipeline_vmap3.first_call_s": 20.123799526016228
+        }
+      },
+      {
+        "class": "secondary",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/parity.json"
+        },
+        "figures": [],
+        "host_class": "local_laptop",
+        "id": "lifecycle/f500a38246e11252db39",
+        "identity": {
+          "backend": null,
+          "device": null,
+          "hardware_details": {},
+          "library_version": "2026.8.17.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoLens": "2026.8.17.1"
+          },
+          "unknowns": {
+            "backend": "Not recorded in this legacy evidence; no current default substituted.",
+            "device": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "limitations": [
+          "undesignated_regime_or_host: host local_laptop inherits the optimal role of designation cluster-image-plane-standard-cpu-many-core (standard regime, cpu_many_core) without its decision_id",
+          "point_solver_change: 2026-12-06 the canonical image-plane point solver changed from triangle to certified (human 2026-12-06, autolens_profiling#545 (\"do what ensures we dont lose images\")): at the canonical settings (100x100 @ 1.0\", decision D1) the triangle PointSolver finds 4 of point_0's 5 images (the missed image at (10.36, 8.15), magnification -0.89, is inside the field and above the 0.1 threshold); CertifiedPointSolver and the independent lens-equation oracle (scripts/cluster/image_plane/_oracle.py) find all 5, at the runtime's solved beta* and the breakdown's back-traced centroid alike; point_1 is 2/2 for all three. Rows of the triangle solver, the trend before that date, are model variant triangle (catalogue/solver_changes.json; wiki/campaigns/cluster/image_plane/certified_solver_profiling_ledger.md)"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-09T21:00:20Z",
+        "measurement": "parity",
+        "method": {
+          "cache_state": null,
+          "id": "parity-witness",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "repetitions": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "statistic": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "synchronization": "A parity witness compares one log-likelihood evaluation; not a timing.",
+            "warmup": "A parity witness compares one log-likelihood evaluation; not a timing."
+          },
+          "warmup": null
+        },
+        "metric": "abs_delta_log_likelihood",
+        "model_variant": "default",
+        "parity": {
+          "log_likelihood": 29.30445045183704,
+          "reference": {
+            "date": "2026-12-09",
+            "source": "eager NumPy AnalysisPoint(use_jax=False, FitPositionsImagePairRepeatSolved) summed over 2 systems in the same process: same dataset, model, instance and solver (CertifiedPointSolver)"
+          },
+          "reference_log_likelihood": 29.304450451836576,
+          "status": "match"
+        },
+        "pointers": {
+          "tolerance": "/tolerance"
+        },
+        "provenance": {
+          "has_provenance": false,
+          "host": null,
+          "measured_at": "2026-12-09T21:00:20Z",
+          "qualified": false,
+          "unknowns": {
+            "host": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "regime": "standard",
+        "release_pin": "2026.8.17.1",
+        "run_id": "parity/c104714edf384c090f23",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "superseded",
+        "superseded_by": "lifecycle/0533eec58c25ebd8637b",
+        "unit": "dimensionless",
+        "validation": {
+          "reason": "Parity witness status match (|delta log L| against tolerance, recorded by the producing run); not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "abs_delta_log_likelihood": 4.654054919228656e-13,
+          "tolerance": 0.002930445045183658
         }
       },
       {
