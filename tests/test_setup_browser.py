@@ -539,3 +539,28 @@ def test_v3_detail_page_embeds_the_fit_figure_from_the_pinned_commit():
     # A record without a fit figure shows none.
     assert "<img" not in _article(pages, "imaging-delaunay-hst-ral-runtime")
     assert setup_browser.fit_figure_html(replace(snapshot, commit=None), {"figures": []}, "t") == ""
+
+
+def test_canonical_rows_of_a_solver_change_display_the_new_solver():
+    snapshot = lifecycle_capture()
+    doc = json.loads(json.dumps(snapshot.doc))
+    rec = next(r for r in doc["records"] if r["id"] == "imaging-delaunay-hst-a100-runtime")
+    old = next(r for r in doc["records"] if r["id"] == "imaging-delaunay-hst-ral-runtime")
+    rec["limitations"] = [
+        "point_solver_change: 2026-12-06 the canonical image-plane point solver changed from "
+        "triangle to certified (human): reason. Rows of the triangle solver are model variant "
+        "triangle (catalogue/solver_changes.json; evidence)"
+    ]
+    old["model_variant"] = "triangle"
+    assert setup_browser.shown_variant(rec) == "certified"
+    assert setup_browser.shown_variant(old) == "triangle"
+    assert rec["model_variant"] == "default"  # the key is untouched
+    page = setup_browser.render(replace(snapshot, doc=doc))
+    row = _row(page, "imaging-delaunay-hst-a100-runtime")
+    assert 'data-col="lens_light" data-value="certified"' in row and 'data-class="optimal"' in row
+    assert 'data-record="imaging-delaunay-hst-a100-runtime"' in row
+    pages = setup_browser.detail_pages(replace(snapshot, doc=doc), "#x", "PyAutoLens")
+    assert "/ certified" in re.search(r'data-title="([^"]*)"', _article(pages, rec["id"]))[1]
+    # No solver-change note: default stays default.
+    plain = next(r for r in doc["records"] if r["id"] == "interferometer-mge-sma-ral-runtime")
+    assert setup_browser.shown_variant(plain) == plain.get("model_variant")

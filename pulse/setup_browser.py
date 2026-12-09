@@ -141,8 +141,29 @@ def row_order(record) -> tuple:
         str(record.get("instrument")),
         setup_label(record.get("setup_id")),
         str(record.get("host_class")),
-        variant_label(record.get("model_variant"), record.get("setup_id")),
+        variant_label(shown_variant(record), record.get("setup_id")),
     )
+
+
+_SOLVER_CHANGE = re.compile(r"^point_solver_change: .*?\bchanged from (\w+) to (\w+)\b")
+
+
+def shown_variant(record) -> str | None:
+    """The model variant to display; the record's key is never changed.
+
+    The producer marks the canonical rows of a cell whose point solver changed with a
+    ``point_solver_change: ... changed from <old> to <new>`` limitation on its ``default``
+    variant. Those rows display ``<new>`` (e.g. ``certified``) so they read beside the
+    ``<old>`` variant's rows. Display only: ids, keys and class stay the producer's.
+    """
+    variant = record.get("model_variant")
+    if variant != "default":
+        return variant
+    for note in record.get("limitations") or []:
+        match = _SOLVER_CHANGE.match(str(note))
+        if match:
+            return match[2]
+    return variant
 
 
 def variant_label(model_variant, setup_id) -> str:
@@ -406,7 +427,7 @@ def col_td(key, value, constants, cls="") -> str:
 
 
 def lens_light(record) -> str:
-    return variant_label(record.get("model_variant"), record.get("setup_id"))
+    return variant_label(shown_variant(record), record.get("setup_id"))
 
 
 PROFILING_HIDEABLE = (
@@ -665,7 +686,7 @@ def detail_title(project: str, record) -> str:
             record.get("instrument"),
             setup_label(record.get("setup_id")),
             record.get("host_class"),
-            variant_label(record.get("model_variant"), record.get("setup_id")),
+            variant_label(shown_variant(record), record.get("setup_id")),
         )
     )
 

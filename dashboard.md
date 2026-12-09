@@ -171,9 +171,9 @@ Project `autofit_profiling`, scope `pyautofit-profiling`, read from [PyAutoLabs/
 
 | Dataset type | Model | Instrument | Source size | Setup | Hardware class | Lens light | Runtime (s) | Est. 12 CPU (s) | Class |
 |---|---|---|---|---|---|---|---:|---:|---|
-| cluster | image_plane | simple | standard | `jax_cpu` | hpc_ral_cpu | default | **0.02273** | — | optimal |
+| cluster | image_plane | simple | standard | `jax_cpu` | hpc_ral_cpu | certified | **0.02273** | — | optimal |
 | cluster | image_plane | simple | standard | `jax_cpu` | hpc_ral_cpu | triangle | **0.00615** | — | optimal |
-| cluster | image_plane | simple | standard | `jax_gpu` | hpc_a100 | default | **0.00051** | — | optimal |
+| cluster | image_plane | simple | standard | `jax_gpu` | hpc_a100 | certified | **0.00051** | — | optimal |
 | cluster | image_plane | simple | standard | `jax_gpu` | hpc_a100 | triangle | **0.00020** | — | optimal |
 | cluster | source_plane | simple | standard | `jax_cpu` | hpc_a100 | default | **0.00029** | — | experimental |
 | cluster | source_plane | simple | standard | `jax_cpu` | hpc_ral_cpu | default | **0.00025** | — | optimal |
