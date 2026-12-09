@@ -365,8 +365,11 @@ Runtime is the producer's vmap per-call time
 `projected_node_throughput.per_call_s`; Est. 12 CPU is the producer's
 `estimated_12_core.value_s` (numba CPU records only, — elsewhere). Both are
 rounded to 5 decimal places for display only, with the exact value in the
-tooltip; Pulse computes neither. A Coverage panel lists optimal `planned_cells`
-with no current record, and "Extra Information" links the knowledge page.
+tooltip; Pulse computes neither. Rows the producer classes `optimal` are bold
+(the time cells are not forced bold). A Coverage panel lists optimal
+`planned_cells` with no current record. The knowledge pages are linked from
+their own top-level "Extra Information" section, just above Decision History
+(HTML and Markdown).
 Research lookups read `class: optimal` + `status: current` unless asked
 otherwise. The v2 eligibility heuristics never apply to a v3 catalogue.
 
@@ -381,9 +384,11 @@ on the same UTC date; never by date proximity), else a "no sibling measurements 
 within each panel (the breakdown panel is the producer's labelled `steps.*`
 list; a raw key is folded away only as the unambiguous same-value twin of one
 step, the rest sit under a collapsed "All recorded keys"), the producer's node
-throughput projection marked **projected** with η, its source and bound, class,
-status, decision, validation, limitations, configuration, evidence and figure
-links at the captured commit, and the record's history (every runtime record on
+throughput projection marked **projected** (calls/s, workers and bound; the
+η/basis note is not shown), the record's `kind: fit` figure shown inline
+(lazy `<img>` from its raw URL at the captured commit; display only, never
+copied or judged), class, status, decision, validation, limitations,
+configuration, evidence and figure links at the captured commit, and the record's history (every runtime record on
 the key). An id that is not in the captured catalogue shows a status line and no
 substitute.
 

@@ -735,7 +735,7 @@ def render_markdown(views, now: str | None = None, campaign_data: dict | None = 
                 out += [f"### {label}", ""]
                 for snapshot in snaps:
                     out += _md_snapshot(snapshot, now, profiling_pages(views))
-        out += ["", decisions.markdown()]
+        out += ["", setup_browser.extra_information_markdown(), decisions.markdown()]
         return "\n".join(out).rstrip("\n") + "\n"
     out = [
         "# PyAutoPulse — profiling dashboard",
@@ -771,7 +771,7 @@ def render_markdown(views, now: str | None = None, campaign_data: dict | None = 
     out += ["", NOTIONS]
     for s in views:
         out += _md_detail(s, now)
-    out += ["", decisions.markdown()]
+    out += ["", setup_browser.extra_information_markdown(), decisions.markdown()]
     return "\n".join(out).rstrip("\n") + "\n"
 
 
@@ -1006,6 +1006,7 @@ def render_html(views, now: str | None = None, campaign_data: dict | None = None
                 {"href": "#campaigns", "label": "Active campaigns"},
                 {"href": "#profiling-timings", "label": "Profiling Timings"},
                 {"href": "#inference-timings", "label": "Inference Timings"},
+                {"href": "#extra-information", "label": "Extra Information"},
                 {"href": "#decision-history", "label": "Decision History"},
             ],
         )
@@ -1019,6 +1020,7 @@ def render_html(views, now: str | None = None, campaign_data: dict | None = None
             ],
         )
         + "".join(content)
+        + setup_browser.extra_information_html()
         + decisions.render_html()
         + shared.boards_footer(
             shared.board_links(PAGES_URL.rstrip("/").rsplit("/", 1)[0], "pulse"), "pulse"

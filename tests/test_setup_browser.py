@@ -156,15 +156,15 @@ def _row(page, rid):
     return re.search(rf'<tr data-record="{rid}".*?</tr>', page, re.S)[0]
 
 
-def test_v3_runtime_is_the_producer_vmap_per_call_in_bold_5dp():
+def test_v3_runtime_is_the_producer_vmap_per_call_in_5dp():
     doc = lifecycle_capture().doc
     ral = next(r for r in doc["records"] if r["id"] == "imaging-delaunay-hst-ral-runtime")
     page = setup_browser.render(lifecycle_capture())
     row = _row(page, "imaging-delaunay-hst-ral-runtime")
     cells = re.findall(r"<td class='num'>(.*?)</td>", row)
     expected = f"{ral['projected_node_throughput']['per_call_s']:.5f}"
-    assert f">{expected}</b>" in cells[0]
-    assert f">{ral['estimated_12_core']['value_s']:.5f}</b>" in cells[1]
+    assert f">{expected}</span>" in cells[0]
+    assert f">{ral['estimated_12_core']['value_s']:.5f}</span>" in cells[1]
     assert "single_jit" not in row and "(single_call)" not in row
     a100 = _row(page, "imaging-delaunay-hst-a100-runtime")
     assert "numba CPU setups only" in re.findall(r"<td class='num'>(.*?)</td>", a100)[1]
@@ -247,15 +247,18 @@ def test_v3_links_every_knowledge_page_under_extra_information():
     for (title, url), path in zip(pages, files, strict=True):
         assert url == f"https://github.com/PyAutoLabs/PyAutoPulse/blob/main/knowledge/{path.name}"
         assert path.read_text().startswith(f"# {title}\n")
-    page = setup_browser.render(lifecycle_capture())
+    assert "Extra Information" not in setup_browser.render(lifecycle_capture())
+    page = setup_browser.extra_information_html()
+    assert page.startswith('<section id="extra-information"><h2>Extra Information</h2>')
     assert page.index("Extra Information") < page.index('data-id="knowledge-links"')
     links = re.findall(r'data-id="knowledge-link">(.*?)</p>', page, re.S)
     assert len(links) == len(pages)
     for (title, url), link in zip(pages, links, strict=True):
         assert f'href="{url}"' in link and 'target="_blank"' in link
         assert f">{title}</a>" in link
-    markdown = "\n".join(setup_browser.markdown(lifecycle_capture()))
-    assert markdown.index("#### Extra Information") < markdown.index(f"- [{pages[0][0]}]")
+    assert "Extra Information" not in "\n".join(setup_browser.markdown(lifecycle_capture()))
+    markdown = setup_browser.extra_information_markdown()
+    assert markdown.index("## Extra Information") < markdown.index(f"- [{pages[0][0]}]")
     for title, url in pages:
         assert f"- [{title}]({url})" in markdown
 
@@ -311,7 +314,9 @@ def test_v3_detail_page_carries_twelve_core_node_throughput_and_status():
     ral = _article(pages, "imaging-delaunay-hst-ral-runtime")
     assert "Est. 12 CPU" in ral and "0.03500 s" in ral
     assert "190.5 calls/s · 40 workers (memory-bound) on ral_cpu_node" in ral
-    assert "projected-badge" in ral and "Projected, not measured" in ral
+    assert "projected-badge" in ral
+    # The projection's basis note is not shown on the page (human review 2026-12-09).
+    assert "Projected, not measured" not in ral and "Not modelled" not in ral
     for label in ("Class", "Status", "Decision", "Configuration", "Evidence"):
         assert label in ral
     assert "single_call" in ral
@@ -506,3 +511,56 @@ def test_detail_pages_never_mix_two_source_sizes():
     for article in (standard, size):  # each size shows its own breakdown, once
         breakdown = re.search(r'data-axis="breakdown".*?</details>', article, re.S)[0]
         assert breakdown.count("data-metric='mapping'") == 1
+
+
+def test_v3_time_cells_are_not_forced_bold_optimal_rows_carry_the_class():
+    page = setup_browser.render(lifecycle_capture())
+    assert "<b " not in re.search(r"<tbody>.*?</tbody>", page, re.S)[0]
+    optimal = re.search(r'<tr data-record="imaging-delaunay-hst-a100-runtime"[^>]*>', page)[0]
+    secondary = re.search(r'<tr data-record="imaging-delaunay-hst-ral-runtime"[^>]*>', page)[0]
+    assert 'data-class="optimal"' in optimal and 'data-class="secondary"' in secondary
+    css, _ = setup_browser.assets()
+    assert re.search(r'tr\[data-class="optimal"\] td \{\s*font-weight: 700;', css)
+
+
+def test_v3_detail_page_embeds_the_fit_figure_from_the_pinned_commit():
+    snapshot = lifecycle_capture()
+    pages = setup_browser.detail_pages(snapshot, "#x", "PyAutoLens")
+    a100 = _article(pages, "imaging-delaunay-hst-a100-runtime")
+    url = (
+        f"https://raw.githubusercontent.com/PyAutoLabs/autolens_profiling/{snapshot.commit}/"
+        "figures/imaging_delaunay_hst.png"
+    )
+    img = re.search(r"<img [^>]*>", a100)[0]
+    assert f'src="{url}"' in img and 'loading="lazy"' in img
+    assert 'alt="Fit figure for PyAutoLens / imaging' in img and "max-width:100%" in img
+    # The evidence link stays, at the same commit.
+    assert "fit figure</a>" in a100
+    # A record without a fit figure shows none.
+    assert "<img" not in _article(pages, "imaging-delaunay-hst-ral-runtime")
+    assert setup_browser.fit_figure_html(replace(snapshot, commit=None), {"figures": []}, "t") == ""
+
+
+def test_canonical_rows_of_a_solver_change_display_the_new_solver():
+    snapshot = lifecycle_capture()
+    doc = json.loads(json.dumps(snapshot.doc))
+    rec = next(r for r in doc["records"] if r["id"] == "imaging-delaunay-hst-a100-runtime")
+    old = next(r for r in doc["records"] if r["id"] == "imaging-delaunay-hst-ral-runtime")
+    rec["limitations"] = [
+        "point_solver_change: 2026-12-06 the canonical image-plane point solver changed from "
+        "triangle to certified (human): reason. Rows of the triangle solver are model variant "
+        "triangle (catalogue/solver_changes.json; evidence)"
+    ]
+    old["model_variant"] = "triangle"
+    assert setup_browser.shown_variant(rec) == "certified"
+    assert setup_browser.shown_variant(old) == "triangle"
+    assert rec["model_variant"] == "default"  # the key is untouched
+    page = setup_browser.render(replace(snapshot, doc=doc))
+    row = _row(page, "imaging-delaunay-hst-a100-runtime")
+    assert 'data-col="lens_light" data-value="certified"' in row and 'data-class="optimal"' in row
+    assert 'data-record="imaging-delaunay-hst-a100-runtime"' in row
+    pages = setup_browser.detail_pages(replace(snapshot, doc=doc), "#x", "PyAutoLens")
+    assert "/ certified" in re.search(r'data-title="([^"]*)"', _article(pages, rec["id"]))[1]
+    # No solver-change note: default stays default.
+    plain = next(r for r in doc["records"] if r["id"] == "interferometer-mge-sma-ral-runtime")
+    assert setup_browser.shown_variant(plain) == plain.get("model_variant")
