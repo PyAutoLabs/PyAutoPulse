@@ -3,8 +3,8 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "069a5e2fd0f2d97aa034dbc18930d64fb2c6a04a",
-  "fetched_at": "2026-12-09T22:16:00Z",
+  "commit": "dbdb8e4706ed60a57ebe495e4c71a0dc4b1bcd31",
+  "fetched_at": "2026-12-09T23:30:46Z",
   "summary": {
     "archive_record_count": 103,
     "comparison_policy": {
@@ -1763,6 +1763,25 @@
         },
         {
           "evidence": {
+            "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/certified_fallback/runtime.json"
+          },
+          "id": "no-current/e4e5b56cfcdb85b9f53c",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "compile",
+            "model_variant": "certified_fallback",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
             "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/runtime.json"
           },
           "id": "no-current/af21853f9112dbf5150d",
@@ -1775,6 +1794,44 @@
             },
             "measurement": "compile",
             "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/certified_fallback/parity.json"
+          },
+          "id": "no-current/18c1b38bd733ccac18dd",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "parity",
+            "model_variant": "certified_fallback",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/certified_fallback/runtime.json"
+          },
+          "id": "no-current/75f7b166986e010ef275",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "runtime",
+            "model_variant": "certified_fallback",
             "setup_id": "jax_cpu_na_fp64"
           },
           "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
@@ -1858,6 +1915,25 @@
         },
         {
           "evidence": {
+            "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/certified_fallback/runtime.json"
+          },
+          "id": "no-current/ec7e82386103a411c769",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "simple",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "compile",
+            "model_variant": "certified_fallback",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
             "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/experiments/robust_settings_sweep_draws53_73_81/breakdown.json"
           },
           "id": "no-current/ed3ff7c29ae68ce4ad38",
@@ -1870,6 +1946,44 @@
             },
             "measurement": "memory_host",
             "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/certified_fallback/parity.json"
+          },
+          "id": "no-current/1bb1e895d4a94842457d",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "simple",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "parity",
+            "model_variant": "certified_fallback",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/certified_fallback/runtime.json"
+          },
+          "id": "no-current/b13114b5e0099d16fb1d",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "simple",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "runtime",
+            "model_variant": "certified_fallback",
             "setup_id": "jax_cpu_na_fp64"
           },
           "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
@@ -1963,7 +2077,7 @@
     },
     "evidence_updated_at": null,
     "evidence_updated_at_reason": "No common measurement wall-clock across legacy evidence; inspect each record's measured_at.",
-    "generated_at": "2026-12-09T21:14:43Z",
+    "generated_at": "2026-12-09T23:11:02Z",
     "hazards": [],
     "limitations": [
       "Phase-0 labels (autolens_profiling#442): nothing was re-measured. A current record is the canonical cell row on a reference host class for a planned baseline cell.",
@@ -1979,6 +2093,20 @@
       "Carried-forward pins (catalogue/release_revisions.json carry_forward): a record measured on a declared 'from' tag in a declared domain publishes the 'to' tag as release_pin without a rerun; measured_release_pin and its library SHAs stay as provenance and identity.software.release_pin_basis starts 'carried_forward' (2026.10.23.1 -> 2026.10.25.1, imaging only, human ruling 2026-10-26)."
     ],
     "parity_witnesses": [
+      {
+        "host_class": "local_laptop",
+        "instrument": "pandora",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "location": "cell",
+        "model_variant": "certified_fallback",
+        "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/certified_fallback/parity.json",
+        "record_id": "lifecycle/055f19af591ffa8d51b2",
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "match"
+      },
       {
         "host_class": "local_laptop",
         "instrument": "pandora",
@@ -2018,6 +2146,20 @@
         "model_variant": "triangle",
         "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/hpc_ral_cpu/triangle/parity.json",
         "record_id": "lifecycle/6ae9b1489b533473bd52",
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "match"
+      },
+      {
+        "host_class": "local_laptop",
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "location": "cell",
+        "model_variant": "certified_fallback",
+        "path": "results/cluster/image_plane/simple/jax_cpu_na_fp64/local_laptop/certified_fallback/parity.json",
+        "record_id": "lifecycle/0fb9285933022229297c",
         "setup_id": "jax_cpu_na_fp64",
         "status": "match"
       },
@@ -8144,7 +8286,7 @@
         "setup_id": "jax_cpu_dense_fp64"
       }
     ],
-    "producer_revision": "68e6546c8d164caaac9c379921efbefd9806fd26",
+    "producer_revision": "069a5e2fd0f2d97aa034dbc18930d64fb2c6a04a",
     "project": "autolens_profiling",
     "recommendations": [],
     "records": [
