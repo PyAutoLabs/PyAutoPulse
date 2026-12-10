@@ -623,3 +623,88 @@ def test_group_headings_hide_with_their_rows_in_the_filter_script():
     _, js = setup_browser.assets()
     assert 'querySelectorAll("tr.group-head")' in js
     assert '.closest("tbody").querySelectorAll("tr[data-record]")' in js
+
+
+# --------------------------------- v3: per-group slowdown bars on the times ---
+
+
+def _bars(cell_html):
+    return re.findall(r"<span class='bar-([a-z]+)' style='width:([0-9.]+)%'>", cell_html)
+
+
+def test_bar_width_is_log_from_a_floor_at_1x_to_full_at_10x_and_capped():
+    floor = setup_browser.BAR_FLOOR
+    assert setup_browser.bar_width(1.0) == floor
+    assert abs(setup_browser.bar_width(10**0.5) - (floor + (100 - floor) / 2)) < 1e-9  # ~3.16×
+    assert setup_browser.bar_width(10.0) == 100.0
+    assert setup_browser.bar_width(25.0) == 100.0
+    assert setup_browser.bar_width(0.5) == floor
+
+
+def test_bar_tone_thresholds():
+    tone = setup_browser.bar_tone
+    assert (tone(1.0), tone(1.99), tone(2.0), tone(9.99), tone(10.0), tone(40.0)) == (
+        "ok",
+        "ok",
+        "warn",
+        "warn",
+        "bad",
+        "bad",
+    )
+
+
+def test_group_reference_is_the_fastest_time_over_both_columns_of_current_rows():
+    snapshot = lifecycle_capture()
+    records = setup_browser.runtime_rows(snapshot.doc)
+    imaging = dict(setup_browser.likelihood_groups(records))[("imaging", "delaunay")]
+    bars = setup_browser.GroupBars(imaging)
+    shown = [r for r in imaging if setup_browser.default_visible(r)]
+    times = [v for r in shown for v in setup_browser._times(r) if v]
+    assert bars.reference == min(times)
+    assert bars.ratio(bars.reference) == 1.0
+    assert bars.ratio(bars.reference / 2) == 1.0  # a faster history row reads as 1×
+    assert abs(bars.ratio(bars.reference * 3) - 3.0) < 1e-9
+    assert bars.ratio(None) is None and bars.ratio(0) is None
+    # The Est. 12 CPU column of one row and the Runtime column of another share it.
+    page = setup_browser.render(snapshot)
+    ral = _row(page, "imaging-delaunay-hst-ral-runtime")
+    record = next(r for r in shown if r["id"] == "imaging-delaunay-hst-ral-runtime")
+    expected = [
+        (setup_browser.bar_tone(bars.ratio(v)), f"{setup_browser.bar_width(bars.ratio(v)):.1f}")
+        for v in setup_browser._times(record)
+    ]
+    assert _bars(ral) == expected
+    a100 = _row(page, "imaging-delaunay-hst-a100-runtime")
+    assert "× the fastest in this group" in a100 and "aria-hidden='true'" in a100
+
+
+def test_each_group_has_its_own_reference():
+    page = setup_browser.render(lifecycle_capture())
+    sma = _row(page, "interferometer-mge-sma-ral-runtime")  # alone in its group: 1×, green
+    assert _bars(sma) == [("ok", f"{setup_browser.BAR_FLOOR:.1f}")]
+    assert "1.0× the fastest in this group" in sma
+
+
+def test_a_missing_time_draws_no_bar():
+    page = setup_browser.render(lifecycle_capture())
+    cells = re.findall(
+        r"<td class='num'>(.*?)</td>", _row(page, "imaging-delaunay-hst-a100-runtime")
+    )
+    assert "—" in cells[1] and "class='bar'" not in cells[1]
+    assert "class='bar'" in cells[0]
+
+
+def test_bar_caption_explains_ratio_and_bands_without_raw_numbers():
+    snapshot = lifecycle_capture()
+    page = setup_browser.render(snapshot)
+    caption = re.search(r'data-id="bar-caption">([^<]*)<', page)[1]
+    assert caption == (
+        "Bars: time relative to the fastest Runtime or Est. 12 CPU in the same group "
+        "(log scale, capped at 10×). Green under 2×, yellow 2–10×, red 10× or slower."
+    )
+    assert page.index("</table>") < page.index('data-id="bar-caption"')
+    assert "class='bar'" not in "\n".join(setup_browser.markdown(snapshot))
+
+
+def test_inference_time_cells_draw_no_bar():
+    assert "class='bar'" not in setup_browser.time_cell(1.5, "t", "m")

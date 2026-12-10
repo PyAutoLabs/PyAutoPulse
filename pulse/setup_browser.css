@@ -390,6 +390,40 @@ button.retry {
 .lifecycle-table tr[data-class="optimal"] td {
   font-weight: 700;
 }
+/* A thin bar after each time (presentation only; aria-hidden); the number
+ * keeps the text ink. */
+.lifecycle-table .bar {
+  display: inline-block;
+  width: 60px;
+  height: 4px;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+.lifecycle-table .bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 0 2px 2px 0;
+}
+/* Slowdown to the group's fastest time, in the theme's status tokens (light and
+ * dark): under 2×, 2× to under 10×, 10× or slower. The caption names the bands. */
+.lifecycle-table .bar .bar-ok {
+  background: var(--ok);
+}
+.lifecycle-table .bar .bar-warn {
+  background: var(--warn);
+}
+.lifecycle-table .bar .bar-bad {
+  background: var(--bad);
+}
+@media (forced-colors: active) {
+  .lifecycle-table .bar > span[class] {
+    background: CanvasText;
+  }
+}
+.bar-caption {
+  font-size: 0.75rem;
+  margin: 0.35rem 0 0;
+}
 /* One heading row per likelihood (dataset type, model), as on the Insight board. */
 .lifecycle-table .group-head th {
   text-align: left;

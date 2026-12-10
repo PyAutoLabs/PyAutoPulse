@@ -674,6 +674,24 @@ const { execFileSync } = require("node:child_process");
     assert(await row("imaging-delaunay-hst-ral-runtime").isVisible());
     assert(!(await row("imaging-delaunay-hst-a100-runtime").isVisible()));
     await firstSelect.selectOption("all");
+    // Thin slowdown bars follow the times, hidden from screen readers; full width is 60 px.
+    const bars = life.locator("td.num .bar");
+    assert((await bars.count()) >= 4);
+    assert.equal(await bars.first().getAttribute("aria-hidden"), "true");
+    const widest = await bars.evaluateAll((els) =>
+      Math.max(...els.map((el) => el.firstElementChild.getBoundingClientRect().width)),
+    );
+    assert(Math.abs(widest - 60) < 1);
+    assert(
+      (await life.locator('[data-id="bar-caption"]').textContent()).startsWith(
+        "Bars: time relative to the fastest Runtime or Est. 12 CPU in the same group",
+      ),
+    );
+    // Bars take the theme's status colours (the tone class sets the background).
+    const fills = await bars.evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el.firstElementChild).backgroundColor),
+    );
+    assert(fills.every((c) => c && c !== "rgba(0, 0, 0, 0)"));
     // One heading row per likelihood; a heading hides with the last row under it.
     const heads = life.locator("tr.group-head");
     assert.equal(await heads.count(), 2);

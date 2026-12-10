@@ -14,6 +14,7 @@ from __future__ import annotations
 import html
 import importlib.util
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -278,15 +279,75 @@ def _e(value) -> str:
     return html.escape(str(value), quote=True)
 
 
-def time_cell(value, title: str, missing: str) -> str:
+def time_cell(value, title: str, missing: str, bars=None) -> str:
     """A right-aligned 5-DP time cell; the exact value stays in the tooltip.
 
     Weight comes from the row: CSS bolds ``tr[data-class="optimal"]`` rows only.
+    With a :class:`GroupBars`, a thin bar (hidden from screen readers) follows the
+    number and the tooltip adds the slowdown ratio; a missing or non-positive value,
+    or a group with no reference time, draws none.
     """
     shown = fixed(value)
     if shown is None:
         return f"<td class='num'><span class='muted' title='{_e(missing)}'>—</span></td>"
-    return f"<td class='num'><span class='time' title='{_e(f'{value} s · {title}')}'>{shown}</span></td>"
+    ratio = bars.ratio(value) if bars else None
+    tip = f"{value} s · {title}"
+    bar = ""
+    if ratio is not None:
+        tip += f" · {ratio:.1f}× the fastest in this group"
+        bar = (
+            f"<span class='bar' aria-hidden='true'><span class='bar-{bar_tone(ratio)}' "
+            f"style='width:{bar_width(ratio):.1f}%'></span></span>"
+        )
+    return f"<td class='num'><span class='time' title='{_e(tip)}'>{shown}</span>{bar}</td>"
+
+
+# The Profiling Timings bars: each time as a slowdown ratio to the fastest Runtime or
+# Est. 12 CPU in its heading group (default-visible rows), on a log scale from 1× (a
+# short stub) to 10× (full width, capped). Presentation only: the board divides two
+# displayed times of one producer group for a bar's length and colour, never for a
+# verdict, a ranking or a table value.
+BAR_FLOOR = 4.0  # % of the track the 1× reference keeps, so it stays visible
+BAR_CAP = 10.0
+BAR_CAPTION = (
+    "Bars: time relative to the fastest Runtime or Est. 12 CPU in the same group "
+    "(log scale, capped at 10×). Green under 2×, yellow 2–10×, red 10× or slower."
+)
+
+
+def bar_width(ratio: float) -> float:
+    """1× → the floor, 10× and beyond → 100 %, log10 in between."""
+    t = min(1.0, max(0.0, math.log10(max(ratio, 1.0)) / math.log10(BAR_CAP)))
+    return BAR_FLOOR + (100.0 - BAR_FLOOR) * t
+
+
+def bar_tone(ratio: float) -> str:
+    """``ok`` under 2×, ``warn`` from 2× to under 10×, ``bad`` at 10× or slower."""
+    return "ok" if ratio < 2 else "warn" if ratio < BAR_CAP else "bad"
+
+
+def _times(record) -> list:
+    return [runtime_s(record), twelve_core_s(record)]
+
+
+class GroupBars:
+    """One heading group's reference: its fastest default-visible Runtime or Est. 12 CPU.
+
+    A group with no default-visible time (history only) falls back to its fastest
+    time over every row, so revealed history still reads against its own group.
+    """
+
+    def __init__(self, group):
+        def fastest(rows):
+            values = [v for r in rows for v in _times(r) if _real(v) and v > 0]
+            return min(values) if values else None
+
+        self.reference = fastest([r for r in group if default_visible(r)]) or fastest(group)
+
+    def ratio(self, value) -> float | None:
+        if self.reference is None or not _real(value) or value <= 0:
+            return None
+        return max(1.0, value / self.reference)
 
 
 def detail_href(view: str, instance: str, record_id: str) -> str:
@@ -504,7 +565,7 @@ def group_head(key, group, project: str) -> str:
     )
 
 
-def _lifecycle_row(r, instance, constants) -> str:
+def _lifecycle_row(r, instance, constants, bars=None) -> str:
     e = _e
     attrs = "".join(f' data-{k.replace("_", "-")}="{e(v)}"' for k, v in _row_fields(r).items())
     hidden = "" if default_visible(r) else " hidden"
@@ -520,11 +581,13 @@ def _lifecycle_row(r, instance, constants) -> str:
             runtime_s(r),
             f"per call, {block.get('per_call_source') or 'source not declared'}",
             "no vmap per-call time declared",
+            bars,
         )
         + time_cell(
             twelve_core_s(r),
             "producer estimate at 12 cores",
             "numba CPU setups only",
+            bars,
         )
         + col_td("class", r.get("class"), constants)
         + open_link("setup", instance.instance, r.get("id"), "Open this setup's details")
@@ -547,8 +610,9 @@ def _render_lifecycle(snapshot):
     project = project_name(instance)
     rows = []
     for key, group in likelihood_groups(records):
+        bars = GroupBars(group)
         rows.append(f"<tbody data-group>{group_head(key, group, project)}")
-        rows += [_lifecycle_row(r, instance, constants) for r in group]
+        rows += [_lifecycle_row(r, instance, constants, bars) for r in group]
         rows.append("</tbody>")
     visible = sum(default_visible(r) for r in records)
     missing = not_measured(doc)
@@ -579,7 +643,8 @@ def _render_lifecycle(snapshot):
         + col_th("class", "Class", constants)
         + "<th class='open'><span class='visually-hidden'>Details</span></th>"
         f"</tr></thead>{''.join(rows)}</table></div>"
-        f'<p class="empty" data-id="no-rows"{" hidden" if visible else ""}>'
+        + f'<p class="bar-caption muted" data-id="bar-caption">{e(BAR_CAPTION)}</p>'
+        + f'<p class="empty" data-id="no-rows"{" hidden" if visible else ""}>'
         "No record matches this selection.</p>" + coverage + "</section>"
     )
 
