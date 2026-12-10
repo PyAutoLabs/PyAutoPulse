@@ -509,8 +509,7 @@ PROFILING_HIDEABLE = (
 )
 
 
-# Each likelihood (dataset type, model) is one <tbody> led by a heading row naming it,
-# its project and how many setups and hardware classes it has in the default view.
+# Each likelihood (dataset type, model) is one <tbody> led by a heading row naming it.
 # Instrument stays an ordinary column. The heading hides (JS) while no row under it shows.
 LIFECYCLE_COLUMNS = 9  # Instrument … Class, plus the Open cell
 ACRONYMS = {"mge": "MGE", "nn": "NN", "rtu": "RTU", "hst": "HST", "jwst": "JWST", "sma": "SMA"}
@@ -544,35 +543,11 @@ def likelihood_groups(records) -> list[tuple[tuple[str, str], list[dict]]]:
     return list(groups.items())
 
 
-def _plural(n: int, noun: str) -> str:
-    return f"{n} {noun}{'' if n == 1 else 'es' if noun.endswith('s') else 's'}"
-
-
-def group_summary(group) -> str:
-    """``5 setups on 2 hardware classes`` over the group's default-visible rows.
-
-    A setup is one row (as in the board's "current runtime setups"), so the group
-    counts add up to the tally; hardware classes are the distinct ones among them.
-    """
-    shown = [r for r in group if default_visible(r)]
-    if not shown:
-        return "superseded results only (tick History)"
-    hosts = {str(r.get("host_class")) for r in shown}
-    return f"{_plural(len(shown), 'setup')} on {_plural(len(hosts), 'hardware class')}"
-
-
-def project_name(instance) -> str:
-    from pulse.board import project_label  # board imports this module
-
-    return project_label(instance)
-
-
-def group_head(key, group, project: str) -> str:
+def group_head(key, group) -> str:
     hidden = "" if any(default_visible(r) for r in group) else " hidden"
     return (
         f'<tr class="group-head"{hidden}><th colspan="{LIFECYCLE_COLUMNS}" scope="rowgroup">'
-        f'{_e(likelihood_title(key))} <span class="muted">· {_e(project)} · '
-        f"{_e(group_summary(group))}</span></th></tr>"
+        f"{_e(likelihood_title(key))}</th></tr>"
     )
 
 
@@ -618,11 +593,10 @@ def _render_lifecycle(snapshot):
         with_class=True,
     )
     constants = constant_columns([r for r in records if default_visible(r)], PROFILING_HIDEABLE)
-    project = project_name(instance)
     rows = []
     for key, group in likelihood_groups(records):
         bars = instrument_bars(group)
-        rows.append(f"<tbody data-group>{group_head(key, group, project)}")
+        rows.append(f"<tbody data-group>{group_head(key, group)}")
         rows += [_lifecycle_row(r, instance, constants, bars[r.get("instrument")]) for r in group]
         rows.append("</tbody>")
     visible = sum(default_visible(r) for r in records)
@@ -1155,10 +1129,9 @@ def _markdown_lifecycle(snapshot):
     name = snapshot.instance.repo.removesuffix("_profiling")
     current = [r for r in runtime_rows(doc) if default_visible(r)]
     esc = lambda v: html.escape(str(v)).replace("|", "\\|")  # noqa: E731
-    project = project_name(snapshot.instance)
     rows = []
     for key, group in likelihood_groups(current):
-        rows.append(f"**{esc(likelihood_title(key))}** · {esc(project)} · {group_summary(group)}")
+        rows.append(f"**{esc(likelihood_title(key))}**")
         rows += [_md_row(r, esc) for r in group]
     lines = [
         f"<details><summary>{html.escape(name)} — current runtime setups</summary>",

@@ -696,9 +696,7 @@ const { execFileSync } = require("node:child_process");
     const heads = life.locator("tr.group-head");
     assert.equal(await heads.count(), 2);
     assert.equal(await life.locator("tr.group-head:visible").count(), 2);
-    assert(
-      (await heads.first().textContent()).startsWith("Imaging, Delaunay · PyAutoLens"),
-    );
+    assert.equal((await heads.first().textContent()).trim(), "Imaging, Delaunay");
     await life.locator('select[data-filter="instrument"]').selectOption("sma");
     assert.equal(await life.locator("tr[data-record]:visible").count(), 1);
     assert.equal(await life.locator("tr.group-head:visible").count(), 1);

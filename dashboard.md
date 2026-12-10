@@ -171,16 +171,16 @@ Project `autofit_profiling`, scope `pyautofit-profiling`, read from [PyAutoLabs/
 
 | Instrument | Source size | Setup | Hardware class | Lens light | Runtime (s) | Est. 12 CPU (s) | Class |
 |---|---|---|---|---|---:|---:|---|
-| **Cluster, Image plane** · PyAutoLens · 4 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Cluster, Image plane** |  |  |  |  |  |  |  |
 | simple | standard | `jax_cpu` | hpc_ral_cpu | certified | **0.02273** | — | optimal |
 | simple | standard | `jax_cpu` | hpc_ral_cpu | triangle | **0.00615** | — | optimal |
 | simple | standard | `jax_gpu` | hpc_a100 | certified | **0.00051** | — | optimal |
 | simple | standard | `jax_gpu` | hpc_a100 | triangle | **0.00020** | — | optimal |
-| **Cluster, Source plane** · PyAutoLens · 3 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Cluster, Source plane** |  |  |  |  |  |  |  |
 | simple | standard | `jax_cpu` | hpc_a100 | default | **0.00029** | — | experimental |
 | simple | standard | `jax_cpu` | hpc_ral_cpu | default | **0.00025** | — | optimal |
 | simple | standard | `jax_gpu` | hpc_a100 | default | **0.00005** | — | optimal |
-| **Datacube, Delaunay** · PyAutoLens · 11 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Datacube, Delaunay** |  |  |  |  |  |  |  |
 | alma | standard | `jax_cpu_sparse_wtilde` | hpc_ral_cpu | default | **14.29435** | — | secondary |
 | alma | standard | `jax_gpu_sparse_wtilde` | hpc_a100 | default | **1.25160** | — | secondary |
 | alma | standard | `numba_cpu_sparse_wtilde` | hpc_ral_cpu | default | **9.35570** | **1.55928** | optimal |
@@ -192,22 +192,22 @@ Project `autofit_profiling`, scope `pyautofit-profiling`, read from [PyAutoLabs/
 | sma | standard | `jax_gpu_dense_nufft` | hpc_a100 | default | **1.18548** | — | secondary |
 | sma | standard | `jax_gpu_sparse_wtilde` | hpc_a100 | default | **1.15442** | — | secondary |
 | sma | standard | `numba_cpu_sparse_wtilde` | hpc_ral_cpu | default | **8.44413** | **1.40735** | optimal |
-| **Group, Delaunay** · PyAutoLens · 5 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Group, Delaunay** |  |  |  |  |  |  |  |
 | euclid | standard | `jax_cpu_sparse` | hpc_a100 | default | **3.83232** | — | experimental |
 | euclid | standard | `jax_cpu_sparse` | hpc_ral_cpu | default | **6.05431** | — | secondary |
 | euclid | standard | `jax_gpu_dense` | hpc_a100 | default | **0.03656** | — | optimal |
 | euclid | standard | `jax_gpu_sparse` | hpc_a100 | default | **0.05559** | — | secondary |
 | euclid | standard | `numba_cpu_sparse` | hpc_ral_cpu | default | **0.80373** | **0.13395** | optimal |
-| **Group, MGE** · PyAutoLens · 2 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Group, MGE** |  |  |  |  |  |  |  |
 | euclid | standard | `jax_cpu_dense` | hpc_ral_cpu | default | **0.03737** | — | optimal |
 | euclid | standard | `jax_gpu_dense` | hpc_a100 | default | **0.00083** | — | optimal |
-| **Group, Rectangular** · PyAutoLens · 5 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Group, Rectangular** |  |  |  |  |  |  |  |
 | euclid | standard | `jax_cpu_sparse` | hpc_a100 | default | **3.23359** | — | experimental |
 | euclid | standard | `jax_cpu_sparse` | hpc_ral_cpu | default | **5.92017** | — | secondary |
 | euclid | standard | `jax_gpu_dense` | hpc_a100 | default | **0.02983** | — | optimal |
 | euclid | standard | `jax_gpu_sparse` | hpc_a100 | default | **0.05066** | — | secondary |
 | euclid | standard | `numba_cpu_sparse` | hpc_ral_cpu | default | **0.89958** | **0.14993** | optimal |
-| **Imaging, Delaunay** · PyAutoLens · 20 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Imaging, Delaunay** |  |  |  |  |  |  |  |
 | ao | standard | `jax_cpu_sparse` | hpc_a100 | default | **56.56584** | — | experimental |
 | ao | standard | `jax_cpu_sparse` | hpc_ral_cpu | default | **81.31091** | — | secondary |
 | ao | standard | `jax_gpu_dense` | hpc_a100 | default | **0.34787** | — | optimal |
@@ -228,13 +228,13 @@ Project `autofit_profiling`, scope `pyautofit-profiling`, read from [PyAutoLabs/
 | jwst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.06970** | — | optimal |
 | jwst | standard | `jax_gpu_sparse` | hpc_a100 | default | **0.10760** | — | secondary |
 | jwst | standard | `numba_cpu_sparse` | hpc_ral_cpu | default | **1.74460** | **0.29077** | optimal |
-| **Imaging, Delaunay NN** · PyAutoLens · 5 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Imaging, Delaunay NN** |  |  |  |  |  |  |  |
 | hst | standard | `jax_cpu_sparse` | hpc_a100 | default | **5.87672** | — | experimental |
 | hst | standard | `jax_cpu_sparse` | hpc_ral_cpu | default | **7.24895** | — | secondary |
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.04174** | — | optimal |
 | hst | standard | `jax_gpu_sparse` | hpc_a100 | default | **1.14899** | — | secondary |
 | hst | standard | `numba_cpu_sparse` | hpc_ral_cpu | default | **1.29480** | **0.21580** | optimal |
-| **Imaging, MGE** · PyAutoLens · 8 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Imaging, MGE** |  |  |  |  |  |  |  |
 | ao | standard | `jax_cpu_dense` | hpc_ral_cpu | default | **0.51180** | — | optimal |
 | ao | standard | `jax_gpu_dense` | hpc_a100 | default | **0.01878** | — | optimal |
 | euclid | standard | `jax_cpu_dense` | hpc_ral_cpu | default | **0.00707** | — | optimal |
@@ -243,7 +243,7 @@ Project `autofit_profiling`, scope `pyautofit-profiling`, read from [PyAutoLabs/
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.00039** | — | optimal |
 | jwst | standard | `jax_cpu_dense` | hpc_ral_cpu | default | **0.05055** | — | optimal |
 | jwst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.00092** | — | optimal |
-| **Imaging, Rectangular** · PyAutoLens · 24 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Imaging, Rectangular** |  |  |  |  |  |  |  |
 | ao | standard | `jax_cpu_sparse` | hpc_a100 | default | **50.70251** | — | experimental |
 | ao | standard | `jax_cpu_sparse` | hpc_ral_cpu | default | **76.81754** | — | secondary |
 | ao | standard | `jax_gpu_dense` | hpc_a100 | default | **0.31711** | — | optimal |
@@ -268,7 +268,7 @@ Project `autofit_profiling`, scope `pyautofit-profiling`, read from [PyAutoLabs/
 | jwst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.06071** | — | optimal |
 | jwst | standard | `jax_gpu_sparse` | hpc_a100 | default | **0.10733** | — | secondary |
 | jwst | standard | `numba_cpu_sparse` | hpc_ral_cpu | default | **1.68807** | **0.28135** | optimal |
-| **Interferometer, Delaunay** · PyAutoLens · 14 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Interferometer, Delaunay** |  |  |  |  |  |  |  |
 | alma | standard | `jax_cpu_sparse_wtilde` | hpc_ral_cpu | default | **2.12071** | — | secondary |
 | alma | standard | `jax_gpu_sparse_wtilde` | hpc_a100 | default | **0.02083** | — | optimal |
 | alma | standard | `numba_cpu_sparse_wtilde` | hpc_ral_cpu | default | **0.76495** | **0.12749** | optimal |
@@ -283,10 +283,10 @@ Project `autofit_profiling`, scope `pyautofit-profiling`, read from [PyAutoLabs/
 | sma | standard | `jax_gpu_dense_nufft` | hpc_a100 | default | **0.05735** | — | secondary |
 | sma | standard | `jax_gpu_sparse_wtilde` | hpc_a100 | default | **0.01136** | — | optimal |
 | sma | standard | `numba_cpu_sparse_wtilde` | hpc_ral_cpu | default | **0.27934** | **0.04656** | optimal |
-| **Interferometer, MGE** · PyAutoLens · 2 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Interferometer, MGE** |  |  |  |  |  |  |  |
 | sma | standard | `jax_cpu_dense_nufft` | hpc_ral_cpu | default | **0.08329** | — | optimal |
 | sma | standard | `jax_gpu_dense_nufft` | hpc_a100 | default | **0.00060** | — | optimal |
-| **Interferometer, Rectangular** · PyAutoLens · 14 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Interferometer, Rectangular** |  |  |  |  |  |  |  |
 | alma | standard | `jax_cpu_sparse_wtilde` | hpc_ral_cpu | default | **1.92896** | — | secondary |
 | alma | standard | `jax_gpu_sparse_wtilde` | hpc_a100 | default | **0.04897** | — | optimal |
 | alma | standard | `numba_cpu_sparse_wtilde` | hpc_ral_cpu | default | **0.88877** | **0.14813** | optimal |
@@ -301,44 +301,44 @@ Project `autofit_profiling`, scope `pyautofit-profiling`, read from [PyAutoLabs/
 | sma | standard | `jax_gpu_dense_nufft` | hpc_a100 | default | **0.05198** | — | secondary |
 | sma | standard | `jax_gpu_sparse_wtilde` | hpc_a100 | default | **0.00675** | — | optimal |
 | sma | standard | `numba_cpu_sparse_wtilde` | hpc_ral_cpu | default | **0.23086** | **0.03848** | optimal |
-| **Multi dataset, Delaunay** · PyAutoLens · 5 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Multi dataset, Delaunay** |  |  |  |  |  |  |  |
 | hst | standard | `jax_cpu_sparse` | hpc_a100 | default | **4.87350** | — | experimental |
 | hst | standard | `jax_cpu_sparse` | hpc_ral_cpu | default | **6.21428** | — | secondary |
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.17631** | — | optimal |
 | hst | standard | `jax_gpu_sparse` | hpc_a100 | default | **0.20415** | — | secondary |
 | hst | standard | `numba_cpu_sparse` | hpc_ral_cpu | default | **2.85239** | **0.47540** | optimal |
-| **Multi galaxy, Delaunay** · PyAutoLens · 5 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Multi galaxy, Delaunay** |  |  |  |  |  |  |  |
 | hst | standard | `jax_cpu_sparse` | hpc_a100 | default | **2.96473** | — | experimental |
 | hst | standard | `jax_cpu_sparse` | hpc_ral_cpu | default | **3.72110** | — | secondary |
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.03050** | — | optimal |
 | hst | standard | `jax_gpu_sparse` | hpc_a100 | default | **0.04525** | — | secondary |
 | hst | standard | `numba_cpu_sparse` | hpc_ral_cpu | default | **0.85033** | **0.14172** | optimal |
-| **Multi galaxy, MGE** · PyAutoLens · 2 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Multi galaxy, MGE** |  |  |  |  |  |  |  |
 | hst | standard | `jax_cpu_dense` | hpc_ral_cpu | default | **0.02658** | — | optimal |
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.00058** | — | optimal |
-| **Multi galaxy, Rectangular** · PyAutoLens · 5 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Multi galaxy, Rectangular** |  |  |  |  |  |  |  |
 | hst | standard | `jax_cpu_sparse` | hpc_a100 | default | **2.49780** | — | experimental |
 | hst | standard | `jax_cpu_sparse` | hpc_ral_cpu | default | **3.85938** | — | secondary |
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.02184** | — | optimal |
 | hst | standard | `jax_gpu_sparse` | hpc_a100 | default | **0.03811** | — | secondary |
 | hst | standard | `numba_cpu_sparse` | hpc_ral_cpu | default | **1.09857** | **0.18309** | optimal |
-| **Multi galaxy hard, Delaunay** · PyAutoLens · 1 setup on 1 hardware class |  |  |  |  |  |  |  |
+| **Multi galaxy hard, Delaunay** |  |  |  |  |  |  |  |
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.02960** | — | experimental |
-| **Multi galaxy hard, MGE** · PyAutoLens · 2 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Multi galaxy hard, MGE** |  |  |  |  |  |  |  |
 | hst | standard | `jax_cpu_dense` | hpc_ral_cpu | default | **0.03157** | — | experimental |
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.00113** | — | experimental |
-| **Multi galaxy hard, Rectangular** · PyAutoLens · 1 setup on 1 hardware class |  |  |  |  |  |  |  |
+| **Multi galaxy hard, Rectangular** |  |  |  |  |  |  |  |
 | hst | standard | `jax_gpu_dense` | hpc_a100 | default | **0.02272** | — | experimental |
-| **Point source image, Image plane** · PyAutoLens · 4 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Point source image, Image plane** |  |  |  |  |  |  |  |
 | simple | standard | `jax_cpu` | hpc_ral_cpu | certified | **0.01633** | — | optimal |
 | simple | standard | `jax_cpu` | hpc_ral_cpu | default | **0.00095** | — | optimal |
 | simple | standard | `jax_gpu` | hpc_a100 | certified | **0.00008** | — | optimal |
 | simple | standard | `jax_gpu` | hpc_a100 | default | **0.00040** | — | optimal |
-| **Point source source, Source plane** · PyAutoLens · 3 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Point source source, Source plane** |  |  |  |  |  |  |  |
 | simple | standard | `jax_cpu` | hpc_a100 | default | **0.00010** | — | experimental |
 | simple | standard | `jax_cpu` | hpc_ral_cpu | default | **0.00006** | — | optimal |
 | simple | standard | `jax_gpu` | hpc_a100 | default | **0.00012** | — | optimal |
-| **Weak, Isothermal** · PyAutoLens · 3 setups on 2 hardware classes |  |  |  |  |  |  |  |
+| **Weak, Isothermal** |  |  |  |  |  |  |  |
 | simple | standard | `jax_cpu_dense` | hpc_a100 | default | **0.00006** | — | experimental |
 | simple | standard | `jax_cpu_dense` | hpc_ral_cpu | default | **0.00004** | — | optimal |
 | simple | standard | `jax_gpu_dense` | hpc_a100 | default | **0.00001** | — | optimal |

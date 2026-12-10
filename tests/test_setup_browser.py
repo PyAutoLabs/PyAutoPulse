@@ -232,9 +232,9 @@ def test_v3_markdown_shows_the_runtime_table():
     lines = "\n".join(setup_browser.markdown(lifecycle_capture()))
     assert "| Runtime (s) | Est. 12 CPU (s) | Class |" in lines
     assert "| Instrument | Source size | Setup |" in lines and "| Dataset type |" not in lines
-    assert "| **Imaging, Delaunay** · PyAutoLens · 3 setups on 2 hardware classes |" in lines
+    assert "| **Imaging, Delaunay** |" in lines
     assert "| hst | standard | `jax_gpu_dense` | hpc_a100 | default |" in lines
-    assert "| **Interferometer, MGE** · PyAutoLens · 1 setup on 1 hardware class |" in lines
+    assert "| **Interferometer, MGE** |" in lines
     assert lines.index("**Imaging, Delaunay**") < lines.index("`jax_gpu_dense`")
     assert "imaging-delaunay-hst-a100-runtime-old" not in lines
 
@@ -583,8 +583,8 @@ def test_v3_rows_are_grouped_by_likelihood_under_a_heading_row():
     assert 'colspan="9" scope="rowgroup"' in heads[0]
     text = [re.sub(r"<[^>]+>", "", h) for h in heads]
     assert text == [
-        "Imaging, Delaunay · PyAutoLens · 3 setups on 2 hardware classes",
-        "Interferometer, MGE · PyAutoLens · 1 setup on 1 hardware class",
+        "Imaging, Delaunay",
+        "Interferometer, MGE",
     ]
     # Every row sits in its likelihood's group and still carries its filter attributes.
     assert 'data-record="imaging-delaunay-hst-a100-runtime-old"' in groups[0]
@@ -605,7 +605,6 @@ def test_v3_group_heading_hides_when_only_history_rows_remain():
     page = setup_browser.render(snapshot)
     mge = _groups(page)[1]
     assert re.search(r'<tr class="group-head" hidden>', mge)
-    assert "superseded results only (tick History)" in mge
     assert 'class="group-head" hidden' not in _groups(page)[0]
 
 
