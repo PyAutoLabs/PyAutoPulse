@@ -674,12 +674,39 @@ const { execFileSync } = require("node:child_process");
     assert(await row("imaging-delaunay-hst-ral-runtime").isVisible());
     assert(!(await row("imaging-delaunay-hst-a100-runtime").isVisible()));
     await firstSelect.selectOption("all");
+    // Thin slowdown bars follow the times, hidden from screen readers; full width is 60 px.
+    const bars = life.locator("td.num .time-track");
+    assert((await bars.count()) >= 4);
+    assert.equal(await bars.first().getAttribute("aria-hidden"), "true");
+    const widest = await bars.evaluateAll((els) =>
+      Math.max(...els.map((el) => el.firstElementChild.getBoundingClientRect().width)),
+    );
+    assert(Math.abs(widest - 60) < 1);
+    assert(
+      (await life.locator('[data-id="bar-caption"]').textContent()).startsWith(
+        "Bars: time relative to the fastest Runtime or Est. 12 CPU for the same instrument",
+      ),
+    );
+    // Bars take the theme's status colours (the tone class sets the background).
+    const fills = await bars.evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el.firstElementChild).backgroundColor),
+    );
+    assert(fills.every((c) => c && c !== "rgba(0, 0, 0, 0)"));
+    // One heading row per likelihood; a heading hides with the last row under it.
+    const heads = life.locator("tr.group-head");
+    assert.equal(await heads.count(), 2);
+    assert.equal(await life.locator("tr.group-head:visible").count(), 2);
+    assert.equal((await heads.first().textContent()).trim(), "Imaging, Delaunay");
     await life.locator('select[data-filter="instrument"]').selectOption("sma");
     assert.equal(await life.locator("tr[data-record]:visible").count(), 1);
+    assert.equal(await life.locator("tr.group-head:visible").count(), 1);
+    assert(!(await heads.first().isVisible()));
     await life.locator('select[data-filter="variant"]').selectOption("delaunay");
     assert(await life.locator('[data-id="no-rows"]').isVisible());
+    assert.equal(await life.locator("tr.group-head:visible").count(), 0);
     await life.locator('select[data-filter="instrument"]').selectOption("");
     await life.locator('select[data-filter="variant"]').selectOption("");
+    assert.equal(await life.locator("tr.group-head:visible").count(), 2);
     assert.equal(await life.locator('tr[data-status="archived"]').count(), 0);
     assert(
       (await life.locator('[data-id="coverage"] summary').textContent()).includes(

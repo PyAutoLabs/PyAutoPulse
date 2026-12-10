@@ -130,10 +130,8 @@ def test_v3_table_is_runtime_only_with_the_human_columns():
     page = setup_browser.render(lifecycle_capture())
     head = re.findall(r'<span class="th-name">([^<]*)</span>', page)
     units = re.findall(r'<span class="th-unit">([^<]*)</span>', page)
-    assert units[:10] == ["&nbsp;"] * 7 + ["(s)", "(s)", "&nbsp;"]
-    assert head[:10] == [
-        "Dataset type",
-        "Model",
+    assert units[:8] == ["&nbsp;"] * 5 + ["(s)", "(s)", "&nbsp;"]
+    assert head[:8] == [
         "Instrument",
         "Source size",
         "Setup",
@@ -233,7 +231,11 @@ def test_v3_node_throughput_is_described_with_its_basis():
 def test_v3_markdown_shows_the_runtime_table():
     lines = "\n".join(setup_browser.markdown(lifecycle_capture()))
     assert "| Runtime (s) | Est. 12 CPU (s) | Class |" in lines
-    assert "| imaging | delaunay | hst | standard | `jax_gpu_dense` | hpc_a100 | default |" in lines
+    assert "| Instrument | Source size | Setup |" in lines and "| Dataset type |" not in lines
+    assert "| **Imaging, Delaunay** |" in lines
+    assert "| hst | standard | `jax_gpu_dense` | hpc_a100 | default |" in lines
+    assert "| **Interferometer, MGE** |" in lines
+    assert lines.index("**Imaging, Delaunay**") < lines.index("`jax_gpu_dense`")
     assert "imaging-delaunay-hst-a100-runtime-old" not in lines
 
 
@@ -452,7 +454,7 @@ def test_constant_columns_are_hidden_server_side_with_a_caption():
     md = "\n".join(setup_browser.markdown(snapshot))
     assert "All rows: standard size · default lens light · optimal" in md
     assert "| Source size |" not in md and "| Lens light |" not in md and "| Class |" not in md
-    assert "| Dataset type | Model | Instrument | Setup | Hardware class | Runtime (s) |" in md
+    assert "| Instrument | Setup | Hardware class | Runtime (s) |" in md
 
 
 def test_columns_with_differing_visible_values_stay():
@@ -515,7 +517,7 @@ def test_detail_pages_never_mix_two_source_sizes():
 
 def test_v3_time_cells_are_not_forced_bold_optimal_rows_carry_the_class():
     page = setup_browser.render(lifecycle_capture())
-    assert "<b " not in re.search(r"<tbody>.*?</tbody>", page, re.S)[0]
+    assert "<b " not in re.search(r"<tbody data-group>.*</tbody>", page, re.S)[0]
     optimal = re.search(r'<tr data-record="imaging-delaunay-hst-a100-runtime"[^>]*>', page)[0]
     secondary = re.search(r'<tr data-record="imaging-delaunay-hst-ral-runtime"[^>]*>', page)[0]
     assert 'data-class="optimal"' in optimal and 'data-class="secondary"' in secondary
@@ -564,3 +566,158 @@ def test_canonical_rows_of_a_solver_change_display_the_new_solver():
     # No solver-change note: default stays default.
     plain = next(r for r in doc["records"] if r["id"] == "interferometer-mge-sma-ral-runtime")
     assert setup_browser.shown_variant(plain) == plain.get("model_variant")
+
+
+# ------------------------------------- v3: one heading row per likelihood ---
+
+
+def _groups(page):
+    return re.findall(r"<tbody data-group>(.*?)</tbody>", page, re.S)
+
+
+def test_v3_rows_are_grouped_by_likelihood_under_a_heading_row():
+    page = setup_browser.render(lifecycle_capture())
+    groups = _groups(page)
+    assert len(groups) == 2
+    heads = [re.search(r'<tr class="group-head"[^>]*>(.*?)</tr>', g, re.S)[1] for g in groups]
+    assert 'colspan="9" scope="rowgroup"' in heads[0]
+    text = [re.sub(r"<[^>]+>", "", h) for h in heads]
+    assert text == [
+        "Imaging, Delaunay",
+        "Interferometer, MGE",
+    ]
+    # Every row sits in its likelihood's group and still carries its filter attributes.
+    assert 'data-record="imaging-delaunay-hst-a100-runtime-old"' in groups[0]
+    assert 'data-variant="mge"' in groups[1] and 'data-variant="delaunay"' not in groups[1]
+    for g in groups:
+        assert g.count("<tr data-record=") == g.count('data-dataset-type="')
+    # Dataset type and model moved into the heading; Instrument stays a column.
+    thead = re.search(r"<thead>.*?</thead>", page, re.S)[0]
+    assert "Dataset type" not in thead and ">Model<" not in thead and ">Instrument<" in thead
+    assert "<td>imaging</td>" not in page and "<td>hst</td>" in page
+
+
+def test_v3_group_heading_hides_when_only_history_rows_remain():
+    snapshot = lifecycle_capture()
+    for r in snapshot.doc["records"]:
+        if r["likelihood"]["variant"] == "mge":
+            r["status"] = "superseded"
+    page = setup_browser.render(snapshot)
+    mge = _groups(page)[1]
+    assert re.search(r'<tr class="group-head" hidden>', mge)
+    assert 'class="group-head" hidden' not in _groups(page)[0]
+
+
+def test_likelihood_title_is_readable():
+    assert setup_browser.likelihood_title(("group", "delaunay")) == "Group, Delaunay"
+    assert setup_browser.likelihood_title(("multi_galaxy", "delaunay_nn")) == (
+        "Multi galaxy, Delaunay NN"
+    )
+    assert setup_browser.likelihood_title(("point_source_image", "image_plane")) == (
+        "Point source image, Image plane"
+    )
+
+
+def test_group_headings_hide_with_their_rows_in_the_filter_script():
+    _, js = setup_browser.assets()
+    assert 'querySelectorAll("tr.group-head")' in js
+    assert '.closest("tbody").querySelectorAll("tr[data-record]")' in js
+
+
+# --------------------------------- v3: per-group slowdown bars on the times ---
+
+
+def _bars(cell_html):
+    return re.findall(r"<span class='bar-([a-z]+)' style='width:([0-9.]+)%'>", cell_html)
+
+
+def test_bar_width_is_log_from_a_floor_at_1x_to_full_at_10x_and_capped():
+    floor = setup_browser.BAR_FLOOR
+    assert setup_browser.bar_width(1.0) == floor
+    assert abs(setup_browser.bar_width(10**0.5) - (floor + (100 - floor) / 2)) < 1e-9  # ~3.16×
+    assert setup_browser.bar_width(10.0) == 100.0
+    assert setup_browser.bar_width(25.0) == 100.0
+    assert setup_browser.bar_width(0.5) == floor
+
+
+def test_bar_tone_thresholds():
+    tone = setup_browser.bar_tone
+    assert (tone(1.0), tone(1.99), tone(2.0), tone(9.99), tone(10.0), tone(40.0)) == (
+        "ok",
+        "ok",
+        "warn",
+        "warn",
+        "bad",
+        "bad",
+    )
+
+
+def test_group_reference_is_the_fastest_time_over_both_columns_of_current_rows():
+    snapshot = lifecycle_capture()
+    records = setup_browser.runtime_rows(snapshot.doc)
+    imaging = dict(setup_browser.likelihood_groups(records))[("imaging", "delaunay")]
+    bars = setup_browser.GroupBars(imaging)
+    shown = [r for r in imaging if setup_browser.default_visible(r)]
+    times = [v for r in shown for v in setup_browser._times(r) if v]
+    assert bars.reference == min(times)
+    assert bars.ratio(bars.reference) == 1.0
+    assert bars.ratio(bars.reference / 2) == 1.0  # a faster history row reads as 1×
+    assert abs(bars.ratio(bars.reference * 3) - 3.0) < 1e-9
+    assert bars.ratio(None) is None and bars.ratio(0) is None
+    # The Est. 12 CPU column of one row and the Runtime column of another share it.
+    page = setup_browser.render(snapshot)
+    ral = _row(page, "imaging-delaunay-hst-ral-runtime")
+    record = next(r for r in shown if r["id"] == "imaging-delaunay-hst-ral-runtime")
+    expected = [
+        (setup_browser.bar_tone(bars.ratio(v)), f"{setup_browser.bar_width(bars.ratio(v)):.1f}")
+        for v in setup_browser._times(record)
+    ]
+    assert _bars(ral) == expected
+    a100 = _row(page, "imaging-delaunay-hst-a100-runtime")
+    assert "× the fastest on this instrument in this group" in a100 and "aria-hidden='true'" in a100
+
+
+def test_each_instrument_in_a_group_has_its_own_reference():
+    # A much faster setup on another instrument must not turn the HST bars red.
+    snapshot = lifecycle_capture()
+    records = setup_browser.runtime_rows(snapshot.doc)
+    imaging = dict(setup_browser.likelihood_groups(records))[("imaging", "delaunay")]
+    euclid = {**imaging[0], "id": "imaging-delaunay-euclid", "instrument": "euclid"}
+    bars = setup_browser.instrument_bars([*imaging, euclid])
+    assert set(bars) == {"hst", "euclid"}
+    assert bars["hst"].reference == setup_browser.GroupBars(imaging).reference
+    assert bars["euclid"].reference == setup_browser.runtime_s(euclid)
+    assert bars["euclid"].ratio(setup_browser.runtime_s(euclid)) == 1.0
+
+
+def test_each_group_has_its_own_reference():
+    page = setup_browser.render(lifecycle_capture())
+    sma = _row(page, "interferometer-mge-sma-ral-runtime")  # alone in its group: 1×, green
+    assert _bars(sma) == [("ok", f"{setup_browser.BAR_FLOOR:.1f}")]
+    assert "1.0× the fastest on this instrument in this group" in sma
+
+
+def test_a_missing_time_draws_no_bar():
+    page = setup_browser.render(lifecycle_capture())
+    cells = re.findall(
+        r"<td class='num'>(.*?)</td>", _row(page, "imaging-delaunay-hst-a100-runtime")
+    )
+    assert "—" in cells[1] and "class='time-track'" not in cells[1]
+    assert "class='time-track'" in cells[0]
+
+
+def test_bar_caption_explains_ratio_and_bands_without_raw_numbers():
+    snapshot = lifecycle_capture()
+    page = setup_browser.render(snapshot)
+    caption = re.search(r'data-id="bar-caption">([^<]*)<', page)[1]
+    assert caption == (
+        "Bars: time relative to the fastest Runtime or Est. 12 CPU for the same instrument "
+        "in the same group (log scale, capped at 10×). Green under 2×, yellow 2–10×, "
+        "red 10× or slower."
+    )
+    assert page.index("</table>") < page.index('data-id="bar-caption"')
+    assert "class='time-track'" not in "\n".join(setup_browser.markdown(snapshot))
+
+
+def test_inference_time_cells_draw_no_bar():
+    assert "class='time-track'" not in setup_browser.time_cell(1.5, "t", "m")
