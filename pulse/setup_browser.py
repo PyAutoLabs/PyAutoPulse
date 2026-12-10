@@ -296,7 +296,7 @@ def time_cell(value, title: str, missing: str, bars=None) -> str:
     if ratio is not None:
         tip += f" · {ratio:.1f}× the fastest in this group"
         bar = (
-            f"<span class='bar' aria-hidden='true'><span class='bar-{bar_tone(ratio)}' "
+            f"<span class='time-track' aria-hidden='true'><span class='bar-{bar_tone(ratio)}' "
             f"style='width:{bar_width(ratio):.1f}%'></span></span>"
         )
     return f"<td class='num'><span class='time' title='{_e(tip)}'>{shown}</span>{bar}</td>"

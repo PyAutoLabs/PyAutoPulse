@@ -690,8 +690,8 @@ def test_a_missing_time_draws_no_bar():
     cells = re.findall(
         r"<td class='num'>(.*?)</td>", _row(page, "imaging-delaunay-hst-a100-runtime")
     )
-    assert "—" in cells[1] and "class='bar'" not in cells[1]
-    assert "class='bar'" in cells[0]
+    assert "—" in cells[1] and "class='time-track'" not in cells[1]
+    assert "class='time-track'" in cells[0]
 
 
 def test_bar_caption_explains_ratio_and_bands_without_raw_numbers():
@@ -703,8 +703,8 @@ def test_bar_caption_explains_ratio_and_bands_without_raw_numbers():
         "(log scale, capped at 10×). Green under 2×, yellow 2–10×, red 10× or slower."
     )
     assert page.index("</table>") < page.index('data-id="bar-caption"')
-    assert "class='bar'" not in "\n".join(setup_browser.markdown(snapshot))
+    assert "class='time-track'" not in "\n".join(setup_browser.markdown(snapshot))
 
 
 def test_inference_time_cells_draw_no_bar():
-    assert "class='bar'" not in setup_browser.time_cell(1.5, "t", "m")
+    assert "class='time-track'" not in setup_browser.time_cell(1.5, "t", "m")

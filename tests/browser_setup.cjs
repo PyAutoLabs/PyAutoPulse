@@ -675,7 +675,7 @@ const { execFileSync } = require("node:child_process");
     assert(!(await row("imaging-delaunay-hst-a100-runtime").isVisible()));
     await firstSelect.selectOption("all");
     // Thin slowdown bars follow the times, hidden from screen readers; full width is 60 px.
-    const bars = life.locator("td.num .bar");
+    const bars = life.locator("td.num .time-track");
     assert((await bars.count()) >= 4);
     assert.equal(await bars.first().getAttribute("aria-hidden"), "true");
     const widest = await bars.evaluateAll((els) =>
