@@ -437,6 +437,101 @@ PROFILING_HIDEABLE = (
 )
 
 
+# Each likelihood (dataset type, model) is one <tbody> led by a heading row naming it,
+# its project and how many setups and hardware classes it has in the default view.
+# Instrument stays an ordinary column. The heading hides (JS) while no row under it shows.
+LIFECYCLE_COLUMNS = 9  # Instrument … Class, plus the Open cell
+ACRONYMS = {"mge": "MGE", "nn": "NN", "rtu": "RTU", "hst": "HST", "jwst": "JWST", "sma": "SMA"}
+
+
+def _words(value) -> str:
+    return " ".join(ACRONYMS.get(w, w) for w in str(value).split("_"))
+
+
+def likelihood_key(record) -> tuple[str, str]:
+    likelihood = record.get("likelihood") or {}
+    return str(likelihood.get("dataset_type")), str(likelihood.get("variant"))
+
+
+def likelihood_title(key) -> str:
+    """``("multi_galaxy", "delaunay_nn")`` → ``Multi galaxy, Delaunay NN``.
+
+    The catalogue carries no human likelihood label, so the producer's keys are made
+    readable: underscores become spaces, known acronyms are upper-cased and each part
+    starts with a capital letter.
+    """
+    parts = [_words(k) for k in key]
+    return ", ".join(p[:1].upper() + p[1:] for p in parts)
+
+
+def likelihood_groups(records) -> list[tuple[tuple[str, str], list[dict]]]:
+    """``records`` (already in :func:`row_order`) split by likelihood, order kept."""
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for r in records:
+        groups.setdefault(likelihood_key(r), []).append(r)
+    return list(groups.items())
+
+
+def _plural(n: int, noun: str) -> str:
+    return f"{n} {noun}{'' if n == 1 else 'es' if noun.endswith('s') else 's'}"
+
+
+def group_summary(group) -> str:
+    """``5 setups on 2 hardware classes`` over the group's default-visible rows.
+
+    A setup is one row (as in the board's "current runtime setups"), so the group
+    counts add up to the tally; hardware classes are the distinct ones among them.
+    """
+    shown = [r for r in group if default_visible(r)]
+    if not shown:
+        return "superseded results only (tick History)"
+    hosts = {str(r.get("host_class")) for r in shown}
+    return f"{_plural(len(shown), 'setup')} on {_plural(len(hosts), 'hardware class')}"
+
+
+def project_name(instance) -> str:
+    from pulse.board import project_label  # board imports this module
+
+    return project_label(instance)
+
+
+def group_head(key, group, project: str) -> str:
+    hidden = "" if any(default_visible(r) for r in group) else " hidden"
+    return (
+        f'<tr class="group-head"{hidden}><th colspan="{LIFECYCLE_COLUMNS}" scope="rowgroup">'
+        f'{_e(likelihood_title(key))} <span class="muted">· {_e(project)} · '
+        f"{_e(group_summary(group))}</span></th></tr>"
+    )
+
+
+def _lifecycle_row(r, instance, constants) -> str:
+    e = _e
+    attrs = "".join(f' data-{k.replace("_", "-")}="{e(v)}"' for k, v in _row_fields(r).items())
+    hidden = "" if default_visible(r) else " hidden"
+    block = r.get(PNT) if isinstance(r.get(PNT), dict) else {}
+    return (
+        f'<tr data-record="{e(r.get("id"))}"{attrs}{hidden}>'
+        f"<td>{e(r.get('instrument'))}</td>"
+        + col_td("regime", r.get("regime"), constants)
+        + f"<td><code>{e(setup_label(r.get('setup_id')))}</code></td>"
+        f"<td>{e(r.get('host_class'))}</td>"
+        + col_td("lens_light", lens_light(r), constants)
+        + time_cell(
+            runtime_s(r),
+            f"per call, {block.get('per_call_source') or 'source not declared'}",
+            "no vmap per-call time declared",
+        )
+        + time_cell(
+            twelve_core_s(r),
+            "producer estimate at 12 cores",
+            "numba CPU setups only",
+        )
+        + col_td("class", r.get("class"), constants)
+        + open_link("setup", instance.instance, r.get("id"), "Open this setup's details")
+        + "</tr>"
+    )
+
+
 def _render_lifecycle(snapshot):
     doc = snapshot.doc
     instance = snapshot.instance
@@ -449,34 +544,12 @@ def _render_lifecycle(snapshot):
         with_class=True,
     )
     constants = constant_columns([r for r in records if default_visible(r)], PROFILING_HIDEABLE)
+    project = project_name(instance)
     rows = []
-    for r in records:
-        attrs = "".join(f' data-{k.replace("_", "-")}="{e(v)}"' for k, v in _row_fields(r).items())
-        hidden = "" if default_visible(r) else " hidden"
-        likelihood = r.get("likelihood") or {}
-        block = r.get(PNT) if isinstance(r.get(PNT), dict) else {}
-        rows.append(
-            f'<tr data-record="{e(r.get("id"))}"{attrs}{hidden}>'
-            f"<td>{e(likelihood.get('dataset_type'))}</td><td>{e(likelihood.get('variant'))}</td>"
-            f"<td>{e(r.get('instrument'))}</td>"
-            + col_td("regime", r.get("regime"), constants)
-            + f"<td><code>{e(setup_label(r.get('setup_id')))}</code></td>"
-            f"<td>{e(r.get('host_class'))}</td>"
-            + col_td("lens_light", lens_light(r), constants)
-            + time_cell(
-                runtime_s(r),
-                f"per call, {block.get('per_call_source') or 'source not declared'}",
-                "no vmap per-call time declared",
-            )
-            + time_cell(
-                twelve_core_s(r),
-                "producer estimate at 12 cores",
-                "numba CPU setups only",
-            )
-            + col_td("class", r.get("class"), constants)
-            + open_link("setup", instance.instance, r.get("id"), "Open this setup's details")
-            + "</tr>"
-        )
+    for key, group in likelihood_groups(records):
+        rows.append(f"<tbody data-group>{group_head(key, group, project)}")
+        rows += [_lifecycle_row(r, instance, constants) for r in group]
+        rows.append("</tbody>")
     visible = sum(default_visible(r) for r in records)
     missing = not_measured(doc)
     coverage = (
@@ -496,8 +569,6 @@ def _render_lifecycle(snapshot):
         + tally(visible, history=True)
         + caption_html(constants)
         + '<div class="tablewrap"><table class="lifecycle-table"><thead><tr>'
-        + th("Dataset type")
-        + th("Model")
         + th("Instrument")
         + col_th("regime", "Source size", constants)
         + th("Setup")
@@ -507,7 +578,7 @@ def _render_lifecycle(snapshot):
         + th("Est. 12 CPU", "num")
         + col_th("class", "Class", constants)
         + "<th class='open'><span class='visually-hidden'>Details</span></th>"
-        f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
+        f"</tr></thead>{''.join(rows)}</table></div>"
         f'<p class="empty" data-id="no-rows"{" hidden" if visible else ""}>'
         "No record matches this selection.</p>" + coverage + "</section>"
     )
@@ -960,20 +1031,25 @@ def _md_time(value) -> str:
 
 
 def md_table(head, rows, constants) -> list[str]:
-    """A Markdown table without the constant columns; ``head`` is ``(key|None, title, align)``."""
+    """A Markdown table without the constant columns; ``head`` is ``(key|None, title, align)``.
+
+    A ``str`` row is a group heading written whole into the first column.
+    """
     keep = [i for i, (key, _, _) in enumerate(head) if key not in constants]
     lines = [
         "| " + " | ".join(md_title(head[i][1]) for i in keep) + " |",
         "|" + "".join("---:|" if head[i][2] == "r" else "---|" for i in keep),
     ]
-    lines += ["| " + " | ".join(str(row[i]) for i in keep) + " |" for row in rows]
+    for row in rows:
+        if isinstance(row, str):  # a group heading: bold, alone in the first column
+            lines.append("| " + " | ".join([row] + [""] * (len(keep) - 1)) + " |")
+        else:
+            lines.append("| " + " | ".join(str(row[i]) for i in keep) + " |")
     caption = constant_caption(constants)
     return ([caption, ""] if caption else []) + lines
 
 
 PROFILING_MD_HEAD = (
-    (None, "Dataset type", "l"),
-    (None, "Model", "l"),
     (None, "Instrument", "l"),
     ("regime", "Source size", "l"),
     (None, "Setup", "l"),
@@ -985,28 +1061,29 @@ PROFILING_MD_HEAD = (
 )
 
 
+def _md_row(r, esc) -> list[str]:
+    return [
+        esc(r.get("instrument")),
+        esc(r.get("regime")),
+        f"`{esc(setup_label(r.get('setup_id')))}`",
+        esc(r.get("host_class")),
+        esc(lens_light(r)),
+        _md_time(runtime_s(r)),
+        _md_time(twelve_core_s(r)),
+        esc(r.get("class")),
+    ]
+
+
 def _markdown_lifecycle(snapshot):
     doc = snapshot.doc
     name = snapshot.instance.repo.removesuffix("_profiling")
     current = [r for r in runtime_rows(doc) if default_visible(r)]
     esc = lambda v: html.escape(str(v)).replace("|", "\\|")  # noqa: E731
+    project = project_name(snapshot.instance)
     rows = []
-    for r in current:
-        likelihood = r.get("likelihood") or {}
-        rows.append(
-            [
-                esc(likelihood.get("dataset_type")),
-                esc(likelihood.get("variant")),
-                esc(r.get("instrument")),
-                esc(r.get("regime")),
-                f"`{esc(setup_label(r.get('setup_id')))}`",
-                esc(r.get("host_class")),
-                esc(lens_light(r)),
-                _md_time(runtime_s(r)),
-                _md_time(twelve_core_s(r)),
-                esc(r.get("class")),
-            ]
-        )
+    for key, group in likelihood_groups(current):
+        rows.append(f"**{esc(likelihood_title(key))}** · {esc(project)} · {group_summary(group)}")
+        rows += [_md_row(r, esc) for r in group]
     lines = [
         f"<details><summary>{html.escape(name)} — current runtime setups</summary>",
         "",

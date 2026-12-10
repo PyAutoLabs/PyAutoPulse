@@ -674,12 +674,23 @@ const { execFileSync } = require("node:child_process");
     assert(await row("imaging-delaunay-hst-ral-runtime").isVisible());
     assert(!(await row("imaging-delaunay-hst-a100-runtime").isVisible()));
     await firstSelect.selectOption("all");
+    // One heading row per likelihood; a heading hides with the last row under it.
+    const heads = life.locator("tr.group-head");
+    assert.equal(await heads.count(), 2);
+    assert.equal(await life.locator("tr.group-head:visible").count(), 2);
+    assert(
+      (await heads.first().textContent()).startsWith("Imaging, Delaunay · PyAutoLens"),
+    );
     await life.locator('select[data-filter="instrument"]').selectOption("sma");
     assert.equal(await life.locator("tr[data-record]:visible").count(), 1);
+    assert.equal(await life.locator("tr.group-head:visible").count(), 1);
+    assert(!(await heads.first().isVisible()));
     await life.locator('select[data-filter="variant"]').selectOption("delaunay");
     assert(await life.locator('[data-id="no-rows"]').isVisible());
+    assert.equal(await life.locator("tr.group-head:visible").count(), 0);
     await life.locator('select[data-filter="instrument"]').selectOption("");
     await life.locator('select[data-filter="variant"]').selectOption("");
+    assert.equal(await life.locator("tr.group-head:visible").count(), 2);
     assert.equal(await life.locator('tr[data-status="archived"]').count(), 0);
     assert(
       (await life.locator('[data-id="coverage"] summary').textContent()).includes(

@@ -390,6 +390,18 @@ button.retry {
 .lifecycle-table tr[data-class="optimal"] td {
   font-weight: 700;
 }
+/* One heading row per likelihood (dataset type, model), as on the Insight board. */
+.lifecycle-table .group-head th {
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 650;
+  padding-top: 0.8rem;
+  border-top: 2px solid var(--line);
+  white-space: normal;
+}
+.lifecycle-table .group-head .muted {
+  font-weight: 400;
+}
 .lifecycle-table th .th-name,
 .lifecycle-table th .th-unit {
   display: block;

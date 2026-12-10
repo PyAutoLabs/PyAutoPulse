@@ -130,10 +130,8 @@ def test_v3_table_is_runtime_only_with_the_human_columns():
     page = setup_browser.render(lifecycle_capture())
     head = re.findall(r'<span class="th-name">([^<]*)</span>', page)
     units = re.findall(r'<span class="th-unit">([^<]*)</span>', page)
-    assert units[:10] == ["&nbsp;"] * 7 + ["(s)", "(s)", "&nbsp;"]
-    assert head[:10] == [
-        "Dataset type",
-        "Model",
+    assert units[:8] == ["&nbsp;"] * 5 + ["(s)", "(s)", "&nbsp;"]
+    assert head[:8] == [
         "Instrument",
         "Source size",
         "Setup",
@@ -233,7 +231,11 @@ def test_v3_node_throughput_is_described_with_its_basis():
 def test_v3_markdown_shows_the_runtime_table():
     lines = "\n".join(setup_browser.markdown(lifecycle_capture()))
     assert "| Runtime (s) | Est. 12 CPU (s) | Class |" in lines
-    assert "| imaging | delaunay | hst | standard | `jax_gpu_dense` | hpc_a100 | default |" in lines
+    assert "| Instrument | Source size | Setup |" in lines and "| Dataset type |" not in lines
+    assert "| **Imaging, Delaunay** · PyAutoLens · 3 setups on 2 hardware classes |" in lines
+    assert "| hst | standard | `jax_gpu_dense` | hpc_a100 | default |" in lines
+    assert "| **Interferometer, MGE** · PyAutoLens · 1 setup on 1 hardware class |" in lines
+    assert lines.index("**Imaging, Delaunay**") < lines.index("`jax_gpu_dense`")
     assert "imaging-delaunay-hst-a100-runtime-old" not in lines
 
 
@@ -452,7 +454,7 @@ def test_constant_columns_are_hidden_server_side_with_a_caption():
     md = "\n".join(setup_browser.markdown(snapshot))
     assert "All rows: standard size · default lens light · optimal" in md
     assert "| Source size |" not in md and "| Lens light |" not in md and "| Class |" not in md
-    assert "| Dataset type | Model | Instrument | Setup | Hardware class | Runtime (s) |" in md
+    assert "| Instrument | Setup | Hardware class | Runtime (s) |" in md
 
 
 def test_columns_with_differing_visible_values_stay():
@@ -515,7 +517,7 @@ def test_detail_pages_never_mix_two_source_sizes():
 
 def test_v3_time_cells_are_not_forced_bold_optimal_rows_carry_the_class():
     page = setup_browser.render(lifecycle_capture())
-    assert "<b " not in re.search(r"<tbody>.*?</tbody>", page, re.S)[0]
+    assert "<b " not in re.search(r"<tbody data-group>.*</tbody>", page, re.S)[0]
     optimal = re.search(r'<tr data-record="imaging-delaunay-hst-a100-runtime"[^>]*>', page)[0]
     secondary = re.search(r'<tr data-record="imaging-delaunay-hst-ral-runtime"[^>]*>', page)[0]
     assert 'data-class="optimal"' in optimal and 'data-class="secondary"' in secondary
@@ -564,3 +566,60 @@ def test_canonical_rows_of_a_solver_change_display_the_new_solver():
     # No solver-change note: default stays default.
     plain = next(r for r in doc["records"] if r["id"] == "interferometer-mge-sma-ral-runtime")
     assert setup_browser.shown_variant(plain) == plain.get("model_variant")
+
+
+# ------------------------------------- v3: one heading row per likelihood ---
+
+
+def _groups(page):
+    return re.findall(r"<tbody data-group>(.*?)</tbody>", page, re.S)
+
+
+def test_v3_rows_are_grouped_by_likelihood_under_a_heading_row():
+    page = setup_browser.render(lifecycle_capture())
+    groups = _groups(page)
+    assert len(groups) == 2
+    heads = [re.search(r'<tr class="group-head"[^>]*>(.*?)</tr>', g, re.S)[1] for g in groups]
+    assert 'colspan="9" scope="rowgroup"' in heads[0]
+    text = [re.sub(r"<[^>]+>", "", h) for h in heads]
+    assert text == [
+        "Imaging, Delaunay · PyAutoLens · 3 setups on 2 hardware classes",
+        "Interferometer, MGE · PyAutoLens · 1 setup on 1 hardware class",
+    ]
+    # Every row sits in its likelihood's group and still carries its filter attributes.
+    assert 'data-record="imaging-delaunay-hst-a100-runtime-old"' in groups[0]
+    assert 'data-variant="mge"' in groups[1] and 'data-variant="delaunay"' not in groups[1]
+    for g in groups:
+        assert g.count("<tr data-record=") == g.count('data-dataset-type="')
+    # Dataset type and model moved into the heading; Instrument stays a column.
+    thead = re.search(r"<thead>.*?</thead>", page, re.S)[0]
+    assert "Dataset type" not in thead and ">Model<" not in thead and ">Instrument<" in thead
+    assert "<td>imaging</td>" not in page and "<td>hst</td>" in page
+
+
+def test_v3_group_heading_hides_when_only_history_rows_remain():
+    snapshot = lifecycle_capture()
+    for r in snapshot.doc["records"]:
+        if r["likelihood"]["variant"] == "mge":
+            r["status"] = "superseded"
+    page = setup_browser.render(snapshot)
+    mge = _groups(page)[1]
+    assert re.search(r'<tr class="group-head" hidden>', mge)
+    assert "superseded results only (tick History)" in mge
+    assert 'class="group-head" hidden' not in _groups(page)[0]
+
+
+def test_likelihood_title_is_readable():
+    assert setup_browser.likelihood_title(("group", "delaunay")) == "Group, Delaunay"
+    assert setup_browser.likelihood_title(("multi_galaxy", "delaunay_nn")) == (
+        "Multi galaxy, Delaunay NN"
+    )
+    assert setup_browser.likelihood_title(("point_source_image", "image_plane")) == (
+        "Point source image, Image plane"
+    )
+
+
+def test_group_headings_hide_with_their_rows_in_the_filter_script():
+    _, js = setup_browser.assets()
+    assert 'querySelectorAll("tr.group-head")' in js
+    assert '.closest("tbody").querySelectorAll("tr[data-record]")' in js

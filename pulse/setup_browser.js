@@ -31,6 +31,11 @@
         row.hidden = !visible;
         if (visible) shown += 1;
       }
+      // A likelihood's heading row shows only while a row under it shows.
+      for (const head of root.querySelectorAll("tr.group-head"))
+        head.hidden = ![
+          ...head.closest("tbody").querySelectorAll("tr[data-record]"),
+        ].some((row) => !row.hidden);
       if (empty) empty.hidden = shown > 0;
       constants();
     }
