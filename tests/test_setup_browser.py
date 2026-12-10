@@ -675,14 +675,27 @@ def test_group_reference_is_the_fastest_time_over_both_columns_of_current_rows()
     ]
     assert _bars(ral) == expected
     a100 = _row(page, "imaging-delaunay-hst-a100-runtime")
-    assert "× the fastest in this group" in a100 and "aria-hidden='true'" in a100
+    assert "× the fastest on this instrument in this group" in a100 and "aria-hidden='true'" in a100
+
+
+def test_each_instrument_in_a_group_has_its_own_reference():
+    # A much faster setup on another instrument must not turn the HST bars red.
+    snapshot = lifecycle_capture()
+    records = setup_browser.runtime_rows(snapshot.doc)
+    imaging = dict(setup_browser.likelihood_groups(records))[("imaging", "delaunay")]
+    euclid = {**imaging[0], "id": "imaging-delaunay-euclid", "instrument": "euclid"}
+    bars = setup_browser.instrument_bars([*imaging, euclid])
+    assert set(bars) == {"hst", "euclid"}
+    assert bars["hst"].reference == setup_browser.GroupBars(imaging).reference
+    assert bars["euclid"].reference == setup_browser.runtime_s(euclid)
+    assert bars["euclid"].ratio(setup_browser.runtime_s(euclid)) == 1.0
 
 
 def test_each_group_has_its_own_reference():
     page = setup_browser.render(lifecycle_capture())
     sma = _row(page, "interferometer-mge-sma-ral-runtime")  # alone in its group: 1×, green
     assert _bars(sma) == [("ok", f"{setup_browser.BAR_FLOOR:.1f}")]
-    assert "1.0× the fastest in this group" in sma
+    assert "1.0× the fastest on this instrument in this group" in sma
 
 
 def test_a_missing_time_draws_no_bar():
@@ -699,8 +712,9 @@ def test_bar_caption_explains_ratio_and_bands_without_raw_numbers():
     page = setup_browser.render(snapshot)
     caption = re.search(r'data-id="bar-caption">([^<]*)<', page)[1]
     assert caption == (
-        "Bars: time relative to the fastest Runtime or Est. 12 CPU in the same group "
-        "(log scale, capped at 10×). Green under 2×, yellow 2–10×, red 10× or slower."
+        "Bars: time relative to the fastest Runtime or Est. 12 CPU for the same instrument "
+        "in the same group (log scale, capped at 10×). Green under 2×, yellow 2–10×, "
+        "red 10× or slower."
     )
     assert page.index("</table>") < page.index('data-id="bar-caption"')
     assert "class='time-track'" not in "\n".join(setup_browser.markdown(snapshot))

@@ -294,7 +294,7 @@ def time_cell(value, title: str, missing: str, bars=None) -> str:
     tip = f"{value} s · {title}"
     bar = ""
     if ratio is not None:
-        tip += f" · {ratio:.1f}× the fastest in this group"
+        tip += f" · {ratio:.1f}× the fastest on this instrument in this group"
         bar = (
             f"<span class='time-track' aria-hidden='true'><span class='bar-{bar_tone(ratio)}' "
             f"style='width:{bar_width(ratio):.1f}%'></span></span>"
@@ -303,15 +303,16 @@ def time_cell(value, title: str, missing: str, bars=None) -> str:
 
 
 # The Profiling Timings bars: each time as a slowdown ratio to the fastest Runtime or
-# Est. 12 CPU in its heading group (default-visible rows), on a log scale from 1× (a
+# Est. 12 CPU of its instrument in its heading group (default-visible rows), on a log scale from 1× (a
 # short stub) to 10× (full width, capped). Presentation only: the board divides two
 # displayed times of one producer group for a bar's length and colour, never for a
 # verdict, a ranking or a table value.
 BAR_FLOOR = 4.0  # % of the track the 1× reference keeps, so it stays visible
 BAR_CAP = 10.0
 BAR_CAPTION = (
-    "Bars: time relative to the fastest Runtime or Est. 12 CPU in the same group "
-    "(log scale, capped at 10×). Green under 2×, yellow 2–10×, red 10× or slower."
+    "Bars: time relative to the fastest Runtime or Est. 12 CPU for the same instrument "
+    "in the same group (log scale, capped at 10×). Green under 2×, yellow 2–10×, "
+    "red 10× or slower."
 )
 
 
@@ -348,6 +349,16 @@ class GroupBars:
         if self.reference is None or not _real(value) or value <= 0:
             return None
         return max(1.0, value / self.reference)
+
+
+def instrument_bars(group) -> dict:
+    """One :class:`GroupBars` per instrument of a heading group.
+
+    Instruments differ in data size, so a bar compares setups of one likelihood on
+    the same instrument (which hardware runs it fastest), never across instruments.
+    """
+    instruments = dict.fromkeys(r.get("instrument") for r in group)
+    return {i: GroupBars([r for r in group if r.get("instrument") == i]) for i in instruments}
 
 
 def detail_href(view: str, instance: str, record_id: str) -> str:
@@ -610,9 +621,9 @@ def _render_lifecycle(snapshot):
     project = project_name(instance)
     rows = []
     for key, group in likelihood_groups(records):
-        bars = GroupBars(group)
+        bars = instrument_bars(group)
         rows.append(f"<tbody data-group>{group_head(key, group, project)}")
-        rows += [_lifecycle_row(r, instance, constants, bars) for r in group]
+        rows += [_lifecycle_row(r, instance, constants, bars[r.get("instrument")]) for r in group]
         rows.append("</tbody>")
     visible = sum(default_visible(r) for r in records)
     missing = not_measured(doc)

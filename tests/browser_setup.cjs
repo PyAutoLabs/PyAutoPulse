@@ -684,7 +684,7 @@ const { execFileSync } = require("node:child_process");
     assert(Math.abs(widest - 60) < 1);
     assert(
       (await life.locator('[data-id="bar-caption"]').textContent()).startsWith(
-        "Bars: time relative to the fastest Runtime or Est. 12 CPU in the same group",
+        "Bars: time relative to the fastest Runtime or Est. 12 CPU for the same instrument",
       ),
     );
     // Bars take the theme's status colours (the tone class sets the background).
