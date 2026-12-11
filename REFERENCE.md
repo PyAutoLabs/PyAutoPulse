@@ -352,7 +352,8 @@ table and never compares them with one.
   ordinary v3 rules. autolens_profiling writes `likelihood {dataset_type:
   cluster, variant: scripts}` with `instrument` the dataset (`simple`,
   `pandora`), from its results path
-  `results/cluster/scripts/<dataset>/<setup_id>/<host_class>/script_stages.json`.
+  `results/misc/cluster_scripts/<dataset>/<setup_id>/<host_class>/script_stages.json`
+  (not a likelihood cell, so outside the mirrored likelihood tree).
 - `run`: `cold` (empty caches: the dataset download, the JAX compilation
   cache) or `cached` (caches filled). Required on `script_stages` records and
   refused on every other record. `run` joins the one-current key, so a cold and

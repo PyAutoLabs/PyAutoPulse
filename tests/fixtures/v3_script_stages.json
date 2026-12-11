@@ -623,7 +623,7 @@
         "reason": "synthetic fixture only; not a scientific result"
       },
       "evidence": {
-        "path": "results/cluster/scripts/simple/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json",
+        "path": "results/misc/cluster_scripts/simple/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json",
         "fragment": null
       },
       "run": "cached",
@@ -708,7 +708,7 @@
         "reason": "synthetic fixture only; not a scientific result"
       },
       "evidence": {
-        "path": "results/cluster/scripts/simple/jax_cpu_na_fp64/local_laptop/script_stages.json",
+        "path": "results/misc/cluster_scripts/simple/jax_cpu_na_fp64/local_laptop/script_stages.json",
         "fragment": null
       },
       "run": "cached",
@@ -792,7 +792,7 @@
         "reason": "synthetic fixture only; not a scientific result"
       },
       "evidence": {
-        "path": "results/cluster/scripts/pandora/jax_cpu_na_fp64/local_laptop/script_stages.json",
+        "path": "results/misc/cluster_scripts/pandora/jax_cpu_na_fp64/local_laptop/script_stages.json",
         "fragment": null
       },
       "run": "cold",
@@ -879,7 +879,7 @@
         "reason": "synthetic fixture only; not a scientific result"
       },
       "evidence": {
-        "path": "results/cluster/scripts/pandora/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json",
+        "path": "results/misc/cluster_scripts/pandora/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json",
         "fragment": null
       },
       "run": "cold",
