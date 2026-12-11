@@ -40,7 +40,7 @@ from collections import OrderedDict
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pulse import ORGAN_ROOT, campaigns, catalogue, decisions, setup_browser
+from pulse import ORGAN_ROOT, campaigns, catalogue, decisions, script_timings, setup_browser
 from pulse import summary as summary_mod
 from pulse.ingest import Snapshot
 
@@ -700,6 +700,7 @@ def _md_snapshot(snapshot: Snapshot, now: str, pages: dict[str, str] | None = No
         out += walltime_markdown(snapshot, pages)
     elif (snapshot.doc or {}).get("version") in (2, 3):
         out += setup_browser.markdown(snapshot)
+        out += script_timings.markdown(snapshot)
     return out + [
         "<details><summary>Capture, qualification and legacy diagnostics</summary>",
         "",
@@ -780,7 +781,7 @@ def render_markdown(views, now: str | None = None, campaign_data: dict | None = 
 CSS = """
 .controls{margin:1.2rem 0}.prompt-action{display:flex;flex-wrap:wrap;gap:.5rem .8rem;align-items:center;margin:.7rem 0}.prompt-action details{flex-basis:100%}.prompt-action details:not([open]){flex-basis:auto}.prompt-action summary{cursor:pointer;font-size:.8rem;color:var(--muted)}
 .prompt-action textarea{width:100%;display:block;margin:.5rem 0;padding:.7rem;font:inherit;font-size:.85rem;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:8px;resize:vertical}.review-meta{font-size:.75rem;color:var(--muted)}
-.campaign-table table{width:100%;table-layout:fixed}.campaign-table th:first-child{width:66%}.campaign-table th:nth-child(2){width:21%}.campaign-table th:last-child{width:13%}.campaign-table td{vertical-align:top;padding:.7rem .45rem}.campaign-table strong{font-weight:600}.campaign-detail{margin:.2rem 0 0}.campaign-detail summary{cursor:pointer;font-size:.8rem;padding:.15rem 0}.campaign-detail h3{font-size:.9rem}.campaign-task{border-top:1px solid var(--line);padding:.6rem 0}.campaign-task h4,.campaign-task p{margin:.3rem 0}.campaign-task h4{font-size:.85rem}.campaign-task p{font-size:.8rem}.link-icons{display:flex;gap:.3rem;flex-wrap:wrap}.icon-link{display:inline-flex;justify-content:center;align-items:center;width:2rem;min-height:2rem;border:1px solid var(--line);border-radius:6px;text-decoration:none}.capture-details{margin:1.5rem 0}.capture-details summary{cursor:pointer}.tablewrap{overflow-x:auto}.project-group{margin:.6rem 0;border:1px solid var(--line);border-radius:10px;padding:0 .85rem}.project-group>summary{cursor:pointer;font-weight:650;padding:.7rem 0;font-size:1.02rem}.project-group[open]>summary{border-bottom:1px solid var(--line);margin-bottom:.6rem}.project-body{min-width:0;padding-bottom:.6rem}.notions{font-size:.85rem}.warn{color:var(--warn)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.campaign-table table{width:100%;table-layout:fixed}.campaign-table th:first-child{width:66%}.campaign-table th:nth-child(2){width:21%}.campaign-table th:last-child{width:13%}.campaign-table td{vertical-align:top;padding:.7rem .45rem}.campaign-table strong{font-weight:600}.campaign-detail{margin:.2rem 0 0}.campaign-detail summary{cursor:pointer;font-size:.8rem;padding:.15rem 0}.campaign-detail h3{font-size:.9rem}.campaign-task{border-top:1px solid var(--line);padding:.6rem 0}.campaign-task h4,.campaign-task p{margin:.3rem 0}.campaign-task h4{font-size:.85rem}.campaign-task p{font-size:.8rem}.link-icons{display:flex;gap:.3rem;flex-wrap:wrap}.icon-link{display:inline-flex;justify-content:center;align-items:center;width:2rem;min-height:2rem;border:1px solid var(--line);border-radius:6px;text-decoration:none}.capture-details{margin:1.5rem 0}.capture-details summary{cursor:pointer}.tablewrap{overflow-x:auto}.project-group{margin:.6rem 0;border:1px solid var(--line);border-radius:10px;padding:0 .85rem}.project-group>summary{cursor:pointer;font-weight:650;padding:.7rem 0;font-size:1.02rem}.project-group[open]>summary{border-bottom:1px solid var(--line);margin-bottom:.6rem}.project-body{min-width:0;padding-bottom:.6rem}.notions{font-size:.85rem}.script-timings{margin-top:1.4rem}.script-timings td{vertical-align:top}.script-timings ol{margin:.3rem 0;padding-left:1.2rem;font-size:.8rem}.warn{color:var(--warn)}.bad{color:var(--bad)}.ok{color:var(--ok)}
 @media(max-width:34rem){.campaign-table th:first-child{width:57%}.campaign-table th:nth-child(2){width:26%}.campaign-table th:last-child{width:17%}.campaign-table td{padding:.55rem .3rem}.campaign-table .pill{font-size:.65rem;overflow-wrap:anywhere;white-space:normal;text-overflow:clip}.campaign-table{font-size:.8rem}}
 """
 
@@ -944,6 +945,7 @@ def _warning(snapshot: Snapshot) -> str:
 
 def _profiling_html(snapshot: Snapshot) -> str:
     out = _warning(snapshot) + setup_browser.render(snapshot)
+    out += script_timings.html_section(snapshot)
     if (snapshot.doc or {}).get("version") not in (2, 3):
         out += (
             f"<p>{_e(snapshot.instance.instance)}: setup catalogue unavailable; use the project "

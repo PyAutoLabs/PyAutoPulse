@@ -1,0 +1,969 @@
+{
+  "schema": "profiling-summary",
+  "version": 3,
+  "project": "fixture_profiling",
+  "scope": "likelihood-lifecycle",
+  "generated_at": "2026-10-21T12:00:00Z",
+  "evidence_updated_at": "2026-10-18T12:00:00Z",
+  "valid_until": null,
+  "producer_revision": "0123456789abcdef0123456789abcdef01234567",
+  "comparison_policy": {
+    "id": "no-temporal-comparisons"
+  },
+  "coverage": {
+    "expected": {
+      "cells": 5
+    },
+    "observed": {
+      "records": 10,
+      "current": 7,
+      "superseded": 3
+    },
+    "excluded": []
+  },
+  "records": [
+    {
+      "id": "imaging-delaunay-hst-a100-runtime",
+      "run_id": "synthetic-run-imaging-delaunay-hst-a100-runtime",
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "hst",
+      "regime": "standard",
+      "setup": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "transformer": "na",
+        "threads": null
+      },
+      "setup_id": "jax_gpu_dense_fp64",
+      "host_class": "hpc_a100",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "metric": "single_call",
+      "unit": "s",
+      "values": {
+        "single_call": 0.012
+      },
+      "class": "optimal",
+      "status": "current",
+      "superseded_by": null,
+      "day_zero": "2026.10.16.2",
+      "figures": [
+        {
+          "kind": "fit",
+          "path": "figures/imaging_delaunay_hst.png",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "decision_id": "fixture-designation",
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "gpu",
+        "backend": "jax",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-hpc_a100",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": true
+      },
+      "validation": {
+        "status": "accepted",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/imaging/delaunay/imaging-delaunay-hst-a100-runtime.json",
+        "fragment": "single_call"
+      },
+      "resources": {
+        "cpus_per_eval": 1,
+        "devices_per_eval": 1,
+        "peak_rss_gb": 10.7,
+        "peak_rss_basis": "row",
+        "source": "row"
+      },
+      "projected_node_throughput": {
+        "basis": "projected",
+        "status": "projected",
+        "per_call_s": 0.012,
+        "per_call_source": "vmap.per_call",
+        "cpus_per_eval": 1,
+        "devices_per_eval": 1,
+        "peak_rss_gb": 10.7,
+        "peak_rss_basis": "row",
+        "parallel_efficiency": {
+          "value": 1.0,
+          "kind": "upper bound",
+          "source": "declared, unmeasured (phase 4 measures)"
+        },
+        "not_modelled": "The sampler's batch ceiling (Nautilus n_batch) is not modelled.",
+        "hosts": [
+          {
+            "host": "ral_gpu_node",
+            "host_class": "hpc_a100",
+            "workers": 4,
+            "bound_by": "gpus",
+            "limits": {
+              "gpus": 4,
+              "cores": 124,
+              "memory": 82
+            },
+            "calls_per_s": 333.3
+          }
+        ]
+      }
+    },
+    {
+      "id": "imaging-delaunay-hst-a100-runtime-old",
+      "run_id": "synthetic-run-imaging-delaunay-hst-a100-runtime-old",
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "hst",
+      "regime": "standard",
+      "setup": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "transformer": "na",
+        "threads": null
+      },
+      "setup_id": "jax_gpu_dense_fp64",
+      "host_class": "hpc_a100",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "metric": "single_call",
+      "unit": "s",
+      "values": {
+        "single_call": 0.019
+      },
+      "class": "optimal",
+      "status": "superseded",
+      "superseded_by": "imaging-delaunay-hst-a100-runtime",
+      "day_zero": null,
+      "figures": [],
+      "decision_id": "fixture-designation",
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "gpu",
+        "backend": "jax",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-hpc_a100",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": true
+      },
+      "validation": {
+        "status": "accepted",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/imaging/delaunay/imaging-delaunay-hst-a100-runtime-old.json",
+        "fragment": "single_call"
+      }
+    },
+    {
+      "id": "imaging-delaunay-hst-a100-breakdown",
+      "run_id": "synthetic-run-imaging-delaunay-hst-a100-breakdown",
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "hst",
+      "regime": "standard",
+      "setup": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "transformer": "na",
+        "threads": null
+      },
+      "setup_id": "jax_gpu_dense_fp64",
+      "host_class": "hpc_a100",
+      "model_variant": "default",
+      "measurement": "breakdown",
+      "metric": "component_total",
+      "unit": "s",
+      "values": {
+        "component_total": 0.011,
+        "mapping": 0.004,
+        "inversion": 0.007
+      },
+      "class": "optimal",
+      "status": "current",
+      "superseded_by": null,
+      "day_zero": null,
+      "figures": [],
+      "decision_id": "fixture-designation",
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "gpu",
+        "backend": "jax",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "breakdown-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-hpc_a100",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": true
+      },
+      "validation": {
+        "status": "accepted",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/imaging/delaunay/imaging-delaunay-hst-a100-breakdown.json",
+        "fragment": "component_total"
+      },
+      "resources": {
+        "cpus_per_eval": 1,
+        "devices_per_eval": 1,
+        "peak_rss_gb": 10.7,
+        "peak_rss_basis": "row",
+        "source": "row"
+      }
+    },
+    {
+      "id": "imaging-delaunay-hst-ral-runtime",
+      "run_id": "synthetic-run-imaging-delaunay-hst-ral-runtime",
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "hst",
+      "regime": "standard",
+      "setup": {
+        "backend": "numba",
+        "device": "cpu",
+        "operator": "sparse",
+        "precision": "fp64",
+        "transformer": "na",
+        "threads": 16
+      },
+      "setup_id": "numba_cpu_sparse_fp64",
+      "host_class": "hpc_ral_cpu",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "metric": "single_call",
+      "unit": "s",
+      "values": {
+        "single_call": 0.21
+      },
+      "class": "secondary",
+      "status": "current",
+      "superseded_by": null,
+      "day_zero": null,
+      "figures": [],
+      "decision_id": null,
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "cpu",
+        "backend": "numba",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-hpc_ral_cpu",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": true
+      },
+      "validation": {
+        "status": "accepted",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/imaging/delaunay/imaging-delaunay-hst-ral-runtime.json",
+        "fragment": "single_call"
+      },
+      "resources": {
+        "cpus_per_eval": 1,
+        "devices_per_eval": 0,
+        "peak_rss_gb": 23.0,
+        "peak_rss_basis": "sacct_maxrss",
+        "source": "catalogue/peak_rss_backfill.json",
+        "sacct_job": "1_1"
+      },
+      "projected_node_throughput": {
+        "basis": "projected",
+        "status": "projected",
+        "per_call_s": 0.21,
+        "per_call_source": "warm_iid_median_s",
+        "cpus_per_eval": 1,
+        "devices_per_eval": 0,
+        "peak_rss_gb": 23.0,
+        "peak_rss_basis": "sacct_maxrss",
+        "parallel_efficiency": {
+          "value": 1.0,
+          "kind": "upper bound",
+          "source": "declared, unmeasured (phase 4 measures)"
+        },
+        "not_modelled": "The sampler's batch ceiling (Nautilus n_batch) is not modelled.",
+        "hosts": [
+          {
+            "host": "ral_cpu_node",
+            "host_class": "hpc_ral_cpu",
+            "workers": 40,
+            "bound_by": "memory",
+            "limits": {
+              "cores": 236,
+              "memory": 40
+            },
+            "calls_per_s": 190.5
+          }
+        ]
+      },
+      "estimated_12_core": {
+        "basis": "estimate",
+        "cores": 12,
+        "divisor": 6,
+        "per_call_s": 0.21,
+        "per_call_source": "warm_iid_median_s",
+        "ruling": "fixture",
+        "value_s": 0.035
+      }
+    },
+    {
+      "id": "imaging-delaunay-hst-a100-mixed",
+      "run_id": "synthetic-run-imaging-delaunay-hst-a100-mixed",
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "hst",
+      "regime": "standard",
+      "setup": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "mixed",
+        "transformer": "na",
+        "threads": null
+      },
+      "setup_id": "jax_gpu_dense_mixed",
+      "host_class": "hpc_a100",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "metric": "single_call",
+      "unit": "s",
+      "values": {
+        "single_call": 0.009
+      },
+      "class": "experimental",
+      "status": "current",
+      "superseded_by": null,
+      "day_zero": null,
+      "figures": [],
+      "decision_id": null,
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "gpu",
+        "backend": "jax",
+        "precision": "mixed",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-hpc_a100",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": true
+      },
+      "validation": {
+        "status": "accepted",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/imaging/delaunay/imaging-delaunay-hst-a100-mixed.json",
+        "fragment": "single_call"
+      }
+    },
+    {
+      "id": "interferometer-mge-sma-ral-runtime",
+      "run_id": "synthetic-run-interferometer-mge-sma-ral-runtime",
+      "likelihood": {
+        "dataset_type": "interferometer",
+        "variant": "mge"
+      },
+      "instrument": "sma",
+      "regime": "n_vis_lt_1e5",
+      "setup": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "transformer": "nufft",
+        "threads": 8
+      },
+      "setup_id": "jax_cpu_dense_fp64_nufft",
+      "host_class": "hpc_ral_cpu",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "metric": "single_call",
+      "unit": "s",
+      "values": {
+        "single_call": 0.4
+      },
+      "class": "optimal",
+      "status": "current",
+      "superseded_by": null,
+      "day_zero": null,
+      "figures": [],
+      "decision_id": "fixture-designation",
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "cpu",
+        "backend": "jax",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-hpc_ral_cpu",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": true
+      },
+      "validation": {
+        "status": "accepted",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/interferometer/mge/interferometer-mge-sma-ral-runtime.json",
+        "fragment": "single_call"
+      },
+      "resources": {
+        "cpus_per_eval": 8,
+        "devices_per_eval": 0,
+        "peak_rss_gb": null,
+        "peak_rss_basis": null,
+        "peak_rss_reason": "sacct recorded no MaxRSS",
+        "source": "catalogue/peak_rss_backfill.json"
+      },
+      "projected_node_throughput": {
+        "basis": "projected",
+        "status": "not_projected",
+        "reason": "peak_rss_gb not recorded (sacct recorded no MaxRSS)",
+        "per_call_s": 0.4,
+        "per_call_source": "vmap.per_call",
+        "cpus_per_eval": 8,
+        "devices_per_eval": 0,
+        "peak_rss_gb": null,
+        "peak_rss_basis": null,
+        "parallel_efficiency": {
+          "value": 1.0,
+          "kind": "upper bound",
+          "source": "declared, unmeasured (phase 4 measures)"
+        },
+        "not_modelled": "The sampler's batch ceiling (Nautilus n_batch) is not modelled.",
+        "hosts": []
+      }
+    },
+    {
+      "id": "cluster-scripts-simple-ral-cached",
+      "run_id": "synthetic-run-cluster-scripts-simple-ral-cached",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "scripts"
+      },
+      "instrument": "simple",
+      "regime": "standard",
+      "setup": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "transformer": "na",
+        "threads": null
+      },
+      "setup_id": "jax_cpu_na_fp64",
+      "host_class": "hpc_ral_cpu",
+      "model_variant": "default",
+      "measurement": "script_stages",
+      "metric": "wall_s",
+      "unit": "s",
+      "values": {
+        "wall_s": 51.2,
+        "stages": {
+          "imports": 1.8,
+          "point_solves": 9.4,
+          "figures": 40.0
+        }
+      },
+      "class": "experimental",
+      "status": "current",
+      "superseded_by": null,
+      "day_zero": null,
+      "figures": [],
+      "decision_id": null,
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "cpu",
+        "backend": "jax",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-hpc_ral_cpu",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": false
+      },
+      "validation": {
+        "status": "unreviewed",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/misc/cluster_scripts/simple/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json",
+        "fragment": null
+      },
+      "run": "cached",
+      "script": {
+        "path": "scripts/cluster/simulator.py",
+        "complete": true,
+        "stage_status": {
+          "imports": "complete",
+          "point_solves": "complete",
+          "figures": "complete"
+        },
+        "untimed_gap_s": 0.01,
+        "cap_s": 1800.0
+      }
+    },
+    {
+      "id": "cluster-scripts-simple-laptop-cached",
+      "run_id": "synthetic-run-cluster-scripts-simple-laptop-cached",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "scripts"
+      },
+      "instrument": "simple",
+      "regime": "standard",
+      "setup": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "transformer": "na",
+        "threads": null
+      },
+      "setup_id": "jax_cpu_na_fp64",
+      "host_class": "local_laptop",
+      "model_variant": "default",
+      "measurement": "script_stages",
+      "metric": "wall_s",
+      "unit": "s",
+      "values": {
+        "wall_s": 71.0,
+        "stages": {
+          "imports": 1.8,
+          "point_solves": 9.4,
+          "figures": 40.0
+        }
+      },
+      "class": "experimental",
+      "status": "superseded",
+      "superseded_by": "cluster-scripts-simple-ral-cached",
+      "day_zero": null,
+      "figures": [],
+      "decision_id": null,
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "cpu",
+        "backend": "jax",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-local_laptop",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": false
+      },
+      "validation": {
+        "status": "unreviewed",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/misc/cluster_scripts/simple/jax_cpu_na_fp64/local_laptop/script_stages.json",
+        "fragment": null
+      },
+      "run": "cached",
+      "script": {
+        "path": "scripts/cluster/simulator.py",
+        "complete": true,
+        "stage_status": {
+          "imports": "complete",
+          "point_solves": "complete",
+          "figures": "complete"
+        },
+        "untimed_gap_s": 0.01,
+        "cap_s": 1800.0
+      }
+    },
+    {
+      "id": "cluster-scripts-pandora-laptop-cold",
+      "run_id": "synthetic-run-cluster-scripts-pandora-laptop-cold",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "scripts"
+      },
+      "instrument": "pandora",
+      "regime": "standard",
+      "setup": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "transformer": "na",
+        "threads": null
+      },
+      "setup_id": "jax_cpu_na_fp64",
+      "host_class": "local_laptop",
+      "model_variant": "default",
+      "measurement": "script_stages",
+      "metric": "wall_s",
+      "unit": "s",
+      "values": {
+        "wall_s": 1855.2,
+        "stages": {
+          "imports": 0.25,
+          "download": 0.42
+        }
+      },
+      "class": "experimental",
+      "status": "superseded",
+      "superseded_by": "cluster-scripts-pandora-ral-cold",
+      "day_zero": null,
+      "figures": [],
+      "decision_id": null,
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "cpu",
+        "backend": "jax",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-local_laptop",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": false
+      },
+      "validation": {
+        "status": "unreviewed",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/misc/cluster_scripts/pandora/jax_cpu_na_fp64/local_laptop/script_stages.json",
+        "fragment": null
+      },
+      "run": "cold",
+      "script": {
+        "path": "scripts/cluster/start_here.py",
+        "complete": false,
+        "stage_status": {
+          "imports": "complete",
+          "download": "complete",
+          "fit": "stopped_at_cap",
+          "result_figures": "not_reached"
+        },
+        "untimed_gap_s": 0.01,
+        "cap_s": 1800.0
+      }
+    },
+    {
+      "id": "cluster-scripts-pandora-ral-cold",
+      "run_id": "synthetic-run-cluster-scripts-pandora-laptop-cold",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "scripts"
+      },
+      "instrument": "pandora",
+      "regime": "standard",
+      "setup": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "transformer": "na",
+        "threads": null
+      },
+      "setup_id": "jax_cpu_na_fp64",
+      "host_class": "hpc_ral_cpu",
+      "model_variant": "default",
+      "measurement": "script_stages",
+      "metric": "wall_s",
+      "unit": "s",
+      "values": {
+        "wall_s": 1500.0,
+        "stages": {
+          "imports": 0.2,
+          "download": 0.4,
+          "fit": 1200.0,
+          "result_figures": 299.0
+        }
+      },
+      "class": "experimental",
+      "status": "current",
+      "superseded_by": null,
+      "day_zero": null,
+      "figures": [],
+      "decision_id": null,
+      "release_pin": "2026.10.16.2",
+      "measured_at": "2026-10-18T12:00:00Z",
+      "identity": {
+        "device": "cpu",
+        "backend": "jax",
+        "precision": "float64",
+        "library_version": "2026.10.16.2",
+        "software": {
+          "PyAutoLens": "2026.10.16.2",
+          "PyAutoArray": "2026.10.16.2",
+          "jax": "fixture"
+        }
+      },
+      "method": {
+        "id": "runtime-fixture-method",
+        "statistic": "median",
+        "repetitions": 5,
+        "warmup": "one call",
+        "synchronization": "block_until_ready",
+        "cache_state": "warm"
+      },
+      "provenance": {
+        "host": "fixture-local_laptop",
+        "measured_at": "2026-10-18T12:00:00Z",
+        "has_provenance": true,
+        "qualified": false
+      },
+      "validation": {
+        "status": "unreviewed",
+        "reason": "synthetic fixture only; not a scientific result"
+      },
+      "evidence": {
+        "path": "results/misc/cluster_scripts/pandora/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json",
+        "fragment": null
+      },
+      "run": "cold",
+      "script": {
+        "path": "scripts/cluster/start_here.py",
+        "complete": true,
+        "stage_status": {
+          "imports": "complete",
+          "download": "complete",
+          "fit": "complete",
+          "result_figures": "complete"
+        },
+        "untimed_gap_s": 0.01,
+        "cap_s": 1800.0
+      }
+    }
+  ],
+  "comparisons": [],
+  "limitations": [
+    "fixture: hand-written lifecycle catalogue; not a scientific result"
+  ],
+  "planned_cells": [
+    {
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "hst",
+      "setup_id": "jax_gpu_dense_fp64",
+      "host_class": "hpc_a100",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "class": "optimal"
+    },
+    {
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "hst",
+      "setup_id": "jax_gpu_dense_fp64",
+      "host_class": "hpc_a100",
+      "model_variant": "default",
+      "measurement": "breakdown",
+      "class": "optimal"
+    },
+    {
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "euclid",
+      "setup_id": "jax_gpu_dense_fp64",
+      "host_class": "hpc_a100",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "class": "optimal"
+    },
+    {
+      "likelihood": {
+        "dataset_type": "imaging",
+        "variant": "delaunay"
+      },
+      "instrument": "hst",
+      "setup_id": "numba_cpu_sparse_fp64",
+      "host_class": "hpc_ral_cpu",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "class": "secondary"
+    },
+    {
+      "likelihood": {
+        "dataset_type": "interferometer",
+        "variant": "mge"
+      },
+      "instrument": "sma",
+      "setup_id": "jax_cpu_dense_fp64_nufft",
+      "host_class": "hpc_ral_cpu",
+      "model_variant": "default",
+      "measurement": "runtime",
+      "class": "optimal"
+    }
+  ],
+  "archive_record_count": 3,
+  "hazards": [],
+  "recommendations": []
+}
