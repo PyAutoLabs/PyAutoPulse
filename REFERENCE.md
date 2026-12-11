@@ -241,7 +241,7 @@ setup, selects no fastest row and computes no ratio.
 | `setup.threads` | positive integer or `null` |
 | `setup_id` | `<backend>_<device>_<operator>_<precision>`, plus `_<transformer>` when the transformer is not `na`, e.g. `jax_gpu_sparse_fp64_wtilde` |
 | `host_class` | `hpc_ral_cpu`, `hpc_a100`, `local_laptop`, `local_gpu` (provenance, never identity) |
-| `measurement` | `runtime`, `breakdown`, `gradient`, `compile`, `memory_host`, `memory_device`, `parity`, `walltime_validation` |
+| `measurement` | `runtime`, `breakdown`, `gradient`, `compile`, `memory_host`, `memory_device`, `parity`, `walltime_validation`, `script_stages` (see Script timings below) |
 | `class` | `optimal`, `secondary`, `experimental` |
 | `status` | `current`, `superseded`, `archived` |
 
@@ -339,6 +339,35 @@ their η, its source and the bounding limit (see Board below). The reasoning beh
 numbers, as decision rules for the autolens_assistant, is the knowledge page
 [Comparing CPU-parallel and GPU-batched setups](knowledge/cpu_parallel_vs_gpu_batched.md).
 
+**Script timings** (`measurement: script_stages`, autolens_profiling#553). One
+run of one workspace script (a simulator, a tutorial) as a user runs it,
+stage by stage. Additive: a catalogue without such a record validates and
+renders exactly as before; no version bump. These times include imports, file
+I/O, JAX compilation, figures and sampling. **They are not a likelihood cost**:
+Pulse never joins them to a likelihood record, never shows them in the runtime
+table and never compares them with one.
+
+- `likelihood`, `instrument`, `setup`/`setup_id`, `host_class`,
+  `model_variant`, `regime`, `class`, `status` and the v2 blocks follow the
+  ordinary v3 rules. autolens_profiling writes `likelihood {dataset_type:
+  cluster, variant: scripts}` with `instrument` the dataset (`simple`,
+  `pandora`), from its results path
+  `results/cluster/scripts/<dataset>/<setup_id>/<host_class>/script_stages.json`.
+- `run`: `cold` (empty caches: the dataset download, the JAX compilation
+  cache) or `cached` (caches filled). Required on `script_stages` records and
+  refused on every other record. `run` joins the one-current key, so a cold and
+  a cached run of one script on one host are both current.
+- `metric: wall_s`, `unit: s`. `values` is exactly `{wall_s, stages}`:
+  `wall_s` is the script's wall clock (finite, non-negative) and `stages` maps
+  each **finished** stage name to its seconds (non-empty).
+- `script`: `path` (safe repo-relative path of the script in its workspace),
+  `complete` (boolean), `stage_status` (`{stage: complete | stopped_at_cap |
+  not_reached | skipped}`, in the script's own order), and optional
+  `untimed_gap_s` and `cap_s` (finite non-negative or `null`). `values.stages`
+  names exactly the `complete` stages. A complete run has no `stopped_at_cap`
+  or `not_reached` stage; an incomplete run names at least one. A stage a time
+  cap stopped is never given seconds, so it cannot read as a short stage.
+
 **Board.** Under **Profiling Timings**, a v3 instance renders a runtime-only
 table: one row per `measurement: runtime` record. Filters: Class (All by
 default, then Optimal, Secondary, Experimental), Dataset type, Model,
@@ -372,6 +401,22 @@ their own top-level "Extra Information" section, just above Decision History
 (HTML and Markdown).
 Research lookups read `class: optimal` + `status: current` unless asked
 otherwise. The v2 eligibility heuristics never apply to a v3 catalogue.
+
+**Script timings section.** After the runtime table, a v3 instance with any
+`script_stages` record adds a **Script timings** section (HTML `<section
+class="script-timings">`; Markdown a collapsed `<project> — script timings`
+block). Its lede says these are end-to-end script times, not a likelihood
+cost. One row per current or superseded `script_stages` record, sorted by
+script → dataset → run (cold first) → current first → hardware class.
+Columns: Script | Dataset | Run | Hardware class | Status | **Script wall time
+(s)** | Longest finished stage | Stopped | Stages. The wall time is
+`values.wall_s` rounded to 0.1 s (exact value in the tooltip), prefixed `>`
+when `script.complete` is false; Longest finished stage names the record's own
+largest `values.stages` entry (within that one row; rows are never ranked);
+Stopped lists the `stopped_at_cap` / `not_reached` stages or says `complete`;
+Stages expands every stage in `stage_status` order with its seconds or its
+state, and the untimed gap. Laptop rows appear as `superseded` beside the
+current reference-host row of the same key.
 
 **Detail pages.** Each row's › opens that record's detail page on the same
 board (`?view=setup&instance=<instance>&record=<record id>`): its runtime values

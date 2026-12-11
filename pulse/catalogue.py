@@ -49,7 +49,15 @@ MEASUREMENT_UNITS = {
     "memory_device": _MEMORY,
     "parity": {"dimensionless"},
     "walltime_validation": _SECONDS,
+    # End-to-end workspace script time, stage by stage (autolens_profiling#553). Never a
+    # likelihood cost: see _script_stages and REFERENCE.md "Script timings".
+    "script_stages": _SECONDS,
 }
+#: ``run`` values of a ``script_stages`` record: a cold run starts with empty caches (the
+#: download, the JAX compilation cache), a cached run with them filled.
+SCRIPT_RUNS = {"cold", "cached"}
+#: How far a script stage got. Only ``complete`` stages carry seconds in ``values.stages``.
+STAGE_STATUSES = {"complete", "stopped_at_cap", "not_reached", "skipped"}
 CLASSES = {"optimal", "secondary", "experimental"}
 STATUSES = {"current", "superseded", "archived"}
 SETUP_CHOICES = {
@@ -74,22 +82,28 @@ def setup_id(setup: dict) -> str:
 CURRENT_KEY_FIELDS = (*KEY_FIELDS, "regime")
 
 
+def _key_fields(item: dict) -> tuple[str, ...]:
+    fields = CURRENT_KEY_FIELDS if "regime" in item else KEY_FIELDS
+    # A script_stages record's run kind (cold/cached) is part of its key: a cold and a
+    # cached run of one script on one host are both current.
+    return (*fields, "run") if "run" in item else fields
+
+
 def lifecycle_key(item: dict) -> str:
     """The one-``current``-per-key identity of a v3 record or planned cell.
 
     ``regime`` (the source-size bin) is part of the key when the item declares
     one: a record always does, so a ``source_pixels_<n>`` size variant is current
     beside its ``standard`` row. A planned cell may omit it and then names the
-    cell on the other key fields alone (see ``covers``).
+    cell on the other key fields alone (see ``covers``). ``run`` joins the key the
+    same way, only on the ``script_stages`` records that declare it.
     """
-    fields = CURRENT_KEY_FIELDS if "regime" in item else KEY_FIELDS
-    return json.dumps({k: item.get(k) for k in fields}, sort_keys=True)
+    return json.dumps({k: item.get(k) for k in _key_fields(item)}, sort_keys=True)
 
 
 def covers(record: dict, cell: dict) -> bool:
     """Whether ``record`` sits on planned ``cell``: every key field the cell declares."""
-    fields = CURRENT_KEY_FIELDS if "regime" in cell else KEY_FIELDS
-    return all(record.get(k) == cell.get(k) for k in fields)
+    return all(record.get(k) == cell.get(k) for k in _key_fields(cell))
 
 
 class _Check:
@@ -551,6 +565,80 @@ def _node_throughput(check, block, item, where):
     _json_values(check, block, where)
 
 
+def _script_stages(check, item, where):
+    """A ``script_stages`` record: one run of one workspace script, stage by stage.
+
+    ``values`` is ``{wall_s, stages: {name: seconds}}``; ``stages`` holds the stages that
+    finished. ``script`` says how far each stage got, so a run stopped at a time cap reads as
+    stopped, never as a short stage. These are end-to-end script times (imports, I/O,
+    compilation, figures, sampling), never a likelihood cost.
+    """
+    check.choice(item.get("run"), SCRIPT_RUNS, f"{where}.run")
+    check.require(item.get("metric") == "wall_s", f"{where}.metric", "must be 'wall_s'")
+    values = item.get("values")
+    stages = {}
+    if isinstance(values, dict):
+        check.require(
+            set(values) == {"wall_s", "stages"},
+            f"{where}.values",
+            "a script_stages record's values are exactly {wall_s, stages}",
+        )
+        check.require(
+            _finite(values.get("wall_s")) and values.get("wall_s") >= 0,
+            f"{where}.values.wall_s",
+            "must be finite and non-negative",
+        )
+        stages = values.get("stages")
+        if not isinstance(stages, dict) or not stages:
+            check.errors.append(f"{where}.values.stages: must be a non-empty object")
+            stages = {}
+        for name, value in stages.items():
+            check.require(
+                summary._text(name) and _finite(value) and value >= 0,
+                f"{where}.values.stages",
+                f"stage {name!r} must be a named finite, non-negative number of seconds",
+            )
+    block = item.get("script")
+    if not isinstance(block, dict):
+        check.errors.append(f"{where}.script: must be an object {{path, complete, stage_status}}")
+        return
+    check.require(
+        summary.safe_relative_path(block.get("path")), f"{where}.script.path", "unsafe path"
+    )
+    complete = block.get("complete")
+    check.require(isinstance(complete, bool), f"{where}.script.complete", "must be a boolean")
+    status = block.get("stage_status")
+    if not isinstance(status, dict) or not status:
+        check.errors.append(f"{where}.script.stage_status: must be a non-empty object")
+        return
+    for name, state in status.items():
+        check.choice(state, STAGE_STATUSES, f"{where}.script.stage_status.{name}")
+    finished = {n for n, state in status.items() if state == "complete"}
+    check.require(
+        set(stages) == finished,
+        f"{where}.values.stages",
+        "must name exactly the stages whose stage_status is 'complete'",
+    )
+    stopped = [n for n, state in status.items() if state in ("stopped_at_cap", "not_reached")]
+    check.require(
+        complete is not True or not stopped,
+        f"{where}.script.complete",
+        "a complete run has no stopped or unreached stage",
+    )
+    check.require(
+        complete is not False or bool(stopped),
+        f"{where}.script.complete",
+        "an incomplete run names its stopped or unreached stage",
+    )
+    for key in ("untimed_gap_s", "cap_s"):
+        if key in block:
+            check.require(
+                block[key] is None or (_finite(block[key]) and block[key] >= 0),
+                f"{where}.script.{key}",
+                "must be a finite non-negative number or null",
+            )
+
+
 def _record_v3(check, item, ids):
     where = f"record {item['id']!r}"
     _cell_key_fields(check, item, where)
@@ -568,7 +656,12 @@ def _record_v3(check, item, ids):
         where,
         "values must be a non-empty object containing its headline metric",
     )
-    if isinstance(values, dict):
+    if measurement == "script_stages":
+        _script_stages(check, item, where)
+    else:
+        check.require("run" not in item, f"{where}.run", "only script_stages records set it")
+        check.require("script" not in item, f"{where}.script", "only script_stages records set it")
+    if isinstance(values, dict) and measurement != "script_stages":
         for value in values.values():
             check.require(
                 _finite(value) and value >= 0,
@@ -653,7 +746,7 @@ def _validate_v3(check, doc):
                 "records",
                 f"second current record {item['id']!r} on the key of {prior!r}; the producer "
                 "declares exactly one current per (likelihood, instrument, setup_id, host_class, "
-                "model_variant, measurement, regime)",
+                "model_variant, measurement, regime), plus run on script_stages records",
             )
     planned = check.objects(doc.get("planned_cells", []), "planned_cells")
     seen = set()
