@@ -3,8 +3,8 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "dbdb8e4706ed60a57ebe495e4c71a0dc4b1bcd31",
-  "fetched_at": "2026-12-09T23:30:46Z",
+  "commit": "5898b423fa3f763a6444202c1481ea6abb3a4cc3",
+  "fetched_at": "2026-12-11T16:09:53Z",
   "summary": {
     "archive_record_count": 103,
     "comparison_policy": {
@@ -1858,6 +1858,26 @@
         },
         {
           "evidence": {
+            "path": "results/misc/cluster_scripts/pandora/jax_cpu_na_fp64/local_laptop/script_stages.json"
+          },
+          "id": "no-current/7b497848b562591f279a",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "pandora",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "scripts"
+            },
+            "measurement": "script_stages",
+            "model_variant": "default",
+            "run": "cold",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
             "path": "results/cluster/source_plane/pandora/jax_cpu_na_fp64/local_laptop/runtime.json"
           },
           "id": "no-current/7ced06d80e652b1b0b76",
@@ -2070,14 +2090,14 @@
         "cells": 232
       },
       "observed": {
-        "current": 721,
-        "records": 1675,
-        "superseded": 954
+        "current": 724,
+        "records": 1681,
+        "superseded": 957
       }
     },
     "evidence_updated_at": null,
     "evidence_updated_at_reason": "No common measurement wall-clock across legacy evidence; inspect each record's measured_at.",
-    "generated_at": "2026-12-09T23:11:02Z",
+    "generated_at": "2026-12-11T15:51:29Z",
     "hazards": [],
     "limitations": [
       "Phase-0 labels (autolens_profiling#442): nothing was re-measured. A current record is the canonical cell row on a reference host class for a planned baseline cell.",
@@ -8286,7 +8306,7 @@
         "setup_id": "jax_cpu_dense_fp64"
       }
     ],
-    "producer_revision": "069a5e2fd0f2d97aa034dbc18930d64fb2c6a04a",
+    "producer_revision": "4de689323b9a6f0cbfac980d0b5971789410df6d",
     "project": "autolens_profiling",
     "recommendations": [],
     "records": [
@@ -16311,6 +16331,155 @@
           "single_jit_median": 0.006883237510919571,
           "vmap.batch_time": 0.05875112580833956,
           "vmap.per_call": 0.0009179863407553057
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": "/runs/cached",
+          "path": "results/misc/cluster_scripts/pandora/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json"
+        },
+        "figures": [],
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/078074d69088a7779e70",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 252,
+            "device": "cpu:0",
+            "hostname": "euclid-ral-compute-1",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": null,
+          "precision": null,
+          "software": {
+            "PyAutoArray.library_revisions": "d39d1b6e2aa81c89a1a0452024bd2e4abc7f1b5c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "0cd42f74d9f0f2fa6e09a0d1a690cc50fcfabd39",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "364e952292051d4a6db5c9ab6c860221392a390d",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "5ace3a37d036ee4b3d5da477a3293b32f0680a2b",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "773da680d4061167c564869d1e3d8ce803b3cd6c",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "4de689323b9a6f0cbfac980d0b5971789410df6d",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {
+            "library_version": "Not recorded in this legacy evidence; no current default substituted.",
+            "precision": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "pandora",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "scripts"
+        },
+        "limitations": [
+          "script_time_not_likelihood: end-to-end wall clock of a workspace script (imports, file I/O, JAX compilation, figures, sampling) from one run; not a likelihood cost",
+          "stopped: result_figures was stopped by the 1800 s cap from the fit's start; later stages not reached; wall_s is a lower bound and nothing is extrapolated"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-11T15:22:10Z",
+        "measurement": "script_stages",
+        "method": {
+          "cache_state": "cached: the JAX compilation cache the cold run filled; the HST cutout present",
+          "id": "script-stages-harness",
+          "repetitions": 1,
+          "statistic": "single run",
+          "synchronization": "wall clock; stages end where the next starts",
+          "unknowns": {},
+          "warmup": "none: one fresh process per run"
+        },
+        "metric": "wall_s",
+        "model_variant": "default",
+        "pointers": {
+          "stages": "/runs/cached/stages_s",
+          "wall_s": "/runs/cached/wall_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-compute-1",
+          "measured_at": "2026-12-11T15:22:10Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": null,
+        "run": "cached",
+        "run_id": "script_stages/d28ef2da13bb439e26cb",
+        "script": {
+          "cap_s": 1800.0,
+          "complete": false,
+          "path": "scripts/cluster/start_here.py",
+          "stage_status": {
+            "analysis_and_factor_graph": "complete",
+            "colab_setup": "complete",
+            "dataset_info_and_grid_figures": "complete",
+            "download": "complete",
+            "first_data_figure": "complete",
+            "fit": "complete",
+            "image_load": "complete",
+            "imports": "complete",
+            "model_composition": "complete",
+            "model_csv_and_galaxy_table_load": "complete",
+            "model_figure": "complete",
+            "point_dataset_load": "complete",
+            "result_figures": "stopped_at_cap",
+            "search_setup": "complete",
+            "solver_setup": "complete"
+          },
+          "untimed_gap_s": 0.007317699957638979,
+          "workspace_revision": "2b969da1b4c9e538bc3e9b85801e77160294fa94"
+        },
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "One run of a workspace script, stage by stage (scripts/misc/cluster_scripts/); end-to-end script time, not a likelihood cost, and not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "stages": {
+            "analysis_and_factor_graph": 0.13016166491433978,
+            "colab_setup": 1.3878046260215342,
+            "dataset_info_and_grid_figures": 0.07217835495248437,
+            "download": 5.9470999985933304e-05,
+            "first_data_figure": 0.23856207309290767,
+            "fit": 1004.8855118080974,
+            "image_load": 0.38967010099440813,
+            "imports": 0.07565147615969181,
+            "model_composition": 1.1085705789737403,
+            "model_csv_and_galaxy_table_load": 0.0012587117962539196,
+            "model_figure": 30.264769380912185,
+            "point_dataset_load": 0.000322065781801939,
+            "search_setup": 0.0037211868911981583,
+            "solver_setup": 0.0007831044495105743
+          },
+          "wall_s": 1835.3372243670747
         }
       },
       {
@@ -69957,6 +70126,154 @@
         }
       },
       {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": "/runs/cached",
+          "path": "results/misc/cluster_scripts/pandora/jax_cpu_na_fp64/local_laptop/script_stages.json"
+        },
+        "figures": [],
+        "host_class": "local_laptop",
+        "id": "lifecycle/3f95afff09d5929d46e1",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 12,
+            "device": "cpu:0",
+            "hostname": "DESKTOP-H143S82",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": null,
+          "precision": null,
+          "software": {
+            "PyAutoArray.library_revisions": "d39d1b6e2aa81c89a1a0452024bd2e4abc7f1b5c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "0cd42f74d9f0f2fa6e09a0d1a690cc50fcfabd39",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "364e952292051d4a6db5c9ab6c860221392a390d",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "5ace3a37d036ee4b3d5da477a3293b32f0680a2b",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "773da680d4061167c564869d1e3d8ce803b3cd6c",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "1879c832a88d9a7309d07abf1e687237d0222c13",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {
+            "library_version": "Not recorded in this legacy evidence; no current default substituted.",
+            "precision": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "pandora",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "scripts"
+        },
+        "limitations": [
+          "script_time_not_likelihood: end-to-end wall clock of a workspace script (imports, file I/O, JAX compilation, figures, sampling) from one run; not a likelihood cost",
+          "stopped: fit was stopped by the 1800 s cap from the fit's start; later stages not reached; wall_s is a lower bound and nothing is extrapolated"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-11T13:32:50Z",
+        "measurement": "script_stages",
+        "method": {
+          "cache_state": "cached: the JAX compilation cache the cold run filled; the HST cutout present",
+          "id": "script-stages-harness",
+          "repetitions": 1,
+          "statistic": "single run",
+          "synchronization": "wall clock; stages end where the next starts",
+          "unknowns": {},
+          "warmup": "none: one fresh process per run"
+        },
+        "metric": "wall_s",
+        "model_variant": "default",
+        "pointers": {
+          "stages": "/runs/cached/stages_s",
+          "wall_s": "/runs/cached/wall_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "DESKTOP-H143S82",
+          "measured_at": "2026-12-11T13:32:50Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": null,
+        "run": "cached",
+        "run_id": "script_stages/d9b54313c9477d470b90",
+        "script": {
+          "cap_s": 1800.0,
+          "complete": false,
+          "path": "scripts/cluster/start_here.py",
+          "stage_status": {
+            "analysis_and_factor_graph": "complete",
+            "colab_setup": "complete",
+            "dataset_info_and_grid_figures": "complete",
+            "download": "complete",
+            "first_data_figure": "complete",
+            "fit": "stopped_at_cap",
+            "image_load": "complete",
+            "imports": "complete",
+            "model_composition": "complete",
+            "model_csv_and_galaxy_table_load": "complete",
+            "model_figure": "complete",
+            "point_dataset_load": "complete",
+            "result_figures": "not_reached",
+            "search_setup": "complete",
+            "solver_setup": "complete"
+          },
+          "untimed_gap_s": 0.0028460809990065172,
+          "workspace_revision": "2b969da1b4c9e538bc3e9b85801e77160294fa94"
+        },
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "superseded",
+        "superseded_by": "lifecycle/078074d69088a7779e70",
+        "unit": "s",
+        "validation": {
+          "reason": "One run of a workspace script, stage by stage (scripts/misc/cluster_scripts/); end-to-end script time, not a likelihood cost, and not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "stages": {
+            "analysis_and_factor_graph": 0.12302060799993342,
+            "colab_setup": 2.0664839550008764,
+            "dataset_info_and_grid_figures": 0.11387969799943676,
+            "download": 0.00010618300075293519,
+            "first_data_figure": 0.291395967000426,
+            "image_load": 0.7401967470013915,
+            "imports": 0.2153919529991981,
+            "model_composition": 1.7418557000000874,
+            "model_csv_and_galaxy_table_load": 0.001733343000523746,
+            "model_figure": 37.98581160700087,
+            "point_dataset_load": 0.000417219998780638,
+            "search_setup": 0.0019963670001743594,
+            "solver_setup": 0.001408912999977474
+          },
+          "wall_s": 1846.432467124001
+        }
+      },
+      {
         "class": "secondary",
         "day_zero": null,
         "decision_id": null,
@@ -87682,6 +87999,147 @@
           "sparse_triplets_jit.compile_s": 0.05295213824138045,
           "sparse_triplets_jit.first_call_s": 0.0009929132647812366,
           "sparse_triplets_jit.lower_s": 0.018304917961359024
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": "/runs/cold",
+          "path": "results/misc/cluster_scripts/simple/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json"
+        },
+        "figures": [],
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/4e0a8b49086d9a169818",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 252,
+            "device": "cpu:0",
+            "hostname": "euclid-ral-compute-1",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": null,
+          "precision": null,
+          "software": {
+            "PyAutoArray.library_revisions": "d39d1b6e2aa81c89a1a0452024bd2e4abc7f1b5c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "0cd42f74d9f0f2fa6e09a0d1a690cc50fcfabd39",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "364e952292051d4a6db5c9ab6c860221392a390d",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "5ace3a37d036ee4b3d5da477a3293b32f0680a2b",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "773da680d4061167c564869d1e3d8ce803b3cd6c",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "4de689323b9a6f0cbfac980d0b5971789410df6d",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {
+            "library_version": "Not recorded in this legacy evidence; no current default substituted.",
+            "precision": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "scripts"
+        },
+        "limitations": [
+          "script_time_not_likelihood: end-to-end wall clock of a workspace script (imports, file I/O, JAX compilation, figures, sampling) from one run; not a likelihood cost"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-11T14:19:57Z",
+        "measurement": "script_stages",
+        "method": {
+          "cache_state": "cold: empty JAX compilation cache; the tutorial downloads its HST cutout",
+          "id": "script-stages-harness",
+          "repetitions": 1,
+          "statistic": "single run",
+          "synchronization": "wall clock; stages end where the next starts",
+          "unknowns": {},
+          "warmup": "none: one fresh process per run"
+        },
+        "metric": "wall_s",
+        "model_variant": "default",
+        "pointers": {
+          "stages": "/runs/cold/stages_s",
+          "wall_s": "/runs/cold/wall_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-compute-1",
+          "measured_at": "2026-12-11T14:19:57Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": null,
+        "run": "cold",
+        "run_id": "script_stages/98d1e511fbadb5959a73",
+        "script": {
+          "cap_s": null,
+          "complete": true,
+          "path": "scripts/cluster/simulator.py",
+          "stage_status": {
+            "constants": "complete",
+            "figures": "complete",
+            "file_output_csv_json": "complete",
+            "fits_output": "complete",
+            "galaxies_and_tracer": "complete",
+            "grids_and_over_sampling": "complete",
+            "imaging_simulation": "complete",
+            "imports": "complete",
+            "point_dataset_build": "complete",
+            "point_solves": "complete",
+            "solver_setup": "complete"
+          },
+          "untimed_gap_s": 0.012415789999067783,
+          "workspace_revision": "2b969da1b4c9e538bc3e9b85801e77160294fa94"
+        },
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "One run of a workspace script, stage by stage (scripts/misc/cluster_scripts/); end-to-end script time, not a likelihood cost, and not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "stages": {
+            "constants": 3.464147448539734e-05,
+            "figures": 18.661163164768368,
+            "file_output_csv_json": 0.021462133154273033,
+            "fits_output": 0.07800214318558574,
+            "galaxies_and_tracer": 0.019992625806480646,
+            "grids_and_over_sampling": 0.7926972722634673,
+            "imaging_simulation": 10.464440553914756,
+            "imports": 1.5909628616645932,
+            "point_dataset_build": 0.00021062372252345085,
+            "point_solves": 11.410862100310624,
+            "solver_setup": 0.03343117795884609
+          },
+          "wall_s": 43.08567508822307
         }
       },
       {
@@ -123797,6 +124255,147 @@
           "full_pipeline.first_call_s": 0.07700545899569988,
           "full_pipeline.lower_s": 0.4254347520181909,
           "full_pipeline_vmap64.first_call_s": 7.257393368054181
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": "/runs/cached",
+          "path": "results/misc/cluster_scripts/simple/jax_cpu_na_fp64/local_laptop/script_stages.json"
+        },
+        "figures": [],
+        "host_class": "local_laptop",
+        "id": "lifecycle/75baab49daf792c7aae0",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 12,
+            "device": "cpu:0",
+            "hostname": "DESKTOP-H143S82",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": null,
+          "precision": null,
+          "software": {
+            "PyAutoArray.library_revisions": "d39d1b6e2aa81c89a1a0452024bd2e4abc7f1b5c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "aee5e2d3b88b4f126a46dbaa82665c18468dac81",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "364e952292051d4a6db5c9ab6c860221392a390d",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "5ace3a37d036ee4b3d5da477a3293b32f0680a2b",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "773da680d4061167c564869d1e3d8ce803b3cd6c",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "1879c832a88d9a7309d07abf1e687237d0222c13",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {
+            "library_version": "Not recorded in this legacy evidence; no current default substituted.",
+            "precision": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "scripts"
+        },
+        "limitations": [
+          "script_time_not_likelihood: end-to-end wall clock of a workspace script (imports, file I/O, JAX compilation, figures, sampling) from one run; not a likelihood cost"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-11T12:18:40Z",
+        "measurement": "script_stages",
+        "method": {
+          "cache_state": "cached: the JAX compilation cache the cold run filled; the HST cutout present",
+          "id": "script-stages-harness",
+          "repetitions": 1,
+          "statistic": "single run",
+          "synchronization": "wall clock; stages end where the next starts",
+          "unknowns": {},
+          "warmup": "none: one fresh process per run"
+        },
+        "metric": "wall_s",
+        "model_variant": "default",
+        "pointers": {
+          "stages": "/runs/cached/stages_s",
+          "wall_s": "/runs/cached/wall_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "DESKTOP-H143S82",
+          "measured_at": "2026-12-11T12:18:40Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": null,
+        "run": "cached",
+        "run_id": "script_stages/228e1e91dded95965104",
+        "script": {
+          "cap_s": null,
+          "complete": true,
+          "path": "scripts/cluster/simulator.py",
+          "stage_status": {
+            "constants": "complete",
+            "figures": "complete",
+            "file_output_csv_json": "complete",
+            "fits_output": "complete",
+            "galaxies_and_tracer": "complete",
+            "grids_and_over_sampling": "complete",
+            "imaging_simulation": "complete",
+            "imports": "complete",
+            "point_dataset_build": "complete",
+            "point_solves": "complete",
+            "solver_setup": "complete"
+          },
+          "untimed_gap_s": 0.0033980650005105417,
+          "workspace_revision": "2b969da1b4c9e538bc3e9b85801e77160294fa94"
+        },
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "superseded",
+        "superseded_by": "lifecycle/f462ec4f8403f2b5f8ab",
+        "unit": "s",
+        "validation": {
+          "reason": "One run of a workspace script, stage by stage (scripts/misc/cluster_scripts/); end-to-end script time, not a likelihood cost, and not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "stages": {
+            "constants": 3.868099975079531e-05,
+            "figures": 27.378682174999994,
+            "file_output_csv_json": 0.015331286999753502,
+            "fits_output": 0.05459386100028496,
+            "galaxies_and_tracer": 0.025437594999857538,
+            "grids_and_over_sampling": 1.4665884630003347,
+            "imaging_simulation": 13.065929080999922,
+            "imports": 2.182877465999809,
+            "point_dataset_build": 6.697099979646737e-05,
+            "point_solves": 8.631143311000415,
+            "solver_setup": 0.06195895600012591
+          },
+          "wall_s": 52.886045912000554
         }
       },
       {
@@ -228734,6 +229333,147 @@
         }
       },
       {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": "/runs/cold",
+          "path": "results/misc/cluster_scripts/simple/jax_cpu_na_fp64/local_laptop/script_stages.json"
+        },
+        "figures": [],
+        "host_class": "local_laptop",
+        "id": "lifecycle/d712ea97986779724a4b",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 12,
+            "device": "cpu:0",
+            "hostname": "DESKTOP-H143S82",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": null,
+          "precision": null,
+          "software": {
+            "PyAutoArray.library_revisions": "d39d1b6e2aa81c89a1a0452024bd2e4abc7f1b5c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "aee5e2d3b88b4f126a46dbaa82665c18468dac81",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "364e952292051d4a6db5c9ab6c860221392a390d",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "5ace3a37d036ee4b3d5da477a3293b32f0680a2b",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "773da680d4061167c564869d1e3d8ce803b3cd6c",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "1879c832a88d9a7309d07abf1e687237d0222c13",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {
+            "library_version": "Not recorded in this legacy evidence; no current default substituted.",
+            "precision": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "scripts"
+        },
+        "limitations": [
+          "script_time_not_likelihood: end-to-end wall clock of a workspace script (imports, file I/O, JAX compilation, figures, sampling) from one run; not a likelihood cost"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-11T12:17:44Z",
+        "measurement": "script_stages",
+        "method": {
+          "cache_state": "cold: empty JAX compilation cache; the tutorial downloads its HST cutout",
+          "id": "script-stages-harness",
+          "repetitions": 1,
+          "statistic": "single run",
+          "synchronization": "wall clock; stages end where the next starts",
+          "unknowns": {},
+          "warmup": "none: one fresh process per run"
+        },
+        "metric": "wall_s",
+        "model_variant": "default",
+        "pointers": {
+          "stages": "/runs/cold/stages_s",
+          "wall_s": "/runs/cold/wall_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "DESKTOP-H143S82",
+          "measured_at": "2026-12-11T12:17:44Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": null,
+        "run": "cold",
+        "run_id": "script_stages/fb1c7f6091de8e3ceda1",
+        "script": {
+          "cap_s": null,
+          "complete": true,
+          "path": "scripts/cluster/simulator.py",
+          "stage_status": {
+            "constants": "complete",
+            "figures": "complete",
+            "file_output_csv_json": "complete",
+            "fits_output": "complete",
+            "galaxies_and_tracer": "complete",
+            "grids_and_over_sampling": "complete",
+            "imaging_simulation": "complete",
+            "imports": "complete",
+            "point_dataset_build": "complete",
+            "point_solves": "complete",
+            "solver_setup": "complete"
+          },
+          "untimed_gap_s": 0.002578488999461115,
+          "workspace_revision": "2b969da1b4c9e538bc3e9b85801e77160294fa94"
+        },
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "superseded",
+        "superseded_by": "lifecycle/4e0a8b49086d9a169818",
+        "unit": "s",
+        "validation": {
+          "reason": "One run of a workspace script, stage by stage (scripts/misc/cluster_scripts/); end-to-end script time, not a likelihood cost, and not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "stages": {
+            "constants": 2.7442999453342054e-05,
+            "figures": 25.94740703900061,
+            "file_output_csv_json": 0.014786789999561734,
+            "fits_output": 0.07463979899966944,
+            "galaxies_and_tracer": 0.019666137999593047,
+            "grids_and_over_sampling": 0.9350804929999867,
+            "imaging_simulation": 13.812134462000358,
+            "imports": 1.5442211140007203,
+            "point_dataset_build": 6.121699971117778e-05,
+            "point_solves": 12.744094011000016,
+            "solver_setup": 0.04185373700056516
+          },
+          "wall_s": 55.136550731999705
+        }
+      },
+      {
         "class": "secondary",
         "day_zero": "2026.10.25.1",
         "decision_id": "multi-galaxy-rectangular-standard-cpu-many-core",
@@ -261881,6 +262621,147 @@
           "steps.Reconstruction (pdip)": 0.017042761004995556,
           "steps.Regularization matrix H": 0.00012082631001248973,
           "steps.Sparse triplets (extent grid)": 0.0001470281044021249
+        }
+      },
+      {
+        "class": "experimental",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": "/runs/cached",
+          "path": "results/misc/cluster_scripts/simple/jax_cpu_na_fp64/hpc_ral_cpu/script_stages.json"
+        },
+        "figures": [],
+        "host_class": "hpc_ral_cpu",
+        "id": "lifecycle/f462ec4f8403f2b5f8ab",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": true,
+            "cpu_count": 252,
+            "device": "cpu:0",
+            "hostname": "euclid-ral-compute-1",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": null,
+          "precision": null,
+          "software": {
+            "PyAutoArray.library_revisions": "d39d1b6e2aa81c89a1a0452024bd2e4abc7f1b5c",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "0cd42f74d9f0f2fa6e09a0d1a690cc50fcfabd39",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "364e952292051d4a6db5c9ab6c860221392a390d",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "5ace3a37d036ee4b3d5da477a3293b32f0680a2b",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "773da680d4061167c564869d1e3d8ce803b3cd6c",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "4de689323b9a6f0cbfac980d0b5971789410df6d",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {
+            "library_version": "Not recorded in this legacy evidence; no current default substituted.",
+            "precision": "Not recorded in this legacy evidence; no current default substituted."
+          }
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "scripts"
+        },
+        "limitations": [
+          "script_time_not_likelihood: end-to-end wall clock of a workspace script (imports, file I/O, JAX compilation, figures, sampling) from one run; not a likelihood cost"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-11T14:20:40Z",
+        "measurement": "script_stages",
+        "method": {
+          "cache_state": "cached: the JAX compilation cache the cold run filled; the HST cutout present",
+          "id": "script-stages-harness",
+          "repetitions": 1,
+          "statistic": "single run",
+          "synchronization": "wall clock; stages end where the next starts",
+          "unknowns": {},
+          "warmup": "none: one fresh process per run"
+        },
+        "metric": "wall_s",
+        "model_variant": "default",
+        "pointers": {
+          "stages": "/runs/cached/stages_s",
+          "wall_s": "/runs/cached/wall_s"
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "euclid-ral-compute-1",
+          "measured_at": "2026-12-11T14:20:40Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": null,
+        "run": "cached",
+        "run_id": "script_stages/ce1abb1189cad93f1bf3",
+        "script": {
+          "cap_s": null,
+          "complete": true,
+          "path": "scripts/cluster/simulator.py",
+          "stage_status": {
+            "constants": "complete",
+            "figures": "complete",
+            "file_output_csv_json": "complete",
+            "fits_output": "complete",
+            "galaxies_and_tracer": "complete",
+            "grids_and_over_sampling": "complete",
+            "imaging_simulation": "complete",
+            "imports": "complete",
+            "point_dataset_build": "complete",
+            "point_solves": "complete",
+            "solver_setup": "complete"
+          },
+          "untimed_gap_s": 0.013635693583637476,
+          "workspace_revision": "2b969da1b4c9e538bc3e9b85801e77160294fa94"
+        },
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "s",
+        "validation": {
+          "reason": "One run of a workspace script, stage by stage (scripts/misc/cluster_scripts/); end-to-end script time, not a likelihood cost, and not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "stages": {
+            "constants": 3.343867138028145e-05,
+            "figures": 18.666739566251636,
+            "file_output_csv_json": 0.020512486808001995,
+            "fits_output": 0.07556776003912091,
+            "galaxies_and_tracer": 0.015578778460621834,
+            "grids_and_over_sampling": 0.8002467169426382,
+            "imaging_simulation": 10.149024568963796,
+            "imports": 1.5412579043768346,
+            "point_dataset_build": 0.00014575105160474777,
+            "point_solves": 7.110691150184721,
+            "solver_setup": 0.033521849662065506
+          },
+          "wall_s": 38.42695566499606
         }
       },
       {
