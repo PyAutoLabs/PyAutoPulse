@@ -3,8 +3,8 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "111d76cc29511be2824b3b11a92efbe8e4edd93e",
-  "fetched_at": "2026-12-12T15:44:03Z",
+  "commit": "99618e5301c550b59d5dc5b09df6f136aa159ac8",
+  "fetched_at": "2026-12-13T16:06:22Z",
   "summary": {
     "archive_record_count": 103,
     "comparison_policy": {
@@ -1763,6 +1763,101 @@
         },
         {
           "evidence": {
+            "path": "results/cluster/image_plane/macs_j0416/jax_cpu_na_fp64/local_laptop/certified_fallback/runtime.json"
+          },
+          "id": "no-current/650ca80c04cb07ef3e2d",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "macs_j0416",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "compile",
+            "model_variant": "certified_fallback",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/image_plane/macs_j0416/jax_cpu_na_fp64/local_laptop/certified_fallback/runtime.json"
+          },
+          "id": "no-current/240ea716003580db31b0",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "macs_j0416",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "image_plane"
+            },
+            "measurement": "runtime",
+            "model_variant": "certified_fallback",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/source_plane/macs_j0416/jax_cpu_na_fp64/local_laptop/runtime.json"
+          },
+          "id": "no-current/75f80a8556de7f7a438f",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "macs_j0416",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "source_plane"
+            },
+            "measurement": "compile",
+            "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/source_plane/macs_j0416/jax_cpu_na_fp64/local_laptop/parity.json"
+          },
+          "id": "no-current/b2788fcaefaffdcd8e5d",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "macs_j0416",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "source_plane"
+            },
+            "measurement": "parity",
+            "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
+            "path": "results/cluster/source_plane/macs_j0416/jax_cpu_na_fp64/local_laptop/runtime.json"
+          },
+          "id": "no-current/28b18da8949bbd87f25d",
+          "key": {
+            "host_class": "local_laptop",
+            "instrument": "macs_j0416",
+            "likelihood": {
+              "dataset_type": "cluster",
+              "variant": "source_plane"
+            },
+            "measurement": "runtime",
+            "model_variant": "default",
+            "setup_id": "jax_cpu_na_fp64"
+          },
+          "reason": "No current record on this key: laptop/local-GPU rows only (R7: never current). Kept in the companion v2 catalogue.",
+          "record_count": 1
+        },
+        {
+          "evidence": {
             "path": "results/cluster/image_plane/pandora/jax_cpu_na_fp64/local_laptop/certified_fallback/runtime.json"
           },
           "id": "no-current/e4e5b56cfcdb85b9f53c",
@@ -2097,7 +2192,7 @@
     },
     "evidence_updated_at": null,
     "evidence_updated_at_reason": "No common measurement wall-clock across legacy evidence; inspect each record's measured_at.",
-    "generated_at": "2026-12-12T15:24:18Z",
+    "generated_at": "2026-12-13T15:43:26Z",
     "hazards": [],
     "limitations": [
       "Phase-0 labels (autolens_profiling#442): nothing was re-measured. A current record is the canonical cell row on a reference host class for a planned baseline cell.",
@@ -2113,6 +2208,20 @@
       "Carried-forward pins (catalogue/release_revisions.json carry_forward): a record measured on a declared 'from' tag in a declared domain publishes the 'to' tag as release_pin without a rerun; measured_release_pin and its library SHAs stay as provenance and identity.software.release_pin_basis starts 'carried_forward' (2026.10.23.1 -> 2026.10.25.1, imaging only, human ruling 2026-10-26)."
     ],
     "parity_witnesses": [
+      {
+        "host_class": "local_laptop",
+        "instrument": "macs_j0416",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "location": "cell",
+        "model_variant": "certified_fallback",
+        "path": "results/cluster/image_plane/macs_j0416/jax_cpu_na_fp64/local_laptop/certified_fallback/parity.json",
+        "record_id": null,
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "not_assessed"
+      },
       {
         "host_class": "local_laptop",
         "instrument": "pandora",
@@ -2237,6 +2346,20 @@
         "path": "results/cluster/image_plane/simple/jax_gpu_na_fp64/hpc_a100/triangle/parity.json",
         "record_id": "lifecycle/74508488695455916aea",
         "setup_id": "jax_gpu_na_fp64",
+        "status": "match"
+      },
+      {
+        "host_class": "local_laptop",
+        "instrument": "macs_j0416",
+        "likelihood": {
+          "dataset_type": "cluster",
+          "variant": "source_plane"
+        },
+        "location": "cell",
+        "model_variant": "default",
+        "path": "results/cluster/source_plane/macs_j0416/jax_cpu_na_fp64/local_laptop/parity.json",
+        "record_id": "lifecycle/f5733981404d6de1636b",
+        "setup_id": "jax_cpu_na_fp64",
         "status": "match"
       },
       {
@@ -8306,7 +8429,7 @@
         "setup_id": "jax_cpu_dense_fp64"
       }
     ],
-    "producer_revision": "55b5c0f7ddf66fe9a8d67e5fe27f6d026e7c24ee",
+    "producer_revision": "111d76cc29511be2824b3b11a92efbe8e4edd93e",
     "project": "autolens_profiling",
     "recommendations": [],
     "records": [
@@ -72396,7 +72519,7 @@
           {
             "kind": "fit",
             "path": "results/cluster/source_plane/simple/jax_cpu_na_fp64/local_laptop/fit.png",
-            "sha256": "7c083f8b6bbdccecfa7a611c58053b5e36c6d9b81dcfeba8afc7114fb6d9be1a"
+            "sha256": "9f349b95fb6bd43e14cac967eea7c46aea0f8ade7f32ae3fb336c58f95c33ef1"
           }
         ],
         "host_class": "local_laptop",
@@ -72408,7 +72531,7 @@
             "autotune_cache_entries_at_start": 0,
             "backend": "cpu",
             "cache_fresh": true,
-            "cpu_count": 8,
+            "cpu_count": 12,
             "device": "cpu:0",
             "hostname": "DESKTOP-H143S82",
             "omp_num_threads": "1",
@@ -72417,24 +72540,24 @@
           "library_version": "2026.8.17.1",
           "precision": "float64",
           "software": {
-            "PyAutoArray.library_revisions": "5240c7e88618d4bb0d9845e07e3ddf4e18bef1d7",
+            "PyAutoArray.library_revisions": "88de3cbf97c4ea3501c0ffff920ded669b97ae0c",
             "PyAutoArray.library_versions": "2026.8.17.1",
-            "PyAutoFit.library_revisions": "cc764bf70bcca8015fb6eb2e99cbb1a226a073ad",
+            "PyAutoFit.library_revisions": "618619f30247662710c82b62e3c7bbbdfbb9d362",
             "PyAutoFit.library_versions": "2026.8.17.1",
-            "PyAutoGalaxy.library_revisions": "9756fa9c1615d18b3e7d21fcb2e2c8e3b5290c63",
+            "PyAutoGalaxy.library_revisions": "5519b8d06aaeedff77f83b213520ba6d03e931d3",
             "PyAutoGalaxy.library_versions": "2026.8.17.1",
             "PyAutoLens": "2026.8.17.1",
-            "PyAutoLens.library_revisions": "f216a053b87b90d708827fc270eb3de80168eb78",
+            "PyAutoLens.library_revisions": "aeb10ddbb000f8fc20fed086a7c56698c5c203bc",
             "PyAutoLens.library_versions": "2026.8.17.1",
-            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_revisions": "9eb9441c7011451d15b2735297cf49f972336b66",
             "PyAutoNerves.library_versions": "2026.8.17.1",
-            "autolens_profiling.library_revisions": "20239d48c6ec80174169f21c879864b33a924a54",
+            "autolens_profiling.library_revisions": "111d76cc29511be2824b3b11a92efbe8e4edd93e",
             "finufft.dependency_versions": "2.5.1",
-            "jax.dependency_versions": "0.10.2",
-            "jaxlib.dependency_versions": "0.10.2",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
             "nufftax.dependency_versions": "0.6.1",
-            "numba.dependency_versions": "0.62.1",
-            "numpy.dependency_versions": "2.2.6",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
             "scipy.dependency_versions": "1.17.1"
           },
           "unknowns": {}
@@ -72448,7 +72571,7 @@
           "undesignated_regime_or_host: host local_laptop inherits the optimal role of designation cluster-source-plane-standard-cpu-many-core (standard regime, cpu_many_core) without its decision_id"
         ],
         "location": "cell",
-        "measured_at": "2026-11-25T16:14:40Z",
+        "measured_at": "2026-12-13T13:31:09Z",
         "measurement": "runtime",
         "method": {
           "cache_state": null,
@@ -72482,12 +72605,12 @@
           "hosts": [
             {
               "bound_by": "cores",
-              "calls_per_s": 3804.0,
+              "calls_per_s": 3157.0,
               "host": "laptop",
               "host_class": "local_laptop",
               "limits": {
                 "cores": 1,
-                "memory": 56
+                "memory": 65
               },
               "workers": 1
             }
@@ -72499,15 +72622,15 @@
             "value": 1.0
           },
           "peak_rss_basis": "in_process_ru_maxrss",
-          "peak_rss_gb": 0.565879,
-          "per_call_s": 0.0002628887332927358,
+          "peak_rss_gb": 0.486863,
+          "per_call_s": 0.0003167402333322874,
           "per_call_source": "vmap.per_call",
           "status": "projected"
         },
         "provenance": {
           "has_provenance": true,
           "host": "DESKTOP-H143S82",
-          "measured_at": "2026-11-25T16:14:40Z",
+          "measured_at": "2026-12-13T13:31:09Z",
           "qualified": false,
           "unknowns": {}
         },
@@ -72518,7 +72641,7 @@
           "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
           "devices_per_eval": 0,
           "peak_rss_basis": "in_process_ru_maxrss",
-          "peak_rss_gb": 0.565879,
+          "peak_rss_gb": 0.486863,
           "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
           "source": "row"
         },
@@ -72540,13 +72663,13 @@
           "status": "unreviewed"
         },
         "values": {
-          "full_pipeline_plain.steady_per_call_s": 0.0005019797998102149,
-          "full_pipeline_solved.steady_per_call_s": 0.0007913117999123643,
-          "full_pipeline_vmap3.steady_per_call_s": 0.0002628887332927358,
-          "single_jit_block": 0.0007913117999123643,
-          "single_jit_median": 0.0005178004994377261,
-          "vmap.batch_time": 0.0007886661998782075,
-          "vmap.per_call": 0.0002628887332927358
+          "full_pipeline_plain.steady_per_call_s": 0.0006554138000865351,
+          "full_pipeline_solved.steady_per_call_s": 0.000649892399997043,
+          "full_pipeline_vmap3.steady_per_call_s": 0.0003167402333322874,
+          "single_jit_block": 0.000649892399997043,
+          "single_jit_median": 0.0006305265005721594,
+          "vmap.batch_time": 0.0009502206999968622,
+          "vmap.per_call": 0.0003167402333322874
         }
       },
       {
@@ -98400,7 +98523,7 @@
           "undesignated_regime_or_host: host local_laptop inherits the optimal role of designation cluster-source-plane-standard-cpu-many-core (standard regime, cpu_many_core) without its decision_id"
         ],
         "location": "cell",
-        "measured_at": "2026-11-25T16:14:40Z",
+        "measured_at": "2026-12-13T13:31:09Z",
         "measurement": "parity",
         "method": {
           "cache_state": null,
@@ -98420,12 +98543,12 @@
         "metric": "abs_delta_log_likelihood",
         "model_variant": "default",
         "parity": {
-          "log_likelihood": 32.71169393827806,
+          "log_likelihood": 32.71169393820525,
           "reference": {
-            "date": "2026-11-25",
-            "source": "eager NumPy AnalysisPoint(use_jax=False, FitPositionsSourceSolved) summed over 2 systems in the same process: same dataset, model, instance and solver"
+            "date": "2026-12-13",
+            "source": "eager NumPy AnalysisPoint(use_jax=False, FitPositionsSourceSolved) summed over 2 systems in the same process: same dataset, model, instance and solver (PointSolver)"
           },
-          "reference_log_likelihood": 32.71169393369787,
+          "reference_log_likelihood": 32.71169393361596,
           "status": "match"
         },
         "pointers": {
@@ -98434,7 +98557,7 @@
         "provenance": {
           "has_provenance": false,
           "host": null,
-          "measured_at": "2026-11-25T16:14:40Z",
+          "measured_at": "2026-12-13T13:31:09Z",
           "qualified": false,
           "unknowns": {
             "host": "Not recorded in this legacy evidence; no current default substituted."
@@ -98460,8 +98583,8 @@
           "status": "unreviewed"
         },
         "values": {
-          "abs_delta_log_likelihood": 4.580186896419036e-09,
-          "tolerance": 0.0032711693933697877
+          "abs_delta_log_likelihood": 4.589288948864123e-09,
+          "tolerance": 0.0032711693933615963
         }
       },
       {
@@ -143458,7 +143581,7 @@
           {
             "kind": "fit",
             "path": "results/cluster/source_plane/simple/jax_cpu_na_fp64/local_laptop/fit.png",
-            "sha256": "7c083f8b6bbdccecfa7a611c58053b5e36c6d9b81dcfeba8afc7114fb6d9be1a"
+            "sha256": "9f349b95fb6bd43e14cac967eea7c46aea0f8ade7f32ae3fb336c58f95c33ef1"
           }
         ],
         "host_class": "local_laptop",
@@ -143470,7 +143593,7 @@
             "autotune_cache_entries_at_start": 0,
             "backend": "cpu",
             "cache_fresh": true,
-            "cpu_count": 8,
+            "cpu_count": 12,
             "device": "cpu:0",
             "hostname": "DESKTOP-H143S82",
             "omp_num_threads": "1",
@@ -143479,24 +143602,24 @@
           "library_version": "2026.8.17.1",
           "precision": "float64",
           "software": {
-            "PyAutoArray.library_revisions": "5240c7e88618d4bb0d9845e07e3ddf4e18bef1d7",
+            "PyAutoArray.library_revisions": "88de3cbf97c4ea3501c0ffff920ded669b97ae0c",
             "PyAutoArray.library_versions": "2026.8.17.1",
-            "PyAutoFit.library_revisions": "cc764bf70bcca8015fb6eb2e99cbb1a226a073ad",
+            "PyAutoFit.library_revisions": "618619f30247662710c82b62e3c7bbbdfbb9d362",
             "PyAutoFit.library_versions": "2026.8.17.1",
-            "PyAutoGalaxy.library_revisions": "9756fa9c1615d18b3e7d21fcb2e2c8e3b5290c63",
+            "PyAutoGalaxy.library_revisions": "5519b8d06aaeedff77f83b213520ba6d03e931d3",
             "PyAutoGalaxy.library_versions": "2026.8.17.1",
             "PyAutoLens": "2026.8.17.1",
-            "PyAutoLens.library_revisions": "f216a053b87b90d708827fc270eb3de80168eb78",
+            "PyAutoLens.library_revisions": "aeb10ddbb000f8fc20fed086a7c56698c5c203bc",
             "PyAutoLens.library_versions": "2026.8.17.1",
-            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_revisions": "9eb9441c7011451d15b2735297cf49f972336b66",
             "PyAutoNerves.library_versions": "2026.8.17.1",
-            "autolens_profiling.library_revisions": "20239d48c6ec80174169f21c879864b33a924a54",
+            "autolens_profiling.library_revisions": "111d76cc29511be2824b3b11a92efbe8e4edd93e",
             "finufft.dependency_versions": "2.5.1",
-            "jax.dependency_versions": "0.10.2",
-            "jaxlib.dependency_versions": "0.10.2",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
             "nufftax.dependency_versions": "0.6.1",
-            "numba.dependency_versions": "0.62.1",
-            "numpy.dependency_versions": "2.2.6",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
             "scipy.dependency_versions": "1.17.1"
           },
           "unknowns": {}
@@ -143510,7 +143633,7 @@
           "undesignated_regime_or_host: host local_laptop inherits the optimal role of designation cluster-source-plane-standard-cpu-many-core (standard regime, cpu_many_core) without its decision_id"
         ],
         "location": "cell",
-        "measured_at": "2026-11-25T16:14:40Z",
+        "measured_at": "2026-12-13T13:31:09Z",
         "measurement": "compile",
         "method": {
           "cache_state": null,
@@ -143541,7 +143664,7 @@
         "provenance": {
           "has_provenance": true,
           "host": "DESKTOP-H143S82",
-          "measured_at": "2026-11-25T16:14:40Z",
+          "measured_at": "2026-12-13T13:31:09Z",
           "qualified": false,
           "unknowns": {}
         },
@@ -143552,7 +143675,7 @@
           "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
           "devices_per_eval": 0,
           "peak_rss_basis": "in_process_ru_maxrss",
-          "peak_rss_gb": 0.565879,
+          "peak_rss_gb": 0.486863,
           "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
           "source": "row"
         },
@@ -143574,13 +143697,13 @@
           "status": "unreviewed"
         },
         "values": {
-          "full_pipeline_plain.compile_s": 0.2552234889990359,
-          "full_pipeline_plain.first_call_s": 0.001965438001207076,
-          "full_pipeline_plain.lower_s": 4.091054745000292,
-          "full_pipeline_solved.compile_s": 0.3463946370029589,
-          "full_pipeline_solved.first_call_s": 0.0026704490010160953,
-          "full_pipeline_solved.lower_s": 11.547851712999545,
-          "full_pipeline_vmap3.first_call_s": 11.175212531001307
+          "full_pipeline_plain.compile_s": 1.542477951001274,
+          "full_pipeline_plain.first_call_s": 0.0021013559999119025,
+          "full_pipeline_plain.lower_s": 0.7402811379997729,
+          "full_pipeline_solved.compile_s": 1.3816573929998412,
+          "full_pipeline_solved.first_call_s": 0.0026080919997184537,
+          "full_pipeline_solved.lower_s": 0.9142440350005927,
+          "full_pipeline_vmap3.first_call_s": 4.512223142999574
         }
       },
       {
@@ -191966,18 +192089,18 @@
           "library_version": "2026.8.17.1",
           "precision": "float64",
           "software": {
-            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_revisions": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
             "PyAutoArray.library_versions": "2026.8.17.1",
-            "PyAutoFit.library_revisions": "0c52ec05202c7e2063caf8c6aab367d2b07f0f66",
+            "PyAutoFit.library_revisions": "618619f30247662710c82b62e3c7bbbdfbb9d362",
             "PyAutoFit.library_versions": "2026.8.17.1",
-            "PyAutoGalaxy.library_revisions": "51a700fd982f41c532ee6b5c3749b2c7dc29ad53",
+            "PyAutoGalaxy.library_revisions": "e546a3f0679f4e8585b7fc2847cb13e0b032bc71",
             "PyAutoGalaxy.library_versions": "2026.8.17.1",
             "PyAutoLens": "2026.8.17.1",
-            "PyAutoLens.library_revisions": "2265c25c5e1782d173b31597fc3a0060ab97be7a",
+            "PyAutoLens.library_revisions": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
             "PyAutoLens.library_versions": "2026.8.17.1",
-            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_revisions": "05530bac8ee31c606489a9db1e100c5e1033ff42",
             "PyAutoNerves.library_versions": "2026.8.17.1",
-            "autolens_profiling.library_revisions": "68e6546c8d164caaac9c379921efbefd9806fd26",
+            "autolens_profiling.library_revisions": "111d76cc29511be2824b3b11a92efbe8e4edd93e",
             "finufft.dependency_versions": "2.5.1",
             "jax.dependency_versions": "0.12.0.1",
             "jaxlib.dependency_versions": "0.12.0.1",
@@ -191998,7 +192121,7 @@
           "point_solver_change: 2026-12-06 the canonical image-plane point solver changed from triangle to certified (human 2026-12-06, autolens_profiling#545 (\"do what ensures we dont lose images\")): at the canonical settings (100x100 @ 1.0\", decision D1) the triangle PointSolver finds 4 of point_0's 5 images (the missed image at (10.36, 8.15), magnification -0.89, is inside the field and above the 0.1 threshold); CertifiedPointSolver and the independent lens-equation oracle (scripts/cluster/image_plane/_oracle.py) find all 5, at the runtime's solved beta* and the breakdown's back-traced centroid alike; point_1 is 2/2 for all three. Rows of the triangle solver, the trend before that date, are model variant triangle (catalogue/solver_changes.json; wiki/campaigns/cluster/image_plane/certified_solver_profiling_ledger.md)"
         ],
         "location": "cell",
-        "measured_at": "2026-12-09T21:00:19Z",
+        "measured_at": "2026-12-13T15:42:08Z",
         "measurement": "runtime",
         "method": {
           "cache_state": null,
@@ -192032,12 +192155,12 @@
           "hosts": [
             {
               "bound_by": "cores",
-              "calls_per_s": 28.16,
+              "calls_per_s": 40.17,
               "host": "laptop",
               "host_class": "local_laptop",
               "limits": {
                 "cores": 1,
-                "memory": 27
+                "memory": 32
               },
               "workers": 1
             }
@@ -192049,15 +192172,15 @@
             "value": 1.0
           },
           "peak_rss_basis": "in_process_ru_maxrss",
-          "peak_rss_gb": 1.175646,
-          "per_call_s": 0.03550964811115086,
+          "peak_rss_gb": 0.999186,
+          "per_call_s": 0.024891464666628355,
           "per_call_source": "vmap.per_call",
           "status": "projected"
         },
         "provenance": {
           "has_provenance": true,
           "host": "DESKTOP-H143S82",
-          "measured_at": "2026-12-09T21:00:19Z",
+          "measured_at": "2026-12-13T15:42:08Z",
           "qualified": false,
           "unknowns": {}
         },
@@ -192068,7 +192191,7 @@
           "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
           "devices_per_eval": 0,
           "peak_rss_basis": "in_process_ru_maxrss",
-          "peak_rss_gb": 1.175646,
+          "peak_rss_gb": 0.999186,
           "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
           "source": "row"
         },
@@ -192090,13 +192213,13 @@
           "status": "unreviewed"
         },
         "values": {
-          "full_pipeline_plain.steady_per_call_s": 0.048713424999732524,
-          "full_pipeline_solved.steady_per_call_s": 0.052973020002051875,
-          "full_pipeline_vmap3.steady_per_call_s": 0.03550964811115086,
-          "single_jit_block": 0.052973020002051875,
-          "single_jit_median": 0.04565826450198074,
-          "vmap.batch_time": 0.10652894433345257,
-          "vmap.per_call": 0.03550964811115086
+          "full_pipeline_plain.steady_per_call_s": 0.03461554599925876,
+          "full_pipeline_solved.steady_per_call_s": 0.04033681399960187,
+          "full_pipeline_vmap3.steady_per_call_s": 0.024891464666628355,
+          "single_jit_block": 0.04033681399960187,
+          "single_jit_median": 0.035588646000178414,
+          "vmap.batch_time": 0.07467439399988507,
+          "vmap.per_call": 0.024891464666628355
         }
       },
       {
@@ -239509,18 +239632,18 @@
           "library_version": "2026.8.17.1",
           "precision": "float64",
           "software": {
-            "PyAutoArray.library_revisions": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+            "PyAutoArray.library_revisions": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
             "PyAutoArray.library_versions": "2026.8.17.1",
-            "PyAutoFit.library_revisions": "0c52ec05202c7e2063caf8c6aab367d2b07f0f66",
+            "PyAutoFit.library_revisions": "618619f30247662710c82b62e3c7bbbdfbb9d362",
             "PyAutoFit.library_versions": "2026.8.17.1",
-            "PyAutoGalaxy.library_revisions": "51a700fd982f41c532ee6b5c3749b2c7dc29ad53",
+            "PyAutoGalaxy.library_revisions": "e546a3f0679f4e8585b7fc2847cb13e0b032bc71",
             "PyAutoGalaxy.library_versions": "2026.8.17.1",
             "PyAutoLens": "2026.8.17.1",
-            "PyAutoLens.library_revisions": "2265c25c5e1782d173b31597fc3a0060ab97be7a",
+            "PyAutoLens.library_revisions": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
             "PyAutoLens.library_versions": "2026.8.17.1",
-            "PyAutoNerves.library_revisions": "3af6de8d6f9262289bd5e9dd2d78e191403332f1",
+            "PyAutoNerves.library_revisions": "05530bac8ee31c606489a9db1e100c5e1033ff42",
             "PyAutoNerves.library_versions": "2026.8.17.1",
-            "autolens_profiling.library_revisions": "68e6546c8d164caaac9c379921efbefd9806fd26",
+            "autolens_profiling.library_revisions": "111d76cc29511be2824b3b11a92efbe8e4edd93e",
             "finufft.dependency_versions": "2.5.1",
             "jax.dependency_versions": "0.12.0.1",
             "jaxlib.dependency_versions": "0.12.0.1",
@@ -239541,7 +239664,7 @@
           "point_solver_change: 2026-12-06 the canonical image-plane point solver changed from triangle to certified (human 2026-12-06, autolens_profiling#545 (\"do what ensures we dont lose images\")): at the canonical settings (100x100 @ 1.0\", decision D1) the triangle PointSolver finds 4 of point_0's 5 images (the missed image at (10.36, 8.15), magnification -0.89, is inside the field and above the 0.1 threshold); CertifiedPointSolver and the independent lens-equation oracle (scripts/cluster/image_plane/_oracle.py) find all 5, at the runtime's solved beta* and the breakdown's back-traced centroid alike; point_1 is 2/2 for all three. Rows of the triangle solver, the trend before that date, are model variant triangle (catalogue/solver_changes.json; wiki/campaigns/cluster/image_plane/certified_solver_profiling_ledger.md)"
         ],
         "location": "cell",
-        "measured_at": "2026-12-09T21:00:19Z",
+        "measured_at": "2026-12-13T15:42:08Z",
         "measurement": "compile",
         "method": {
           "cache_state": null,
@@ -239572,7 +239695,7 @@
         "provenance": {
           "has_provenance": true,
           "host": "DESKTOP-H143S82",
-          "measured_at": "2026-12-09T21:00:19Z",
+          "measured_at": "2026-12-13T15:42:08Z",
           "qualified": false,
           "unknowns": {}
         },
@@ -239583,7 +239706,7 @@
           "cpus_per_eval_basis": "jax cpu: NPROC threads in XLA's CPU intra-op pool",
           "devices_per_eval": 0,
           "peak_rss_basis": "in_process_ru_maxrss",
-          "peak_rss_gb": 1.175646,
+          "peak_rss_gb": 0.999186,
           "peak_rss_note": "resource.getrusage(RUSAGE_SELF).ru_maxrss when the row was built: this process's peak resident set (children excluded), GB = 1e9 bytes",
           "source": "row"
         },
@@ -239605,13 +239728,13 @@
           "status": "unreviewed"
         },
         "values": {
-          "full_pipeline_plain.compile_s": 20.24472973799857,
-          "full_pipeline_plain.first_call_s": 0.10470371900009923,
-          "full_pipeline_plain.lower_s": 2.108041334002337,
-          "full_pipeline_solved.compile_s": 23.307426993000263,
-          "full_pipeline_solved.first_call_s": 0.10138741999980994,
-          "full_pipeline_solved.lower_s": 8.065085615999124,
-          "full_pipeline_vmap3.first_call_s": 43.59044809899933
+          "full_pipeline_plain.compile_s": 10.350900634999562,
+          "full_pipeline_plain.first_call_s": 0.0750518530003319,
+          "full_pipeline_plain.lower_s": 2.3855390709977655,
+          "full_pipeline_solved.compile_s": 11.763852824999049,
+          "full_pipeline_solved.first_call_s": 0.06883350199859706,
+          "full_pipeline_solved.lower_s": 9.295730180001556,
+          "full_pipeline_vmap3.first_call_s": 21.704898385996785
         }
       },
       {
@@ -263387,7 +263510,7 @@
           "point_solver_change: 2026-12-06 the canonical image-plane point solver changed from triangle to certified (human 2026-12-06, autolens_profiling#545 (\"do what ensures we dont lose images\")): at the canonical settings (100x100 @ 1.0\", decision D1) the triangle PointSolver finds 4 of point_0's 5 images (the missed image at (10.36, 8.15), magnification -0.89, is inside the field and above the 0.1 threshold); CertifiedPointSolver and the independent lens-equation oracle (scripts/cluster/image_plane/_oracle.py) find all 5, at the runtime's solved beta* and the breakdown's back-traced centroid alike; point_1 is 2/2 for all three. Rows of the triangle solver, the trend before that date, are model variant triangle (catalogue/solver_changes.json; wiki/campaigns/cluster/image_plane/certified_solver_profiling_ledger.md)"
         ],
         "location": "cell",
-        "measured_at": "2026-12-09T21:00:20Z",
+        "measured_at": "2026-12-13T15:42:08Z",
         "measurement": "parity",
         "method": {
           "cache_state": null,
@@ -263409,7 +263532,7 @@
         "parity": {
           "log_likelihood": 29.30445045183704,
           "reference": {
-            "date": "2026-12-09",
+            "date": "2026-12-13",
             "source": "eager NumPy AnalysisPoint(use_jax=False, FitPositionsImagePairRepeatSolved) summed over 2 systems in the same process: same dataset, model, instance and solver (CertifiedPointSolver)"
           },
           "reference_log_likelihood": 29.304450451836576,
@@ -263421,7 +263544,7 @@
         "provenance": {
           "has_provenance": false,
           "host": null,
-          "measured_at": "2026-12-09T21:00:20Z",
+          "measured_at": "2026-12-13T15:42:08Z",
           "qualified": false,
           "unknowns": {
             "host": "Not recorded in this legacy evidence; no current default substituted."
