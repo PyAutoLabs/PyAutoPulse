@@ -641,9 +641,9 @@ All rows: nautilus sampler
 
 ## lens-walltime
 
-<!-- pulse:instance name=lens-walltime receipt=de67083fccac52c16743ed250d6b1767fcd5013b outcome=ok shown=de67083fccac52c16743ed250d6b1767fcd5013b -->
+<!-- pulse:instance name=lens-walltime receipt=8efe18ae2c5ff8fe3af119460dccad692fad6291 outcome=ok shown=8efe18ae2c5ff8fe3af119460dccad692fad6291 -->
 
-Project `autolens_inference`, scope `None`, read from [PyAutoLabs/autolens_inference](https://github.com/PyAutoLabs/autolens_inference) `dashboard/walltime_validation.json` at [`de67083f`](https://github.com/PyAutoLabs/autolens_inference/tree/de67083fccac52c16743ed250d6b1767fcd5013b); producer revision `c39e042b`; generated 2026-12-10T12:16:18Z; comparison policy `None`. [Project dashboard](https://pyautolabs.github.io/autolens_inference/) · [receipt](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/receipts/lens-walltime.json).
+Project `autolens_inference`, scope `None`, read from [PyAutoLabs/autolens_inference](https://github.com/PyAutoLabs/autolens_inference) `dashboard/walltime_validation.json` at [`8efe18ae`](https://github.com/PyAutoLabs/autolens_inference/tree/8efe18ae2c5ff8fe3af119460dccad692fad6291); producer revision `2d5e0238`; generated 2026-12-17T19:59:48Z; comparison policy `None`. [Project dashboard](https://pyautolabs.github.io/autolens_inference/) · [receipt](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/receipts/lens-walltime.json).
 
 - **Integrity:** ok
 - **Freshness:** freshness policy unspecified · evidence time unknown (evidence unknown (no reason given))
