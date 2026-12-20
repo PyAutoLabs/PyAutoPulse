@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 import yaml
 
-from pulse import ORGAN_ROOT
+from pulse import ORGAN_ROOT, card
 from pulse.setup_browser import theme
 
 URL = "https://github.com/PyAutoLabs/PyAutoPulse/blob/main/"
@@ -23,10 +23,17 @@ STATUSES = {
     "parked",
     "needs-decision",
     "needs-slicing",
+    "awaiting-compute-go",
+    "awaiting-ruling",
     "complete",
     "superseded",
 }
 CLOSED = {"complete", "superseded"}
+# Parked by Adaptation; only the named human act resumes each (never Adaptation itself).
+PARKED = {
+    "awaiting-compute-go": "waits for the human's /go on its RAL packet",
+    "awaiting-ruling": "waits for the human's ruling on a proposed verdict",
+}
 PROMPT = (
     "Use PyAutoPulse as the home for profiling work in this ongoing chat. Read "
     "PyAutoPulse/AGENTS.md and CHECKIN.md, then the campaign ledger, relevant tasks and "
@@ -116,7 +123,20 @@ def load(root: Path = ORGAN_ROOT) -> dict:
             or not path.is_file()
         ):
             raise CampaignError(f"{task['id']}: missing or unsafe task path")
+        try:
+            card.read(path)
+        except card.CardError as exc:
+            raise CampaignError(f"{task['id']}: {exc}") from exc
     return data
+
+
+def cards(data: dict, root: Path = ORGAN_ROOT) -> dict[str, dict | None]:
+    """Each task's validated campaign card (None when its file has none); shape only."""
+    return {t["id"]: card.read(Path(root) / t["path"]) for t in data["tasks"]}
+
+
+def _legend() -> str:
+    return " ".join(f"{status} {meaning}." for status, meaning in PARKED.items())
 
 
 def marker(data: dict) -> str:
@@ -145,6 +165,8 @@ def markdown(data: dict) -> str:
         "</details>",
         "",
         f"Last check-in: {data.get('last_checkin') or 'not recorded yet'} (review date, not measurement freshness).",
+        "",
+        f"Parked statuses: {_legend()}",
         "",
         "## Active campaigns",
         "",
@@ -218,7 +240,9 @@ def render_html(data: dict, work_links=(), refreshed_at=None) -> str:
             f'<a class="icon-link" href="#{details_id}" data-open="{details_id}" aria-label="Tasks for {e(c["title"])}" title="Open tasks">☷</a></div></td></tr>'
         )
     parts += [
-        '</tbody></table></div><p class="review-meta">Open means tracked, not necessarily running. <a href="'
+        '</tbody></table></div><p class="review-meta">Open means tracked, not necessarily running. '
+        + html.escape(_legend())
+        + ' <a href="'
         + URL
         + 'campaigns.yaml">Full ledger ↗</a></p>',
     ]

@@ -110,3 +110,40 @@ the record cites it. Index entry template (not a published decision):
 The canonical `decisions/<id>.md` record uses the template above; its
 Decision section states the optimal and secondary setups and the rule, and its
 Evidence section links the cited records at pinned commits.
+
+## Verdict decisions (`kind: verdict`) and proposals
+
+A verdict is the human's ruling on a campaign result: did the result support the
+card's hypothesis under its frozen protocol, and what follows. Adaptation (the
+experiment orchestrator) parks a campaign at `awaiting-ruling` while one waits.
+Proposals and verdicts are kept apart:
+
+1. **Proposal (agent draft, never indexed).** The proposer named in the campaign
+   card writes `proposals/<id>.md`: a `# title`, then `Campaign: <campaign id>`,
+   `Proposer: <profiling-conductor | samplers-faculty | protocol>` and
+   `Evidence: <pinned links>` lines, then the reasoning. It never enters
+   `decisions.yaml` or the Decision History. Timing proposals come from the Brain's profiling conductor.
+2. **Ruling (human).** The human rules in their own words, in chat or on an issue.
+3. **Verdict record (indexed).** Only then write `decisions/<id>.md` from the
+   template above, with a `Kind: verdict` line under `Date:`, the
+   `Decision source:` (the chat, dated and quoted, or the issue comment URL) and a
+   `## Ruling` section holding the human's words verbatim. Index it with the date
+   the human ruled, not the proposal's date. Add `Verdict: decisions/<id>.md` to the
+   proposal and keep the proposal file.
+
+Index entry template (not a published decision):
+
+```yaml
+- id: <campaign>-<short-verdict>
+  title: <Verdict title>
+  date: 'YYYY-MM-DD'   # the day the human ruled
+  url: https://github.com/PyAutoLabs/PyAutoPulse/blob/main/decisions/<id>.md
+  kind: verdict
+  campaign: <campaign id>
+```
+
+`pyauto-pulse check` refuses a `kind: verdict` entry whose own record lacks
+`Kind: verdict`, a `Decision source:` line or a non-empty `## Ruling` section, or
+whose `campaign` is not in `campaigns.yaml`; it shape-checks every proposal. It
+never drafts, scores or accepts a verdict. A verdict may cite a designation; it
+does not replace one.

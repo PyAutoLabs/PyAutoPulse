@@ -10,6 +10,20 @@ Mind retains bounded development issue/PR lifecycle and repository claims;
 project repos retain measurement evidence. This explicit ownership update takes
 precedence over older descriptions of Pulse as only a summary reader.
 
+## Campaign cards and parked statuses
+
+A campaign task file in `tasks/` may open with a fenced ```` ```yaml ```` `card:`
+block (before its first heading) that briefs Adaptation, the experiment
+orchestrator: `hypothesis`, `protocol` (frozen before results), `stop`,
+`compute` (`packets`, `partition` `ral`|`gpu`, `cpu-hours`, `gpu-hours`),
+`proposer` (`profiling-conductor`, `samplers-faculty` or `protocol`) and
+`routes` (from `pulse`, `insight`, `cortex`, `memory`). `pyauto-pulse check` validates
+the card's shape only and never judges it; a task without a card is listed, not
+refused. Two campaign statuses park a campaign until a named human act resumes
+it: `awaiting-compute-go` (the human's `/go` on its RAL packet) and
+`awaiting-ruling` (the human's ruling on a proposed verdict; see
+`decisions/README.md`). Adaptation never resumes a campaign itself.
+
 
 This file is for AI coding agents (Claude Code, Codex, Cursor, etc.) and humans
 discovering this repository. PyAutoPulse is the **Pulse** organ of the PyAuto

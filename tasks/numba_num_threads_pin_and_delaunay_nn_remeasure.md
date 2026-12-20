@@ -1,3 +1,22 @@
+```yaml
+card:
+  hypothesis: >-
+    With serial Sibson (PyAutoArray#677) on the Nautilus worker route, the DelaunayNN numba Optimal
+    cell on hpc_ral_cpu costs 3-10% more per likelihood call than the day-zero 8-thread row
+    (warm_iid_median_s 1.295 s), which is not enough to reorder setups.
+  protocol: >-
+    Re-measure the runtime and breakdown cell on hpc_ral_cpu at a release carrying PyAutoArray#677,
+    same dataset, setup id and hardware as the 2026.10.25.1 rows; report the warm per-call ratio
+    against the 3-10% band frozen here. Whether the new row replaces the day-zero designation is
+    the human's ruling.
+  stop: >-
+    One completed RAL runtime and breakdown cell, with the 2026.10.25.1 rows marked superseded,
+    or the human parks the task.
+  compute: {packets: 1, partition: ral, cpu-hours: 8, gpu-hours: 0}
+  proposer: profiling-conductor
+  routes: [pulse]
+```
+
 Filed: 2026-11-05 (human request in chat: "yes file the profiling follow-up in Pulse")
 
 # Pin `NUMBA_NUM_THREADS=1` in profiling cells and re-measure the DelaunayNN numba Optimal cell after PyAutoArray#677 is released
