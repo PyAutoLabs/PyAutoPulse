@@ -1,9 +1,9 @@
 """Frozen snapshots: a producer's day-zero baseline, captured once and never rewritten.
 
 ``pyauto-pulse freeze --instance lens --label day_zero --commit <sha>`` reads the instance's
-``profiling-summary@3`` catalogue at one commit, validates it (decision ids resolved against
-this organ's ``decisions.yaml``), keeps the records the producer stamped ``day_zero: <tag>``
-(lifecycle report §3.6; autolens_profiling#499) and writes
+``profiling-summary@3`` catalogue at one commit, validates it (decision ids resolved to
+designations in this organ's ``decisions.yaml``), keeps the records the producer stamped
+``day_zero: <tag>`` (lifecycle report §3.6; autolens_profiling#499) and writes
 ``snapshots/<label>/<instance>.json``: those records, the catalogue's ``planned_cells`` and a
 manifest (source commit, tag, counts, the sha256 of the full catalogue and of the frozen
 records). It refuses to overwrite a frozen snapshot: a new baseline is a new label.
@@ -15,8 +15,8 @@ phase-6 gradient records while ``day_zero`` keeps the runtime baseline (autolens
 
 ``pyauto-pulse check`` verifies every frozen snapshot offline (``verify``): its manifest
 digest still matches its records, every record is ``current`` and carries the snapshot's tag,
-and every ``decision_id`` resolves. Pulse selects nothing here: the producer's stamp decides
-which records are day zero; Pulse only keeps the capture.
+and every ``decision_id`` resolves to a designation. Pulse selects nothing here: the
+producer's stamp decides which records are day zero; Pulse only keeps the capture.
 
 The rolling last-good snapshot (``snapshots/<instance>.json``, ``ingest.py``) is a different
 thing: it is overwritten on every good read. A frozen snapshot lives one folder down.
@@ -176,7 +176,7 @@ def freeze(
     return write(out_dir, build(inst, doc, raw, commit, label, frozen_at, root, measurement))
 
 
-def verify_one(path: Path, known_decisions: set[str]) -> list[str]:
+def verify_one(path: Path, known_decisions: set[str], designations: set[str]) -> list[str]:
     """Problems with one frozen snapshot (empty when it is intact)."""
     try:
         snap = json.loads(Path(path).read_text())
@@ -210,6 +210,11 @@ def verify_one(path: Path, known_decisions: set[str]) -> list[str]:
     missing = sorted(wanted - known_decisions)
     if missing:
         problems.append(f"{where}: decision_id(s) not in decisions.yaml: {', '.join(missing[:5])}")
+    other = sorted((wanted & known_decisions) - designations)
+    if other:
+        problems.append(
+            f"{where}: decision_id(s) resolve to non-designation decision(s): {', '.join(other[:5])}"
+        )
     if not records:
         problems.append(f"{where}: holds no records")
     return problems
@@ -226,9 +231,10 @@ def verify(out_dir: Path, root=ORGAN_ROOT) -> tuple[list[str], list[str]]:
     if not paths:
         return [], []
     known = decisions.ids(root)
+    designations = decisions.designation_ids(root)
     ok, problems = [], []
     for path in paths:
-        found = verify_one(path, known)
+        found = verify_one(path, known, designations)
         if found:
             problems += found
             continue

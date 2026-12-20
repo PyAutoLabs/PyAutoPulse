@@ -15,9 +15,9 @@ record ``refreshed_at`` for each successful observation, so real refreshes
 can commit metadata even when evidence is unchanged. Offline replay retains
 the recorded observation time; a failed attempt exposes no successful refresh.
 A ``profiling-summary@3`` document passes one repo-aware step after the
-document-only validator: every ``decision_id`` it names must resolve in this
-organ's ``decisions.yaml`` (``classify``); its receipt also records the
-producer's current/superseded/archived counts.
+document-only validator: every ``decision_id`` it names must resolve to a
+``kind: designation`` in this organ's ``decisions.yaml`` (``classify``); its receipt
+also records the producer's current/superseded/archived counts.
 
 A local
 ``--from`` read reports the checkout's revision and dirty state, is labelled
@@ -104,19 +104,22 @@ def _lifecycle(doc) -> bool:
 
 
 def unresolved_decisions(doc: dict, root: Path = ORGAN_ROOT) -> list[str]:
-    """Errors for v3 ``decision_id`` values absent from ``root``'s decisions.yaml."""
+    """Errors for v3 ``decision_id`` values not naming a designation in ``root``'s index."""
     wanted = catalogue.decision_ids(doc)
     if not wanted:
         return []
     try:
         known = decisions.ids(Path(root))
+        designations = decisions.designation_ids(Path(root))
     except ValueError as exc:
         return [f"decision index unreadable, cannot resolve decision_id: {exc}"]
+    need = "(a designation decision is required before a record is declared optimal)"
     return [
-        f"decision_id {d!r} does not resolve in decisions.yaml (a designation decision is "
-        "required before a record is declared optimal)"
-        for d in wanted
+        f"decision_id {d!r} does not resolve in decisions.yaml {need}"
         if d not in known
+        else f"decision_id {d!r} resolves to a non-designation decision in decisions.yaml {need}"
+        for d in wanted
+        if d not in designations
     ]
 
 
