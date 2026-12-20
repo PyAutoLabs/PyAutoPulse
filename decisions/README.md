@@ -143,7 +143,9 @@ Index entry template (not a published decision):
 ```
 
 `pyauto-pulse check` refuses a `kind: verdict` entry whose own record lacks
-`Kind: verdict`, a `Decision source:` line or a non-empty `## Ruling` section, or
-whose `campaign` is not in `campaigns.yaml`; it shape-checks every proposal. It
-never drafts, scores or accepts a verdict. A verdict may cite a designation; it
-does not replace one.
+`Kind: verdict`, a `Decision source:` line or a non-empty `## Ruling` section,
+or whose `campaign` is not in `campaigns.yaml`; it shape-checks every proposal.
+A `kind:` entry (verdict or designation) must link to its own PyAutoPulse
+record: a cross-link to a PyAutoInsight decision is a plain entry without
+`kind`. It never drafts, scores or accepts a verdict. A verdict may cite a
+designation; it does not replace one.

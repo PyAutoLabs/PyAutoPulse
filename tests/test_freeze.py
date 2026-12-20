@@ -80,6 +80,14 @@ def test_verify_catches_an_edited_record_and_an_unresolved_decision(root):
     assert any("not in decisions.yaml: fixture-designation" in p for p in problems)
 
 
+@pytest.mark.parametrize("kind", ["verdict", None])
+def test_verify_refuses_a_decision_id_that_is_not_a_designation(root, kind):
+    _freeze(root)
+    _decisions(root, ["fixture-designation"], kind=kind)
+    _ok, problems = freeze.verify(root, root)
+    assert any("non-designation decision(s): fixture-designation" in p for p in problems)
+
+
 def test_freeze_refuses_a_catalogue_with_no_or_two_day_zero_tags(root):
     doc = fixture_doc("setup_summary_v3.json")
     none = copy.deepcopy(doc)

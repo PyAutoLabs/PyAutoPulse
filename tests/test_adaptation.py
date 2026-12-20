@@ -74,6 +74,15 @@ def test_task_without_card_is_listed_not_refused(tmp_path):
         lambda c: c["compute"].pop("gpu-hours"),
         lambda c: c.update(hypothesis=""),
         lambda c: c.update(extra="typo"),
+        lambda c: c["compute"].update(partition=["gpu"]),
+        lambda c: c["compute"].update(partition={}),
+        lambda c: c.update(proposer={}),
+        lambda c: c.update(proposer=["x"]),
+        lambda c: c.update(routes=[["pulse"]]),
+        lambda c: c.update(routes=[{"a": 1}]),
+        lambda c: c.update(hypothesis=["a"]),
+        lambda c: c["compute"].update(packets=[1]),
+        lambda c: c["compute"].update({"cpu-hours": {}}),
     ],
 )
 def test_malformed_card_is_refused(tmp_path, mutation):
@@ -86,6 +95,12 @@ def test_malformed_card_is_refused(tmp_path, mutation):
         campaigns.load(tmp_path)
 
 
+def test_card_with_mixed_type_keys_is_refused_not_crashed():
+    good = yaml.safe_load(CARD.split("```yaml\n")[1].split("```")[0])["card"]
+    with pytest.raises(card.CardError, match="unknown field"):
+        card.validate({**good, 1: "x", "y": 2})
+
+
 def test_card_missing_protocol_names_the_field(tmp_path):
     ledger(tmp_path, body=CARD.replace("  protocol:", "  # protocol:"))
     with pytest.raises(campaigns.CampaignError, match="protocol"):
@@ -96,11 +111,27 @@ def test_card_block_after_heading_is_not_a_card():
     assert card._block("# Task\n\n```yaml\ncard: {}\n```\n") is None
 
 
+def _row(text, start, end):
+    """The slice of ``text`` from ``start`` up to the next ``end`` after it."""
+    i = text.index(start)
+    return text[i : text.index(end, i)]
+
+
 @pytest.mark.parametrize("status", ["awaiting-compute-go", "awaiting-ruling"])
 def test_parked_statuses_accepted_and_shown(tmp_path, status):
     data = campaigns.load(ledger(tmp_path, status=status) and tmp_path)
     assert status in campaigns.STATUSES - campaigns.CLOSED
-    assert status in campaigns.markdown(data)
+    data["campaigns"].append(dict(data["campaigns"][0], id="live", title="Live", status="active"))
+    parked = set(campaigns.PARKED)
+    md = campaigns.markdown(data)
+    assert f"<details><summary>Camp — {status}</summary>" in md
+    assert "<details><summary>Live — active</summary>" in md
+    page = campaigns.render_html(data)
+    camp = _row(page, "<strong>Camp</strong>", "</tr>")
+    live = _row(page, "<strong>Live</strong>", "</tr>")
+    assert f'<span class="pill">{status}</span>' in camp
+    assert '<span class="pill">active</span>' in live
+    assert not any(p in live for p in parked)
 
 
 def verdict_setup(root, ruling="Ruled: keep setup A.\n"):
@@ -131,7 +162,9 @@ def test_unindexed_proposal_accepted(tmp_path):
     (tmp_path / "proposals/README.md").write_text("# Proposals\n")
     (tmp_path / "proposals/camp-a-faster.md").write_text(
         "# Setup A looks faster\n\nCampaign: camp\nProposer: profiling-conductor\n"
-        "Evidence: https://github.com/PyAutoLabs/x/blob/abc/results.json\n"
+        "Evidence: https://github.com/PyAutoLabs/x/blob/abc/results.json, "
+        "results/camp/summary.json#L3-L9\n\n"
+        "A is faster on every cell at one commit; the threshold held.\n"
     )
     assert decisions.load(tmp_path) == []
     assert [p["id"] for p in decisions.proposals(tmp_path)] == ["camp-a-faster"]
@@ -144,6 +177,13 @@ def test_unindexed_proposal_accepted(tmp_path):
         "# T\nCampaign: nope\nProposer: profiling-conductor\nEvidence: x\n",
         "# T\nCampaign: camp\nProposer: adaptation\nEvidence: x\n",
         "# T\nCampaign: camp\nProposer: profiling-conductor\n",
+        "# T\nCampaign: camp\nProposer: profiling-conductor\nEvidence: x\n\nReason.\n",
+        "# T\nCampaign: camp\nProposer: profiling-conductor\nEvidence: ftp://a/b\n\nReason.\n",
+        "# T\nCampaign: camp\nProposer: profiling-conductor\nEvidence: https:///a/b\n\nReason.\n",
+        "# T\nCampaign: camp\nProposer: profiling-conductor\nEvidence: a/../b\n\nReason.\n",
+        "# T\nCampaign: camp\nProposer: profiling-conductor\nEvidence: https://github.com/a/b\n",
+        "# T\nCampaign: camp\nProposer: profiling-conductor\nEvidence: https://github.com/a/b\n"
+        "Verdict: decisions/x.md\n\n",
     ],
 )
 def test_malformed_proposal_refused(tmp_path, text):
@@ -152,6 +192,24 @@ def test_malformed_proposal_refused(tmp_path, text):
     (tmp_path / "proposals/p.md").write_text(text)
     with pytest.raises(ValueError):
         decisions.proposals(tmp_path)
+
+
+def test_verdict_linking_the_other_organ_is_refused(tmp_path):
+    entry = verdict_setup(tmp_path)
+    entry["url"] = entry["url"].replace("PyAutoPulse", "PyAutoInsight")
+    (tmp_path / "decisions.yaml").write_text(yaml.safe_dump({"decisions": [entry]}))
+    with pytest.raises(ValueError, match="cross-link to the other organ"):
+        decisions.load(tmp_path)
+
+
+def test_plain_cross_link_to_the_other_organ_accepted(tmp_path):
+    entry = verdict_setup(tmp_path)
+    entry["url"] = entry["url"].replace("PyAutoPulse", "PyAutoInsight")
+    entry.pop("kind")
+    entry.pop("campaign")
+    (tmp_path / "decisions.yaml").write_text(yaml.safe_dump({"decisions": [entry]}))
+    (row,) = decisions.load(tmp_path)
+    assert "kind" not in row
 
 
 def test_ruled_verdict_accepted(tmp_path):

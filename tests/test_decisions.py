@@ -127,6 +127,18 @@ def test_designation_entries_validate_and_resolve(tmp_path):
     assert "NNLS &lt;solver&gt;" in decisions.render_html(loaded)
 
 
+def test_designation_ids_name_only_designations(tmp_path):
+    write(tmp_path, [designation("first"), row("plain")])
+    assert decisions.designation_ids(tmp_path) == {"first"}
+
+
+def test_designation_linking_the_other_organ_is_refused(tmp_path):
+    entry = designation(url=row(repo="PyAutoInsight", key="imaging-delaunay-gpu")["url"])
+    write(tmp_path, [entry])
+    with pytest.raises(ValueError, match="cross-link to the other organ"):
+        decisions.load(tmp_path)
+
+
 @pytest.mark.parametrize(
     "mutation,needle",
     [

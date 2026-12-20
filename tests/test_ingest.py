@@ -132,24 +132,46 @@ def _v3_lens(registry_file, fake_mind, schema="profiling-summary@3"):
     return registry.get(registry.load(registry_file, mind=fake_mind), "lens")
 
 
-def _decisions(root, ids):
+def _decisions(root, ids, kind="designation"):
+    """Index ``ids`` as designations (default), verdicts or plain (``kind=None``) decisions."""
     import yaml
 
+    extra = {
+        "designation": {
+            "kind": "designation",
+            "likelihood": "imaging/delaunay",
+            "regime": "standard",
+            "hardware_class": "gpu_a100",
+            "optimal": "jax_gpu_na_fp64",
+            "secondary": [],
+            "evidence": ["lifecycle/fixture"],
+            "rule": "Fixture rule.",
+            "supersedes": None,
+        },
+        "verdict": {"kind": "verdict", "campaign": "camp"},
+        None: {},
+    }[kind]
     rows = [
         {
             "id": key,
             "title": f"Designate {key}",
             "date": "2026-10-21",
             "url": f"https://github.com/PyAutoLabs/PyAutoPulse/blob/main/decisions/{key}.md",
+            **extra,
         }
         for key in ids
     ]
     root.mkdir(parents=True, exist_ok=True)
     (root / "decisions.yaml").write_text(yaml.safe_dump({"decisions": rows}))
     (root / "decisions").mkdir(exist_ok=True)
+    if kind == "verdict":
+        (root / "campaigns.yaml").write_text(yaml.safe_dump({"campaigns": [{"id": "camp"}]}))
+    body = (
+        "Kind: verdict\nDecision source: chat\n\n## Ruling\nRuled.\n" if kind == "verdict" else ""
+    )
     for row in rows:
         (root / "decisions" / f"{row['id']}.md").write_text(
-            f"# {row['title']}\n\nDate: {row['date']}\n"
+            f"# {row['title']}\n\nDate: {row['date']}\n{body}"
         )
 
 
@@ -179,6 +201,20 @@ def test_v3_unresolved_decision_is_invalid_and_keeps_the_last_good(
     s = ingest.ingest(lens, tmp_path, now="2026-10-22T00:00:00Z")
     assert s.outcome == "invalid" and s.cached and s.commit == SHA_A
     assert any("'fixture-designation' does not resolve" in e for e in s.errors)
+
+
+@pytest.mark.parametrize("kind", ["verdict", None])
+def test_v3_decision_id_naming_a_non_designation_is_invalid(
+    registry_file, fake_mind, web, tmp_path, kind
+):
+    lens = _v3_lens(registry_file, fake_mind)
+    _decisions(tmp_path, ["fixture-designation"], kind=kind)
+    web.publish(GH, SHA_A, PATH, fixture_doc("setup_summary_v3.json"))
+    s = ingest.ingest(lens, tmp_path, now="2026-10-21T00:00:00Z")
+    assert s.outcome == "invalid"
+    assert any(
+        "'fixture-designation' resolves to a non-designation decision" in e for e in s.errors
+    )
 
 
 def test_v3_without_a_decision_index_cannot_resolve(registry_file, fake_mind, web, tmp_path):

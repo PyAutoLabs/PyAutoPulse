@@ -67,7 +67,7 @@ def validate(card) -> dict:
     missing = sorted(FIELDS - set(card))
     if missing:
         raise CardError(f"card lacks {', '.join(missing)}")
-    extra = sorted(set(card) - FIELDS)
+    extra = sorted(map(str, set(card) - FIELDS))
     if extra:
         raise CardError(f"card has unknown field(s) {', '.join(extra)}")
     for field in TEXT_FIELDS:
@@ -79,18 +79,19 @@ def validate(card) -> dict:
     packets = compute["packets"]
     if not isinstance(packets, int) or isinstance(packets, bool) or packets < 0:
         raise CardError("card compute packets must be a whole number >= 0")
-    if compute["partition"] not in PARTITIONS:
+    if not isinstance(compute["partition"], str) or compute["partition"] not in PARTITIONS:
         raise CardError(f"card compute partition must be one of {sorted(PARTITIONS)}")
     for field in ("cpu-hours", "gpu-hours"):
         if not _number(compute[field]):
             raise CardError(f"card compute {field} must be a number >= 0")
-    if card["proposer"] not in PROPOSERS:
+    if not isinstance(card["proposer"], str) or card["proposer"] not in PROPOSERS:
         raise CardError(f"card proposer must be one of {sorted(PROPOSERS)}")
     routes = card["routes"]
     if (
         not isinstance(routes, list)
         or not routes
-        or len(set(map(str, routes))) != len(routes)
+        or not all(isinstance(route, str) for route in routes)
+        or len(set(routes)) != len(routes)
         or not set(routes) <= ROUTES
     ):
         raise CardError(f"card routes must be a nonempty list of distinct {sorted(ROUTES)}")
