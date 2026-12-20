@@ -171,6 +171,16 @@ def cmd_check(args) -> int:
     print(
         f"ok   campaigns: {len(campaign_data['campaigns'])} campaigns, {len(campaign_data['tasks'])} tasks"
     )
+    carded = sorted(k for k, v in campaigns.cards(campaign_data).items() if v)
+    print(
+        f"ok   cards: {len(carded)} task(s) carry a campaign card ({', '.join(carded) or 'none'})"
+    )
+    try:
+        proposed = decisions.proposals()
+    except ValueError as exc:
+        print(f"FAIL proposals: {exc}")
+        return 1
+    print(f"ok   proposals: {len(proposed)} unindexed verdict proposal(s)")
     try:
         body_map = registry.load_body_map(args.mind)
         print(f"ok   body map: {registry.body_map_path(args.mind)}")

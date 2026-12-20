@@ -27,6 +27,8 @@ After taking action, report what changed, what the evidence supports and what re
 
 Last check-in: 2026-11-06T10:11:00Z (review date, not measurement freshness).
 
+Parked statuses: awaiting-compute-go waits for the human's /go on its RAL packet. awaiting-ruling waits for the human's ruling on a proposed verdict.
+
 ## Active campaigns
 
 <details><summary>Point-source image plane · A100 — parked</summary>
