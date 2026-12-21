@@ -3,8 +3,8 @@
   "repo": "autolens_inference",
   "github": "PyAutoLabs/autolens_inference",
   "summary_path": "dashboard/walltime_validation.json",
-  "commit": "7dc6997f099785b7ed09fa653a94c0e6c41ef4e3",
-  "fetched_at": "2026-12-20T16:39:24Z",
+  "commit": "3e4566bae1041691cbbbd977b5db05937e0f444a",
+  "fetched_at": "2026-12-21T11:20:44Z",
   "summary": {
     "generated_at": "2026-12-17T19:59:48Z",
     "limitations": [
