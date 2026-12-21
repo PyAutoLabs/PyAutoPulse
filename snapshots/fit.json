@@ -3,8 +3,8 @@
   "repo": "autofit_profiling",
   "github": "PyAutoLabs/autofit_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "a064b7472b8420ac775d5112cc435f0f597b9a93",
-  "fetched_at": "2026-11-26T13:20:31Z",
+  "commit": "a6b2159925154e0f29916e13697115fef1ac65ed",
+  "fetched_at": "2026-12-21T20:07:58Z",
   "summary": {
     "schema": "profiling-summary",
     "version": 2,

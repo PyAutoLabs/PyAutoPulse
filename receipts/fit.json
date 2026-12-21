@@ -3,15 +3,15 @@
   "repo": "autofit_profiling",
   "github": "PyAutoLabs/autofit_profiling",
   "branch": "main",
-  "resolved_commit": "a064b7472b8420ac775d5112cc435f0f597b9a93",
+  "resolved_commit": "a6b2159925154e0f29916e13697115fef1ac65ed",
   "summary_path": "dashboard/catalogue.json",
   "source": "remote",
-  "fetched_at": "2026-11-26T13:20:31Z",
+  "fetched_at": "2026-12-21T20:07:58Z",
   "outcome": "ok",
   "schema": "profiling-summary",
   "version": 2,
   "record_count": 157,
   "errors": [],
   "cached_from": null,
-  "refreshed_at": "2026-12-21T11:20:44Z"
+  "refreshed_at": "2026-12-21T20:07:58Z"
 }
