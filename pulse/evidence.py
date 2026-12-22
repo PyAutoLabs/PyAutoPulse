@@ -10,6 +10,7 @@ import html
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from urllib.parse import quote
 
 from pulse import catalogue, setup_browser
 
@@ -287,11 +288,15 @@ def _small(text: str, tone: str = "muted") -> str:
     return f'<span class="sub {tone}">{_e(text)}</span>' if text else ""
 
 
-def _link_html(snapshot, evidence, text="evidence") -> str:
+def _evidence_url(snapshot, evidence) -> str:
+    """The evidence at the captured commit, its path quoted so that no character can end a link."""
     path = (evidence or {}).get("path")
-    if not path:
-        return ""
-    return f'<a href="{_e(snapshot.instance.blob_url(snapshot.commit, path))}">{_e(text)}</a>'
+    return snapshot.instance.blob_url(snapshot.commit, quote(str(path))) if path else ""
+
+
+def _link_html(snapshot, evidence, text="evidence") -> str:
+    url = _evidence_url(snapshot, evidence)
+    return f'<a href="{_e(url)}">{_e(text)}</a>' if url else ""
 
 
 def _grouped(items: list[Row], head: str, columns: int, body, cls: str) -> str:
@@ -362,7 +367,8 @@ def _measured_html(snapshot, entry) -> str:
 
 
 def _md(value) -> str:
-    return html.escape(str(value), quote=False).replace("|", "\\|").replace("\n", " ")
+    text = re.sub(r"[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]", " ", str(value))
+    return html.escape(text, quote=False).replace("|", "\\|")
 
 
 def _md_linked(parts) -> str:
@@ -395,7 +401,11 @@ def _joined(*parts) -> str:
     return ", ".join(p for p in parts if p)
 
 
+def _md_link(snapshot, evidence, text="evidence") -> str:
+    url = _evidence_url(snapshot, evidence)
+    return f"[{_text(text)}]({url})" if url else ""
+
+
 def _md_measured(snapshot, entry) -> str:
     text = _joined(_day(entry.get("measured_at")), str(entry.get("release_pin") or ""))
-    path = (entry.get("evidence") or {}).get("path")
-    return f"[{_text(text)}]({snapshot.instance.blob_url(snapshot.commit, path)})" if path else text
+    return _md_link(snapshot, entry.get("evidence"), text) or _text(text)

@@ -9,12 +9,14 @@ A set-up that is not the producer's ``optimal`` one is always labelled.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from dataclasses import dataclass
 
 from pulse import catalogue, setup_browser
 from pulse.evidence import (
     DEVICES,
+    FAILURE_WORDS,
     NOT_MEASURED,
     Row,
     _count,
@@ -28,6 +30,7 @@ from pulse.evidence import (
     _joined,
     _link_html,
     _md,
+    _md_link,
     _md_measured,
     _md_table,
     _measured_html,
@@ -60,7 +63,10 @@ STATUSES = {
     ),
     "passed": ("Passes", "ok", "the check ran and the likelihood passed it."),
 }
-RAN = ("failed", "inconclusive", "passed")
+#: Statuses of a check that gave no result.
+NOT_RUN = ("not_measured", "unsupported")
+#: A known check the record does not mention.
+ABSENT = {"status": "not_measured"}
 
 
 @dataclass(frozen=True)
@@ -75,37 +81,54 @@ class Check:
     method: str
 
 
+#: What every check shares, shown before the list of methods.
+METHOD_RULE = (
+    "A numerical failure always fails a check. Models the likelihood declines are counted "
+    "separately and are never failures. If every model is declined, the check is unclear."
+)
 #: Any other probe name is shown as it is, under "Other checks".
 CHECKS = {
     "prior_finite": Check(
         "Returns a<br>value?",
         "returns a value",
-        "models are drawn at random from the prior. Faults and declined models are counted "
-        "separately.",
+        "256 models drawn from the prior. It passes if none gives a numerical failure, so it needs "
+        "no limit.",
     ),
     "repeatability": Check(
         "Same answer<br>twice?",
         "same answer twice",
-        "the same model is evaluated again, alone and in a batch.",
+        "30 evaluations. Each of six models is repeated by a second call, a fresh compile, a batch "
+        "and a reversed batch. It reports the largest change in log-likelihood. An exact repeat "
+        "passes; any other change is compared with an agreed limit.",
     ),
     "parameter_limits": Check(
         "At parameter<br>limits",
         "parameter limits",
-        "each parameter is moved to the edges of its allowed range.",
+        "one parameter at a time, at each finite prior limit and just inside it. It passes if none "
+        "gives a numerical failure. It cannot be checked when no parameter has a finite limit, as "
+        "when every prior is Gaussian.",
     ),
     "smoothness": Check(
-        "Smooth?", "smooth", "the model is moved in many tiny steps, looking for sudden changes."
+        "Smooth?",
+        "smooth",
+        "246 evaluations: 41 points along each of three directions, in a wide and a narrow window. "
+        "It measures how far points depart from a smooth curve through their neighbours. It fails "
+        "for a jump, a kink, a narrow spike, roughness or a flat slice. A feature narrower than the "
+        "spacing can be missed.",
     ),
     "mock_truth": Check(
         "Mock data",
         "mock data",
-        "the likelihood is evaluated at the true model of simulated data with different noise. "
-        "This cannot show that a full fit would be right.",
+        "32 noise realisations of the true model. It compares the mean chi-squared at that model "
+        "with its expected value. It can show a problem; it cannot show that a full fit is "
+        "calibrated.",
     ),
     "local_shape": Check(
         "Local<br>shape",
         "local shape",
-        "how sharply the likelihood falls away from one point, and which parameters trade off.",
+        "two gradients per parameter, at the test point. It gives the ratio of the strongest to "
+        "the weakest curvature, in units of the prior widths, and the least constrained parameter. "
+        "Only for smooth JAX likelihoods.",
     ),
 }
 
@@ -150,8 +173,8 @@ FINDINGS = {
 }
 DIRECTIONS = {"directions_smooth": "smooth", **{k: v[2] for k, v in FINDINGS.items()}}
 FINDING_KEY = (
-    "“Jumps”, “Rough” and “Flat” say what a smoothness check that failed found: sudden steps, "
-    "noise at every step, or no change at all. The most serious one is shown. “Not smooth” means "
+    "“Jumps”, “Rough” and “Flat” say what a smoothness check that failed found: a jump, kink or "
+    "spike, roughness throughout, or no change at all. The most serious one is shown. “Not smooth” means "
     "the producer did not say which."
 )
 COUNT_KEY = (
@@ -191,10 +214,23 @@ def probes(record) -> dict[str, dict]:
     return found if isinstance(found, dict) else {}
 
 
-def backend(record) -> str:
-    """``JAX GPU`` or ``numba CPU``."""
-    name = str((record.get("setup") or {}).get("backend") or "backend not recorded")
-    device = str(_device(record) or "device not recorded")
+def ran(record) -> bool:
+    """Whether any probe of the record gave a result, so that the row counts as measured."""
+    return any(p.get("status") not in NOT_RUN for p in probes(record).values())
+
+
+def measured(row: Row) -> bool:
+    return any(map(ran, row.checked))
+
+
+def backend(entry) -> str:
+    """``JAX GPU`` or ``numba CPU``; a failed run has no setup block, so its set-up id says."""
+    name = (entry.get("setup") or {}).get("backend")
+    name = name or next(
+        (t for t in str(entry.get("setup_id")).split("_") if t in ("jax", "numba")), None
+    )
+    name = str(name or "backend not recorded")
+    device = str(_device(entry) or "device not recorded")
     return f"{'JAX' if name == 'jax' else name} {device.upper() if device in DEVICES else device}"
 
 
@@ -225,66 +261,127 @@ def _share(probe, key: str) -> str:
     return _plural(counts[key], "direction")
 
 
+def setup_name(entry) -> str:
+    """``numba CPU, secondary``; the optimal class is not named, and a failed run has none."""
+    return _joined(backend(entry), class_label(entry) if "class" in entry else "")
+
+
+def _setup_line(record) -> tuple[str, str]:
+    return setup_name(record), "warn" if class_label(record) else "muted"
+
+
+def stopped_text(failure) -> str:
+    return f"{failure_text(failure)} on {backend(failure)}"
+
+
+def _held(record, column: Column) -> dict[str, dict]:
+    """Every check of the column as this one record has it."""
+    return {name: probes(record).get(name, ABSENT) for name in column.checks}
+
+
+def _own_lines(record, column: Column, worst: str) -> list[tuple[str, str]]:
+    """What one record says about the column, before its set-up."""
+    held = _held(record, column)
+    shown = {name: p for name, p in held.items() if p.get("status") == worst}
+    lines = []
+    for name, p in shown.items():
+        seen, label = finding(name, p), p.get("expectation")
+        if seen:
+            verb = "fails" if worst == "failed" else FINDINGS[seen][1]
+            lines.append(f"{verb} in {_share(p, seen)}")
+        told = worst in ("failed", "inconclusive") or label == "unexpected"
+        lines.append(
+            _joined(
+                CHECKS[name].name if len(shown) < len(held) else "",
+                str(label) if label and told else "",
+            )
+        )
+    if len(shown) < len(held):
+        passed = sum(p.get("status") == "passed" for p in held.values())
+        lines.append(f"{passed} of {len(held)} checks pass")
+    return [(line, "muted") for line in dict.fromkeys(lines) if line]
+
+
 def glance(row: Row, column: Column) -> tuple[str, str, list[tuple[str, str]]]:
     """``(word, tone, details)`` for one at-a-glance cell, from the default likelihood's records.
 
-    A check that no record holds counts as not measured, so a column never reads as a pass on part
-    of its checks. ``details`` are ``(text, tone)`` lines.
+    Each record is judged on all of the column's checks, and one it leaves out is not measured, so
+    a pass is never pieced together from several set-ups. The most serious result is then shown. A
+    set-up without a result never hides one that has it; it gets a line of its own, as does every
+    run that stopped. ``details`` are ``(text, tone)`` lines.
     """
-    records = row.checked
-    if not records:
-        failed = [f for f in row.failures if f.get("measurement") == "properties" and _headline(f)]
-        lines = [(failure_text(f), "warn") for f in failed]
+    stopped = [
+        (stopped_text(f), "warn")
+        for f in row.failures
+        if f.get("measurement") == "properties" and _headline(f)
+    ]
+    if not row.checked:
         note = row.unchecked_note()
-        return NOT_MEASURED, "muted", [*([(note, "muted")] if note else []), *lines]
-    held = [
-        (name, r, probes(r)[name]) for name in column.checks for r in records if name in probes(r)
+        lines = [(note, "muted")] if note else []
+        return NOT_MEASURED, "muted", [*lines, *dict.fromkeys(stopped)]
+    judged = [
+        (min((p.get("status") for p in _held(r, column).values()), key=_rank), r)
+        for r in row.checked
     ]
-    held += [
-        (name, None, {"status": "not_measured"})
-        for name in column.checks
-        if not any(name in probes(r) for r in records)
-    ]
-    worst = min((p.get("status") for _, _, p in held), key=_rank)
-    shown = [(name, r, p) for name, r, p in held if p.get("status") == worst]
+    results = [status for status, _ in judged if status not in NOT_RUN]
+    worst = min(results or [status for status, _ in judged], key=_rank)
+    shown = [r for status, r in judged if status == worst]
     word, tone = column.word(worst)
-    lines = []
-    seen = next((k for k in FINDINGS if any(finding(n, p) == k for n, _, p in shown)), None)
-    if seen:
-        shown = [(n, r, p) for n, r, p in shown if finding(n, p) == seen]
-        failed = worst == "failed"
-        word = FINDINGS[seen][0] if failed else word
-        verb = "fails" if failed else FINDINGS[seen][1]
-        lines += [(f"{verb} in {_share(p, seen)}", "muted") for _, _, p in shown]
-    labels: dict[str, dict] = {}
-    for name, _, p in shown:
-        found = labels.setdefault(name, {})
-        if worst in ("failed", "inconclusive") or p.get("expectation") == "unexpected":
-            found[p.get("expectation")] = None
-    mixed = len(column.checks) > 1 and len(shown) < len(held)
-    lines += [
-        (_joined(CHECKS[name].name if mixed else "", *(str(v) for v in found if v)), "muted")
-        for name, found in labels.items()
-    ]
-    if mixed:
-        passed = sum(
-            all(p.get("status") == "passed" for n, _, p in held if n == name)
-            for name in column.checks
-        )
-        lines.append((f"{passed} of {len(column.checks)} checks pass", "muted"))
-    for r in {id(r): r for _, r, _ in shown if r is not None}.values():
-        lines.append((backend(r), "muted"))
-        lines.append((class_label(r), "warn"))
-    return word, tone, [line for line in dict.fromkeys(lines) if line[0]]
+    seen = {id(r): {finding(n, p) for n, p in _held(r, column).items()} for r in shown}
+    found = next((k for k in FINDINGS if any(k in kinds for kinds in seen.values())), None)
+    if found:
+        shown = [r for r in shown if found in seen[id(r)]]
+        word = FINDINGS[found][0] if worst == "failed" else word
+    # Set-ups that say the same share one block of lines.
+    blocks: dict[tuple, dict] = {}
+    for r in shown:
+        blocks.setdefault(tuple(_own_lines(r, column, worst)), {})[_setup_line(r)] = None
+    lines = [line for own, setups in blocks.items() for line in (*own, *setups)]
+    names = {setup_name(r) for r in shown}
+    for status, r in judged:
+        if status in NOT_RUN and status != worst:
+            name = setup_name(r)
+            if name in names:
+                name += f" ({_joined(setup_browser.setup_label(r.get('setup_id')), str(r.get('host_class')))})"
+            line = (f"{status_word(status)[0].lower()} on {name}", "muted")
+            lines += [] if line in lines else [line]
+    return word, tone, [*lines, *dict.fromkeys(stopped)]
 
 
 # ------------------------------------------------------------ wording ---
 
 
-def _number(value) -> str:
+def _number(value, digits: int = 4) -> str:
+    """A measured number to ``digits`` significant figures, never losing a whole-number digit."""
     if not setup_browser._real(value):
         return "not known"
-    return f"{value:,.0f}" if 1000 <= abs(value) < 1e6 else f"{value:.3g}"
+    if value == 0:
+        return "0"
+    if not 1e-4 <= abs(value) < 1e6:
+        return f"{value:.{digits}g}"
+    places = max(0, digits - 1 - math.floor(math.log10(abs(value))))
+    text = f"{value:,.{places}f}"
+    return text.rstrip("0").rstrip(".") if places else text
+
+
+def _pair(value, limit) -> tuple[str, str]:
+    """A value and its limit, with enough figures that two different numbers never look equal."""
+    for digits in range(4, 18):
+        a, b = _number(value, digits), _number(limit, digits)
+        if a != b or value == limit or not setup_browser._real(value):
+            break
+    return a, b
+
+
+def _whole(value) -> str:
+    """A count, with every digit."""
+    whole = isinstance(value, int) and not isinstance(value, bool)
+    return f"{value:,}" if whole else _number(value)
+
+
+def _verb(count, verb: str) -> str:
+    """``1 record uses``, ``2 records use``."""
+    return f"{verb}s" if count == 1 else verb
 
 
 def _why_null(block, key) -> str:
@@ -299,32 +396,35 @@ def _words(value) -> str:
 def measured_lines(probe) -> list[str]:
     """What a probe recorded, in the producer's own numbers: value, limit and counts."""
     out = []
+    value, tolerance = _pair(probe.get("value"), probe.get("tolerance"))
     if "value" in probe:
-        text = (
-            f"{_words(probe.get('metric'))}: {_number(probe['value'])}{_why_null(probe, 'value')}"
-        )
+        text = f"{_words(probe.get('metric'))}: {value}{_why_null(probe, 'value')}"
         if "uncertainty" in probe:
             text += f" ± {_number(probe['uncertainty'])}{_why_null(probe, 'uncertainty')}"
         unit = probe.get("unit")
         out.append(text + ("" if unit in (None, "dimensionless") else f" {_words(unit)}"))
     limit = probe.get("threshold_id")
     if "tolerance" in probe:
-        text = f"limit {_number(probe['tolerance'])}{_why_null(probe, 'tolerance')}"
+        text = f"limit {tolerance}{_why_null(probe, 'tolerance')}"
         out.append(text + (f", {limit}" if limit else ""))
     elif limit:
         out.append(f"limit {limit}")
     counts = probe.get("counts")
     if isinstance(counts, dict):
         faults, declined, total = (
-            _number(counts.get(k)) + _why_null(counts, k)
+            _whole(counts.get(k)) + _why_null(counts, k)
             for k in ("failures", "rejected", "evaluations")
         )
-        out.append(f"{faults} faults, {declined} declined, of {total}")
+        out.append(
+            f"{faults} fault{'' if counts.get('failures') == 1 else 's'}, {declined} declined, of {total}"
+        )
         found = _directions(probe)
         if found:
-            out.append("directions: " + ", ".join(f"{n} {DIRECTIONS[k]}" for k, n in found.items()))
+            out.append(
+                "directions: " + ", ".join(f"{n:,} {DIRECTIONS[k]}" for k, n in found.items())
+            )
         shown = {"failures", "rejected", "evaluations", "unknowns", *found}
-        out += [f"{_words(k)}: {_number(v)}" for k, v in counts.items() if k not in shown]
+        out += [f"{_words(k)}: {_whole(v)}" for k, v in counts.items() if k not in shown]
     return out
 
 
@@ -415,7 +515,7 @@ def changes(doc) -> tuple[int, list[Change]]:
         now, then = probes(record), probes(old)
         where = (
             f"{likelihood_name(setup_browser.likelihood_key(record))}, "
-            f"{instrument_name(str(record.get('instrument')))}, {backend(record)}"
+            f"{instrument_name(str(record.get('instrument')))}, {setup_name(record)}"
         )
         for name in dict.fromkeys([*now, *then]):
             a, b = (
@@ -473,9 +573,13 @@ def facts(doc) -> Facts:
         failures=[
             (row, f) for row in found for f in row.failures if f.get("measurement") == "properties"
         ],
-        checked=sum(bool(row.checked) for row in found),
+        checked=sum(map(measured, found)),
         columns=[(c.title, Counter(glance(row, c)[0] for row in found)) for c in COLUMNS],
-        statuses=Counter(str(p.get("status")) for r in records for p in probes(r).values()),
+        statuses=Counter(
+            str(p.get("status"))
+            for r in records
+            for p in (*probes(r).values(), *[ABSENT] * len(CHECKS.keys() - probes(r).keys()))
+        ),
         optimal=sum(r.get("class") == "optimal" for r in records),
         backends=Counter(backend(r) for r in records),
     )
@@ -489,11 +593,13 @@ INTRO = (
 
 def summary_lines(f: Facts) -> list[str]:
     """The section's opening sentences, once something is measured."""
+    total = len(f.records)
+    rest = "" if f.optimal == total else "; any other is labelled"
     return [
         f"{INTRO} {f.checked} of {len(f.rows)} rows have been checked for the default likelihood.",
         " ".join(f"“{title}” {_count(words)}." for title, words in f.columns),
-        f"{f.optimal} of {_plural(len(f.records), 'record')} "
-        f"{'uses' if f.optimal == 1 else 'use'} the optimal set-up; the rest are labelled. "
+        f"{f.optimal} of {_plural(total, 'record')} "
+        f"{_verb(1 if 1 in (f.optimal, total) else 2, 'use')} the optimal set-up{rest}. "
         f"Records by backend: {_count(f.backends)}.",
     ]
 
@@ -507,19 +613,32 @@ def _some(items: list[str], most: int = 3) -> str:
     return "; ".join(items[:most]) + (f"; and {left} more" if left > 0 else "")
 
 
+def _likelihood_setup(record) -> str:
+    """The set-up, and the variant and source size when they are not the default ones."""
+    variant, regime = record.get("model_variant"), record.get("regime")
+    return _joined(
+        setup_name(record),
+        "" if variant == "default" else f"{variant} variant",
+        "" if regime == "standard" else f"source size {regime}",
+    )
+
+
 def findings(f: Facts) -> list[str]:
-    """What the newest day of records says that is not a pass, most serious first."""
-    days = {id(r): _day(r.get("measured_at")) for r in f.records}
+    """What the newest day with a result says that is not a pass, most serious first."""
+    days = {id(r): _day(r.get("measured_at")) for r in f.records if ran(r)}
+    if not days:
+        return ["No check ran. The table says why."]
     dated = [d for d in days.values() if d != "no date"]
     day = max(dated, default="no date")
     groups: dict[tuple, list[Row]] = {}
     for row in f.rows:
         for r in row.properties:
-            if days[id(r)] != day:
+            if days.get(id(r)) != day:
                 continue
             for name, p in probes(r).items():
-                if p.get("status") in ("failed", "inconclusive"):
-                    key = (p.get("status"), name, p.get("expectation"), str(p.get("reason")))
+                status, label = p.get("status"), p.get("expectation")
+                if status not in ("passed", *NOT_RUN):
+                    key = (status, name, label, str(p.get("reason")), _likelihood_setup(r))
                     groups.setdefault(key, []).append(row)
     lead = f"Measured on {day}: " if dated else "Date not recorded: "
     if not groups:
@@ -528,11 +647,11 @@ def findings(f: Facts) -> list[str]:
         groups.items(), key=lambda item: (_rank(item[0][0]), item[0][2] != "unexpected")
     )
     out = []
-    for (status, name, label, reason), where in chosen[:3]:
+    for (status, name, label, reason, setup), where in chosen[:3]:
         where = list({row.key: row for row in where}.values())
         verb = "fails" if status == "failed" else "is unclear"
         out.append(
-            f"“{_title(name)}” {verb}{f' ({label})' if label else ''} for "
+            f"“{_title(name)}” {verb}{f' ({label})' if label else ''} on {setup}, for "
             f"{_some(_places(where, f.rows))}. {_sentence(reason)}"
         )
     if len(chosen) > 3:
@@ -542,17 +661,23 @@ def findings(f: Facts) -> list[str]:
 
 def unknown_text(f: Facts) -> str:
     out = []
-    missing = _places([row for row in f.rows if not row.checked], f.rows)
+    missing = _places([row for row in f.rows if not measured(row)], f.rows)
     if missing:
-        out.append(f"No record for the default likelihood: {_some(missing)}.")
-    for status, text in (
-        ("inconclusive", "unclear"),
-        ("not_measured", "not measured"),
-        ("unsupported", "cannot be made"),
-    ):
-        if f.statuses[status]:
-            verb = "" if status == "unsupported" else ("is " if f.statuses[status] == 1 else "are ")
-            out.append(f"{_plural(f.statuses[status], 'check')} {verb}{text}.")
+        out.append(f"No result for the default likelihood: {_some(missing)}.")
+    if f.failures:
+        runs = [
+            f"{likelihood_name(row.likelihood)}, {instrument_name(row.instrument)} "
+            f"({FAILURE_WORDS.get(x.get('reason'), 'no usable result')} on {_likelihood_setup(x)})"
+            for row, x in f.failures
+        ]
+        out.append(f"{_plural(len(runs), 'run')} stopped without a result: {_some(runs)}.")
+    counts = [
+        f"{status_word(status)[0].lower()} {f.statuses[status]:,}"
+        for status in ("inconclusive", *NOT_RUN)
+        if f.statuses[status]
+    ]
+    if counts:
+        out.append(f"Checks without an answer, counted in each record: {', '.join(counts)}.")
     return " ".join([*out, CAVEAT])
 
 
@@ -598,11 +723,16 @@ def _result_html(word: str, tone: str) -> str:
     return f'<i class="muted">{_e(word)}</i>' if tone == "off" else _word(word, tone)
 
 
+def _own_evidence(record, probe) -> dict:
+    """A probe's evidence when it is not the file its record already links."""
+    evidence = probe.get("evidence") or {}
+    same = evidence.get("path") == (record.get("evidence") or {}).get("path")
+    return {} if same else evidence
+
+
 def _probe_html(snapshot, record, probe) -> str:
     label = probe.get("expectation")
-    evidence = probe.get("evidence") or {}
-    own = evidence if evidence.get("path") != (record.get("evidence") or {}).get("path") else {}
-    link = _link_html(snapshot, own)
+    link = _link_html(snapshot, _own_evidence(record, probe))
     return (
         _result_html(*status_word(probe.get("status")))
         + (_small(str(label), "muted nowrap") if label else "")
@@ -629,10 +759,6 @@ def _record_row(snapshot, record, others: bool) -> str:
         )
     why = "".join(f"<p><b>{_e(k)}:</b> {_e(text)}</p>" for k, text in _why_lines(record))
     return "".join(cells) + f"<td>{why}</td><td>{_measured_html(snapshot, record)}</td>"
-
-
-#: A known check the record does not mention.
-ABSENT = {"status": "not_measured"}
 
 
 def _detail_row(snapshot, row: Row, others: bool) -> str:
@@ -669,7 +795,7 @@ def _method_html(title: str) -> str:
     items = "".join(
         f"<li><b>{_e(c.name.capitalize())}:</b> {_e(c.method)}</li>" for c in CHECKS.values()
     )
-    return f"<h3>{title}</h3><ul>{items}</ul>"
+    return f"<h3>{title}</h3><p>{_e(METHOD_RULE)}</p><ul>{items}</ul>"
 
 
 def section_html(views) -> str:
@@ -727,7 +853,7 @@ def badge(views) -> str | None:
     found = [row for v in views for row in rows(v.doc)]
     if not any(r.properties for r in found):
         return None
-    return f"{sum(bool(r.checked) for r in found)} of {len(found)} measured"
+    return f"{sum(map(measured, found))} of {len(found)} measured"
 
 
 # ----------------------------------------------------------- markdown ---
@@ -742,10 +868,12 @@ def glance_markdown_cells(row: Row) -> list[str]:
     return out
 
 
-def _md_probe(probe) -> str:
+def _md_probe(snapshot, record, probe) -> str:
     word = status_word(probe.get("status"))[0]
     label = probe.get("expectation")
-    return _text("; ".join([word, *([str(label)] if label else []), *measured_lines(probe)]))
+    text = _text("; ".join([word, *([str(label)] if label else []), *measured_lines(probe)]))
+    link = _md_link(snapshot, _own_evidence(record, probe))
+    return f"{text}; {link}" if link else text
 
 
 def _md_setup(entry) -> str:
@@ -767,10 +895,36 @@ def _md_record(snapshot, row: Row, record) -> list[str]:
         _text(likelihood_name(row.likelihood)),
         _text(instrument_name(row.instrument)),
         _md_setup(record),
-        *(_md_probe(found.get(name, ABSENT)) for name in CHECKS),
-        "; ".join(f"{_text(name)}: {_md_probe(p)}" for name, p in _other(record).items()),
+        *(_md_probe(snapshot, record, found.get(name, ABSENT)) for name in CHECKS),
+        "; ".join(
+            f"{_text(name)}: {_md_probe(snapshot, record, p)}" for name, p in _other(record).items()
+        ),
         _text(" ".join(f"{k}: {_sentence(text)}" for k, text in _why_lines(record))),
         _md_measured(snapshot, record),
+    ]
+
+
+def _md_rows(snapshot, row: Row) -> list[list[str]]:
+    """The Markdown twin of :func:`_detail_row`."""
+    names = [_text(likelihood_name(row.likelihood)), _text(instrument_name(row.instrument))]
+    blank = [""] * len(CHECKS)
+    lines = []
+    if not row.checked:
+        lines.append(
+            [*names, "Default", NOT_MEASURED, *blank, _text(row.unchecked_note() or ""), ""]
+        )
+    lines += [_md_record(snapshot, row, r) for r in row.properties]
+    return lines + [
+        [
+            *names,
+            _md_setup(x),
+            failure_text(x),
+            *blank,
+            _text(x.get("detail")),
+            _md_measured(snapshot, x),
+        ]
+        for x in row.failures
+        if x.get("measurement") == "properties"
     ]
 
 
@@ -799,25 +953,16 @@ def section_markdown(views) -> list[str]:
                 "Why, and what was tested",
                 "Measured",
             )
-            body = [_md_record(view, row, r) for row in f.rows for r in row.properties]
-            body += [
-                [
-                    _text(likelihood_name(row.likelihood)),
-                    _text(instrument_name(row.instrument)),
-                    _md_setup(x),
-                    failure_text(x),
-                    *[""] * len(CHECKS),
-                    _text(x.get("detail")),
-                    _md_measured(view, x),
-                ]
-                for row, x in f.failures
-            ]
+            body = [line for row in f.rows for line in _md_rows(view, row)]
             out += ["<details><summary>Every property record</summary>", ""]
             out += [*_md_table(head, body), "</details>", ""]
         found = changes(view.doc)[1]
         if found:
             out += ["What changed since last time:", ""]
-            out += [*(f"- {_md(_text(c.text))}" for c in found), ""]
-        out += [f"{METHOD if f.records else METHOD_EMPTY}:", ""]
+            for c in found:
+                link = _md_link(view, c.before.get("evidence"), "earlier evidence")
+                out.append(f"- {_md(_text(c.text))} {link}".rstrip())
+            out.append("")
+        out += [f"{METHOD if f.records else METHOD_EMPTY}: {METHOD_RULE}", ""]
         out += [*(f"- **{c.name.capitalize()}**: {c.method}" for c in CHECKS.values()), ""]
     return out

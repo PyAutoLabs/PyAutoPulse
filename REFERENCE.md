@@ -723,16 +723,20 @@ nothing; a new project commit moves both.
     `unsupported` is **Cannot be checked**. At a glance, a pass and a fail read
     Stable / Not stable, Smooth / Not smooth and Agrees / Disagrees. The board
     compares no value with its `tolerance`.
-  - A column shows its most serious status (failed, then inconclusive,
-    not_measured, unsupported, passed) and names the check it came from. A check
-    that no record of the row holds counts as not measured, so Stable needs all
-    three. A failed `smoothness` probe with direction counts reads **Jumps**, else
-    **Rough**, else **Flat**, for the first count above 0; an inconclusive one stays
-    Unclear with that finding beneath. Several set-ups follow the same rule, and the one shown is named.
+  - Each record is judged on all of a column's checks, and shows its most serious
+    status (failed, then inconclusive, not_measured, unsupported, passed) with the
+    check it came from. A check the record leaves out counts as not measured, so
+    Stable needs all three from one record. A failed `smoothness` probe with
+    direction counts reads **Jumps**, else **Rough**, else **Flat**, for the first
+    count above 0; an inconclusive one stays Unclear with that finding beneath.
+  - With several set-ups, the most serious result is shown and its set-up named.
+    One without a result never hides one that has it: it adds a line such as "not
+    measured on numba CPU". A stopped run always adds a line.
   - A likelihood with only a property record has a row at a glance and in Likelihood
     Properties, but not in Gradients, whose counts it never changes.
   - `failures` read "faults" and `rejected` reads "declined". `expectation` is shown
     beside the result and never changes it.
+  - A row counts as measured only when a check of its default likelihood ran.
   - Every cell names its backend and device, and its class unless `optimal`. Only
     the `default` variant at the `standard` size answers for a row; other records
     stay in the detailed table, labelled.

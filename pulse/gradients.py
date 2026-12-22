@@ -596,7 +596,7 @@ GLANCE_NOTES = (
 
 def glance_notes(captures) -> list[str]:
     """The notes under the table; the property columns say when nothing fills them yet."""
-    filled = any(row.properties for found in captures for row in found)
+    filled = any(properties.measured(row) for found in captures for row in found)
     return [*GLANCE_NOTES, properties.GLANCE_NOTE if filled else properties.GLANCE_EMPTY]
 
 

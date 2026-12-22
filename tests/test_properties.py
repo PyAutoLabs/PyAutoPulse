@@ -9,7 +9,7 @@ import pytest
 from conftest import fixture_doc
 from test_gradients import DATA, NOTES, NOW, failure, snap
 
-from pulse import ORGAN_ROOT, board, gradients, properties, summary
+from pulse import ORGAN_ROOT, board, evidence, gradients, properties, summary
 from pulse.evidence import rows
 
 WEAK = ("weak", "isothermal", "simple")
@@ -129,6 +129,7 @@ def test_a_check_the_record_leaves_out_is_never_a_pass(doc):
         "returns a value",
         "parameter limits",
         "1 of 3 checks pass",
+        "JAX GPU",
     ]
     assert cell(doc, SMOOTH)[0] == "Not measured"
 
@@ -283,7 +284,7 @@ def test_an_unknown_check_is_shown_by_its_own_name(doc, name):
     assert f"<code>{properties._e(name)}</code><br>" in table(html) and "A new reason" in html
     assert "Other<br>checks" in html and properties._md(name) in md and "A new reason" in md
     assert "<b>x</b>" not in md and "<b>x</b>" not in html
-    assert f"“{properties._e(name)}” fails (expected) for" in html
+    assert f"“{properties._e(name)}” fails (expected) on JAX GPU, for" in html
     # It fills no at-a-glance column, and the column for it appears only when it is needed.
     assert {cell(doc, c)[0] for c in properties.COLUMNS} == {"Not measured"}
     del probes[name]
@@ -303,7 +304,7 @@ def test_an_unknown_status_is_shown_as_it_is(doc):
 def test_the_set_up_and_backend_are_always_named(doc):
     probes = {"smoothness": made.probe("smoothness")}
     weak(doc, "cpu", probes, setup={"backend": "numba", "device": "cpu"}, **{"class": "secondary"})
-    assert cell(doc, SMOOTH)[2] == [("numba CPU", "muted"), ("secondary", "warn")]
+    assert cell(doc, SMOOTH)[2] == [("numba CPU, secondary", "warn")]
     assert "secondary" in table(section(doc)) and "secondary" in markdown(doc)
     # A worse result on another set-up is the one shown, with that set-up's name.
     weak(doc, "gpu", {"smoothness": made.probe("smoothness", "failed")})
@@ -335,7 +336,11 @@ def test_a_run_that_stopped_says_so(doc):
             instrument="simple",
         )
     ]
-    assert cell(doc, SMOOTH) == ("Not measured", "muted", [("Failed: out of memory", "warn")])
+    assert cell(doc, SMOOTH) == (
+        "Not measured",
+        "muted",
+        [("Failed: out of memory on JAX CPU", "warn")],
+    )
     for text in (section(doc), markdown(doc)):
         assert "Nothing has been measured yet." in text
         assert "Failed: out of memory" in text and "Killed at 512 GB" in text
@@ -414,8 +419,10 @@ def test_the_summary_counts_and_the_latest_findings(doc):
     }  # fmt: skip
     assert properties.badge([snap(doc)]) == "40 of 40 measured"
     first, *_, last = properties.findings(f)
-    assert first.startswith("Measured on 2026-12-20: “Returns a value” fails (unexpected) for ")
-    assert "and 7 more. 3 of 256 models" in first and last == "2 more findings in the table."
+    assert first.startswith(
+        "Measured on 2026-12-20: “Returns a value” fails (unexpected) on JAX GPU, for "
+    )
+    assert "and 6 more. 3 of 256 models" in first and last == "9 more findings in the table."
     # Only the newest day is a latest finding.
     weak(doc, probes={"smoothness": made.probe("smoothness")}, measured_at="2026-12-21T00:00:00Z")
     assert properties.findings(properties.facts(doc)) == [
@@ -426,8 +433,8 @@ def test_the_summary_counts_and_the_latest_findings(doc):
 def test_what_is_unknown_names_the_rows_without_a_record(doc):
     weak(doc, probes={"smoothness": made.probe("smoothness", "unsupported")})
     text = properties.unknown_text(properties.facts(doc))
-    assert text.startswith("No record for the default likelihood: Imaging, Delaunay pixels; ")
-    assert "1 check cannot be made." in text and properties.CAVEAT in text
+    assert text.startswith("No result for the default likelihood: Imaging, Delaunay pixels; ")
+    assert "not measured 5, cannot be checked 1." in text and properties.CAVEAT in text
 
 
 def test_there_is_no_overall_score(doc):
@@ -542,9 +549,203 @@ def test_producer_text_is_escaped(doc):
     page = gradients.glance_html(view, NOTES) + section(doc)
     md = "\n".join(gradients.glance_markdown(view, NOTES)) + "\n" + markdown(doc)
     assert "<img" not in page and "&lt;img" in page and "<img" not in md
-    assert "[a](" not in md.replace(f"/results/{bad}", "")
+    assert "[a](" not in md
     widths = {12: 0, 13: 0}
     for line in md.splitlines():
         if line.startswith("| "):
             widths[len(re.findall(r"(?<!\\)(?:\\\\)*\|", line))] += 1
     assert all(widths.values())
+
+
+# ---- the page never says more than the records ----
+
+
+def stable(*names, status="passed"):
+    return {name: made.probe(name, status) for name in names}
+
+
+def test_stable_is_never_pieced_together_from_two_set_ups(doc):
+    weak(doc, "gpu", stable("prior_finite"))
+    weak(doc, "cpu", stable("repeatability", "parameter_limits"))
+    word, tone, lines = cell(doc, STABLE)
+    assert (word, tone) == ("Not measured", "muted")
+    assert [text for text, _ in lines] == [
+        "returns a value",
+        "2 of 3 checks pass",
+        "JAX CPU",
+        "same answer twice",
+        "parameter limits",
+        "1 of 3 checks pass",
+        "JAX GPU",
+    ]
+    # One failure is enough, whatever else that record or another one leaves out.
+    weak(doc, "gpu", stable("prior_finite", status="failed"), id="b", setup_id="jax_gpu_b_fp64")
+    assert cell(doc, STABLE)[0] == "Not stable"
+
+
+@pytest.mark.parametrize("status", ["not_measured", "unsupported"])
+def test_a_record_where_nothing_ran_is_not_a_pass_or_a_measurement(doc, status):
+    weak(doc, probes={name: made.probe(name, status) for name in properties.CHECKS})
+    f = properties.facts(doc)
+    assert f.checked == 0 and properties.badge([snap(doc)]) == "0 of 40 measured"
+    assert properties.findings(f) == ["No check ran. The table says why."]
+    for text in (section(doc), markdown(doc)):
+        assert "every check that ran passes" not in text and "No check ran." in text
+        assert "0 of 40 rows have been checked" in text
+    assert properties.GLANCE_EMPTY in gradients.glance_html([snap(doc)], NOTES)
+    # A later day on which nothing ran does not hide the day that has a result.
+    weak(doc, "cpu", stable("prior_finite"), measured_at="2026-12-01T00:00:00Z")
+    assert properties.findings(properties.facts(doc)) == [
+        "Measured on 2026-12-01: every check that ran passes."
+    ]
+
+
+def test_every_set_up_keeps_its_own_class_label(doc):
+    probes = stable("smoothness")
+    secondary = {"class": "secondary"}
+    weak(doc, "cpu", probes, **secondary)
+    weak(doc, "gpu", probes, **secondary)
+    assert cell(doc, SMOOTH)[2] == [
+        ("JAX CPU, secondary", "warn"),
+        ("JAX GPU, secondary", "warn"),
+    ]
+    weak(doc, "gpu", probes, id="b", setup_id="jax_gpu_b_fp64")
+    assert cell(doc, SMOOTH)[2] == [
+        ("JAX CPU, secondary", "warn"),
+        ("JAX GPU", "muted"),
+        ("JAX GPU, secondary", "warn"),
+    ]
+
+
+def test_a_run_that_stopped_is_shown_beside_a_result(doc):
+    weak(doc, "gpu", stable("smoothness"))
+    doc["failures"] = [
+        failure(
+            measurement="properties",
+            likelihood={"dataset_type": "weak", "variant": "isothermal"},
+            instrument="simple",
+        )
+    ]
+    line = "Failed: out of memory on JAX CPU"
+    assert cell(doc, SMOOTH) == ("Smooth", "ok", [("JAX GPU", "muted"), (line, "warn")])
+    assert "Smooth (JAX GPU, " + line + ")" in "\n".join(
+        gradients.glance_markdown([snap(doc)], NOTES)
+    )
+    assert (
+        "1 run stopped without a result: Weak lensing, isothermal, Simulated (out of memory on "
+        "JAX CPU)." in properties.unknown_text(properties.facts(doc))
+    )
+
+
+def test_a_finding_names_the_backend_variant_and_size(doc):
+    failed = stable("smoothness", status="failed")
+    weak(doc, "gpu", failed, model_variant="triangle", regime="source_pixels_1500")
+    [text] = properties.findings(properties.facts(doc))
+    where = "on JAX GPU, triangle variant, source size source_pixels_1500, for Weak lensing"
+    assert where in text
+    assert cell(doc, SMOOTH)[0] == "Not measured"
+    # The same reason on another set-up is a finding of its own.
+    weak(doc, "cpu", failed, **{"class": "secondary"})
+    found = properties.findings(properties.facts(doc))
+    assert len(found) == 2 and "on JAX CPU, secondary, for Weak lensing" in found[0]
+
+
+def test_checks_a_record_leaves_out_are_still_unknown(doc):
+    weak(doc, probes=stable("smoothness"))
+    text = properties.unknown_text(properties.facts(doc))
+    assert "counted in each record: not measured 5." in text
+
+
+def test_a_hostile_evidence_path_cannot_leave_its_link(doc):
+    path = "results/a) [x](//e.invalid)|<b>\r\n# b"
+    probe = made.probe("smoothness", "failed", path=path, reason="one\rtwo\u2028three\x0bfour")
+    new = weak(doc, probes={"smoothness": probe})
+    old = made.earlier(new, smoothness="passed")
+    for r in (new, old):
+        r["evidence"]["path"] = path + r["status"]
+    made.add(doc, old)
+    md, html = markdown(doc), section(doc)
+    quoted = "/results/a%29%20%5Bx%5D%28//e.invalid%29%7C%3Cb%3E%0D%0A%23%20b"
+    for end in ("", "current", "superseded"):
+        assert f"{quoted}{end})" in md and f'{quoted}{end}">' in html
+    assert "[x](" not in md and "\r" not in md and "one two three four" in md
+    assert md.splitlines() == md.removesuffix("\n").split("\n")
+    # The paths the live capture uses are left exactly as they are.
+    plain_path = "results/imaging/mge/hst/jax_cpu_na_fp64/hpc_ral_cpu/gradient-1.5.json"
+    url = evidence._evidence_url(snap(doc), {"path": plain_path})
+    assert url.endswith(f"/{plain_path}")
+
+
+def test_markdown_has_every_link_and_row_that_html_has(doc):
+    probe = made.probe("smoothness", path="results/own.json")
+    new = weak(doc, probes={"smoothness": probe}, regime="source_pixels_1500")
+    made.add(doc, made.earlier(new, smoothness="failed"))
+    html, md = section(doc), markdown(doc)
+    base = f"https://github.com/PyAutoLabs/autolens_profiling/blob/{'a' * 40}"
+    assert f'{base}/results/own.json">evidence</a>' in html
+    assert f"[evidence]({base}/results/own.json)" in md
+    assert f'{base}/results/earlier/properties.json">earlier evidence</a>' in html
+    assert f"[earlier evidence]({base}/results/earlier/properties.json)" in md
+    assert html.count("<td>Default</td>") == md.count("| Default | Not measured |") == 40
+    line = next(x for x in md.splitlines() if x.startswith("| Weak lensing") and "Default" in x)
+    assert "another source size only" in line
+
+
+@pytest.mark.parametrize(
+    "status,text", [("not_measured", "not measured"), ("unsupported", "cannot be checked")]
+)
+def test_a_set_up_without_a_result_never_hides_one_that_has_it(doc, status, text):
+    weak(doc, "gpu", stable("smoothness"))
+    numba = {"setup": {"backend": "numba", "device": "cpu"}, "class": "secondary"}
+    other = weak(doc, "cpu", {"smoothness": made.probe("smoothness", status)}, **numba)
+    expected = (
+        "Smooth",
+        "ok",
+        [("JAX GPU", "muted"), (f"{text} on numba CPU, secondary", "muted")],
+    )
+    assert cell(doc, SMOOTH) == expected
+    if status == "not_measured":
+        other["properties"]["probes"] = stable("repeatability")
+        assert cell(doc, SMOOTH) == expected
+    # Two set-ups that would read the same are told apart by their set-up id and machine.
+    other.update(setup={"backend": "jax", "device": "gpu"}, setup_id="jax_gpu_b_fp64")
+    other["class"] = "optimal"
+    assert cell(doc, SMOOTH)[2][1][0].startswith(f"{text} on JAX GPU (jax_gpu_b, ")
+
+
+@pytest.mark.parametrize(
+    "value,text",
+    [(999.7, "999.7"), (0, "0"), (4200.0, "4,200"), (0.248, "0.248"), (2e-10, "2e-10")]
+    + [(-12345.6, "-12,346"), (100, "100"), (3.2e9, "3.2e+09"), (None, "not known")],
+)
+def test_numbers_keep_their_whole_digits(value, text):
+    assert properties._number(value) == text
+
+
+def test_a_value_and_its_limit_never_read_the_same_unless_they_are(doc):
+    def lines(value, tolerance):
+        probe = made.probe("smoothness", "failed", value=value, tolerance=tolerance)
+        return properties.measured_lines(probe)[:2]
+
+    assert lines(0.0100001, 0.01) == ["jump fraction: 0.0100001", "limit 0.01, smooth_v1"]
+    assert lines(1.00000001e-8, 1e-8) == [
+        "jump fraction: 1.00000001e-08",
+        "limit 1e-08, smooth_v1",
+    ]
+    assert lines(0.01, 0.01) == ["jump fraction: 0.01", "limit 0.01, smooth_v1"]
+
+
+def test_counts_and_grammar(doc):
+    counts = {"evaluations": 1234567, "failures": 1, "rejected": 0, "slow": 2345678}
+    probes = {"prior_finite": made.probe("prior_finite", "failed", counts=counts)}
+    weak(doc, probes=probes, **{"class": "secondary"})
+    html = section(doc)
+    assert "1 fault, 0 declined, of 1,234,567" in html and "slow: 2,345,678" in html
+    assert "0 of 1 record uses the optimal set-up; any other is labelled." in html
+
+
+def test_the_method_text_opens_with_the_shared_rule(doc):
+    for text in (section(doc), markdown(doc)):
+        assert text.index(properties.METHOD_RULE) < text.index("256 models drawn from the prior")
+        for check in properties.CHECKS.values():
+            assert check.method in text
