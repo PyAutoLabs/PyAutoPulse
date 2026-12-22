@@ -88,7 +88,8 @@ FAIL_CAVEAT = (
 ONE_POINT = "Each gradient was checked at one point in parameter space."
 USE_CAVEAT = (
     "“Use a gradient search?” follows mechanically from this one check at one point. "
-    "“Reasonable to try” does not prove that a likelihood suits gradient searches."
+    "“Reasonable to try” does not prove that a likelihood suits gradient searches. "
+    "It becomes “Not yet” when the likelihood failed its smoothness check."
 )
 
 
@@ -372,15 +373,22 @@ def row_result(row: Row, notes=(), instance: str = "") -> tuple[str, str, str]:
     return word, "warn", "; ".join(each)
 
 
-def use_gradient(row: Row) -> tuple[str, str]:
-    """``(answer, tone)``: a fixed translation of the row's recorded classes, nothing more."""
+def use_gradient(row: Row) -> tuple[str, str, str]:
+    """``(answer, tone, reason)``: a fixed translation of the row's recorded classes.
+
+    Human ruling, 2026-12-22: 'change it to "Not yet" when it isn't smooth'. It changes only
+    "Reasonable to try", and only a failed smoothness check does so.
+    """
     classes = {record_class(r) for r in row.current}
     if not classes:
-        return USE_NONE, "muted"
+        return USE_NONE, "muted", ""
     if len(classes) > 1:
-        return USE_OTHER, "warn"
+        return USE_OTHER, "warn", ""
     only = classes.pop()
-    return USE.get(only, USE_OTHER), WORDS[only][1]
+    reason = properties.not_smooth(row) if only == "agree" else ""
+    if reason:
+        only = "mismatch"
+    return USE.get(only, USE_OTHER), WORDS[only][1], reason
 
 
 def reasons(record, notes, instance: str) -> list[tuple[str, Note | None]]:
@@ -629,6 +637,8 @@ def method_lines(tolerances) -> list[str]:
         "“Likelihood” and “likelihood + gradient” are single calls after the first. The first "
         "call includes compiling. These differ from the speeds in the table above, which come from "
         "batches or numba.",
+        "A match is not advice to use a gradient search when the likelihood failed its smoothness "
+        "check: the table above then says “Not yet”.",
         "Error at every step size is not in the captured summary. Each record's evidence link "
         "has it.",
     ]
@@ -687,6 +697,7 @@ def glance_html(views, notes) -> str:
 
         def body(row: Row, key=key) -> str:
             word, tone, detail = row_result(row, notes, key)
+            use, use_tone, reason = use_gradient(row)
             return (
                 f'<tr data-row="{_e(row.key)}"><th scope="row">'
                 f"{_e(instrument_name(row.instrument))}</th>"
@@ -694,7 +705,7 @@ def glance_html(views, notes) -> str:
                 + properties.glance_cells(row)
                 + "".join(f'<td class="num">{_cost_html(row, d)}</td>' for d in DEVICES)
                 + f"<td>{_word(word, tone)}{_small(detail)}</td>"
-                f"<td>{_word(*use_gradient(row))}</td></tr>"
+                f"<td>{_word(use, use_tone)}{_small(reason)}</td></tr>"
             )
 
         out += [
@@ -1001,6 +1012,7 @@ def glance_markdown(views, notes) -> list[str]:
         body = []
         for row in found:
             word, _, detail = row_result(row, notes, key)
+            use, _, reason = use_gradient(row)
             body.append(
                 [
                     _text(likelihood_name(row.likelihood)),
@@ -1009,7 +1021,7 @@ def glance_markdown(views, notes) -> list[str]:
                     *properties.glance_markdown_cells(row),
                     *(_md_cost(row, d) for d in DEVICES),
                     f"{word} ({detail})" if detail else word,
-                    use_gradient(row)[0],
+                    f"{use} ({reason})" if reason else use,
                 ]
             )
         head = (

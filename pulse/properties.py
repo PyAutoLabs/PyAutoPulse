@@ -291,6 +291,30 @@ def setup_name(entry) -> str:
     return _joined(backend(entry), class_label(entry) if "class" in entry else "")
 
 
+def _name_among(entry, taken) -> str:
+    """The set-up's name, with its set-up id and host when another one has the same name."""
+    name = setup_name(entry)
+    if name in taken:
+        label = setup_browser.setup_label(entry.get("setup_id"))
+        name += f" ({_joined(label, str(entry.get('host_class')))})"
+    return name
+
+
+def not_smooth(row: Row) -> str:
+    """Why a gradient search is not advised: a failed smoothness check of the default likelihood.
+
+    Empty without one; an unclear check is no verdict. One failed set-up is enough, because
+    smoothness belongs to the likelihood. It is named when another set-up did not fail.
+    """
+    told = [(probes(r).get("smoothness", ABSENT).get("status"), r) for r in row.checked]
+    failed = [r for status, r in told if status == "failed"]
+    others = [r for status, r in told if status not in ("failed", *NOT_RUN)]
+    if not failed:
+        return ""
+    names = dict.fromkeys(_name_among(r, set(map(setup_name, others))) for r in failed)
+    return "the likelihood is not smooth" + (f" on {' and '.join(names)}" if others else "")
+
+
 def _setup_line(record) -> tuple[str, str]:
     return setup_name(record), "warn" if class_label(record) else "muted"
 
@@ -369,24 +393,25 @@ def glance(row: Row, column: Column) -> tuple[str, str, list[tuple[str, str]]]:
         shown = [r for r in shown if found in seen[id(r)]]
         word = FINDINGS[found][0] if worst == "failed" else word
     # Set-ups that say the same share one block of lines.
-    blocks: dict[tuple, dict] = {}
+    blocks: dict[tuple, list] = {}
     for r in shown:
-        blocks.setdefault(tuple(_own_lines(r, column, worst)), {})[_setup_line(r)] = None
+        blocks.setdefault(tuple(_own_lines(r, column, worst)), []).append(r)
+    empty = [(status, r) for status, r in judged if status in NOT_RUN and status != worst]
     names = {setup_name(r) for r in shown}
-    several = len(names) > 1 or any(s in NOT_RUN and s != worst for s, _ in judged)
     lines = []
-    for own, setups in blocks.items():
+    for own, records in blocks.items():
         # With several set-ups listed, say which of them have no limits.
-        where = f" on {' and '.join(name for name, _ in setups)}" if several else ""
+        others = [r for r in (*shown, *(r for _, r in empty)) if all(r is not x for x in records)]
+        where = ""
+        if others or len({setup_name(r) for r in records}) > 1:
+            taken = {setup_name(r) for r in others}
+            told = dict.fromkeys(_name_among(r, taken) for r in records)
+            where = f" on {' and '.join(told)}"
         lines += [(text + where if text == NO_LIMITS else text, tone) for text, tone in own]
-        lines += setups
-    for status, r in judged:
-        if status in NOT_RUN and status != worst:
-            name = setup_name(r)
-            if name in names:
-                name += f" ({_joined(setup_browser.setup_label(r.get('setup_id')), str(r.get('host_class')))})"
-            line = (f"{status_word(status)[0].lower()} on {name}", "muted")
-            lines += [] if line in lines else [line]
+        lines += dict.fromkeys(map(_setup_line, records))
+    for status, r in empty:
+        line = (f"{status_word(status)[0].lower()} on {_name_among(r, names)}", "muted")
+        lines += [] if line in lines else [line]
     return word, tone, [*lines, *dict.fromkeys(stopped)]
 
 

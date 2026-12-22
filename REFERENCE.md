@@ -705,6 +705,11 @@ nothing; a new project commit moves both.
   - "Use a gradient search?" is a fixed translation: Matches → Reasonable to try,
     Wrong here → Not yet, any other result → Not shown to work, no
     record → Unknown.
+    Human ruling, 2026-12-22: 'change it to "Not yet" when it isn't smooth'. So when a
+    current `smoothness` check of the default likelihood `failed`, on any set-up,
+    Reasonable to try becomes Not yet, with "the likelihood is not smooth" beneath; the
+    set-up is named if another did not fail. An unclear check changes nothing, nor do
+    other answers or the gradient result itself.
   - A row's answer uses only its `default` variant at the `standard` size. Other
     records stay in the detailed table, labelled. When the default solver
     replaced theirs (`point_solver_change`), the row reads "Not measured, older

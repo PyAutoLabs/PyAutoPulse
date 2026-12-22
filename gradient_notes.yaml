@@ -14,6 +14,10 @@
 # cpu_gpu_gap: optional; true names the note's rows under "CPU and GPU disagree".
 # accepted_by_human: true needs accepted_source, a link to the ruling. Name every
 #   instrument the ruling covered, so a likelihood added later never inherits it.
+#
+# Display ruling, 2026-12-22, for every likelihood: 'change it to "Not yet" when it isn't smooth'
+# (the "Use a gradient search?" answer, when the default likelihood failed its smoothness check;
+# applied by use_gradient in pulse/gradients.py).
 schema: 1
 notes:
   lens:

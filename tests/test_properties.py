@@ -3,6 +3,7 @@
 import copy
 import json
 import re
+from html import escape
 
 import property_records as made
 import pytest
@@ -944,3 +945,92 @@ def test_both_checks_are_named_when_neither_that_applies_passes(doc, status):
     assert any("returns a value" in t for t in texts)
     assert any("same answer twice" in t for t in texts)
     assert "0 of 2 checks that apply pass" in texts
+
+
+def test_two_hosts_with_one_name_say_which_has_no_limits(doc):
+    weak(doc, probes={n: made.probe(n) for n in STABLE.checks})
+    second = weak(doc, probes=without_limits(), host_class="hpc_other_gpu")
+    second["id"] += "-other"
+    word, _, lines = cell(doc, STABLE)
+    [note] = [text for text, _ in lines if text.startswith("no prior limits")]
+    assert word == "Stable" and note.startswith("no prior limits to test on JAX GPU (")
+    assert "hpc_other_gpu)" in note and "hpc_a100" not in note
+
+
+# ---- the gradient answer beside a likelihood that is not smooth ----
+
+
+def use_cells(doc):
+    """The last at-a-glance cell of the weak-lensing row, in HTML and in Markdown."""
+    html = gradients.glance_html([snap(doc)], NOTES)
+    start = html.index(f'<tr data-row="{escape(row(doc, *WEAK).key)}">')
+    line = html[start:].split("</tr>")[0]
+    [md] = [
+        text
+        for text in gradients.glance_markdown([snap(doc)], NOTES)
+        if text.startswith("| Weak lensing, isothermal |")
+    ]
+    return line.rsplit("<td>", 1)[1], md.split(" | ")[-1].rstrip(" |")
+
+
+def test_a_failed_smoothness_check_turns_the_advice_to_not_yet(doc):
+    assert gradients.use_gradient(row(doc, *WEAK)) == ("Reasonable to try", "ok", "")
+    before = gradients.section_html([snap(doc)], NOTES)
+    page = board.render_html([snap(doc)], NOW, campaign_data=DATA)
+    weak(doc, probes=stable("smoothness", status="failed"))
+    html, md = use_cells(doc)
+    assert plain(html).split() == "Not yet the likelihood is not smooth".split()
+    assert md == "Not yet (the likelihood is not smooth)"
+    # The style is that of any other "Not yet", and the gradient result itself does not change.
+    assert gradients.use_gradient(row(doc, *WEAK))[1] == gradients.WORDS["mismatch"][1]
+    assert gradients.row_result(row(doc, *WEAK), NOTES, "lens")[0] == "Matches"
+    assert gradients.section_html([snap(doc)], NOTES) == before
+    # No other place on the page still gives this row the old advice.
+    after = board.render_html([snap(doc)], NOW, campaign_data=DATA)
+    assert after.count("Reasonable to try") == page.count("Reasonable to try") - 1
+
+
+@pytest.mark.parametrize("status", ["passed", "inconclusive", "not_measured", "unsupported"])
+def test_only_a_failed_smoothness_check_changes_the_advice(doc, status):
+    before = use_cells(doc)
+    probe = made.probe("smoothness", status)
+    if status == "inconclusive":
+        probe["counts"].update(directions_smooth=1, directions_rough=2)
+    weak(doc, probes={"smoothness": probe})
+    assert use_cells(doc) == before
+
+
+@pytest.mark.parametrize("other", [{"model_variant": "triangle"}, {"regime": "source_pixels_1500"}])
+def test_another_variant_or_size_does_not_change_the_advice(doc, other):
+    before = use_cells(doc)
+    weak(doc, probes=stable("smoothness", status="failed"), **other)
+    assert use_cells(doc) == before
+
+
+def test_a_superseded_failure_does_not_change_the_advice(doc):
+    before = use_cells(doc)
+    new = weak(doc, probes=stable("smoothness"))
+    made.add(doc, made.earlier(new, smoothness="failed"))
+    assert use_cells(doc) == before
+
+
+@pytest.mark.parametrize("answer", ["Not yet", "Not shown to work"])
+def test_an_answer_that_is_already_negative_keeps_its_word_and_reason(doc, answer):
+    key = next(
+        (*r.likelihood, r.instrument)
+        for r in rows(doc)
+        if gradients.use_gradient(r)[0] == answer and r.speed("gpu")
+    )
+    before = gradients.use_gradient(row(doc, *key))
+    base = row(doc, *key).speed("gpu")
+    made.add(doc, made.record(base, stable("smoothness", status="failed")))
+    assert gradients.use_gradient(row(doc, *key)) == before and before[2] == ""
+
+
+@pytest.mark.parametrize("other", ["passed", "inconclusive"])
+def test_one_failed_set_up_is_enough_and_is_named(doc, other):
+    weak(doc, "gpu", stable("smoothness", status=other))
+    weak(doc, "cpu", stable("smoothness", status="failed"))
+    reason = "the likelihood is not smooth on JAX CPU"
+    assert gradients.use_gradient(row(doc, *WEAK))[::2] == ("Not yet", reason)
+    assert use_cells(doc)[1] == f"Not yet ({reason})"
