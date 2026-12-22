@@ -5,7 +5,7 @@ import copy
 from pulse import catalogue, evidence
 
 FAULT = "3 of 256 models drawn from the prior returned a value that is not a number"
-ROUGH = "The value changes suddenly in 61 of 246 steps"
+ROUGH = "The value is not smooth in 61 of 246 steps"
 #: Statuses by check for each kind of row, in turn: well behaved, rough, partly checked, numba.
 KINDS = (
     {},

@@ -113,7 +113,7 @@ CHECKS = {
         "smooth",
         "246 evaluations: 41 points along each of three directions, in a wide and a narrow window. "
         "It measures how far points depart from a smooth curve through their neighbours. It fails "
-        "for a jump, a kink, a narrow spike, roughness or a flat slice. A feature narrower than the "
+        "for a jump, a kink, a narrow spike, scatter or a flat slice. A feature narrower than the "
         "spacing can be missed.",
     ),
     "mock_truth": Check(
@@ -173,9 +173,9 @@ FINDINGS = {
 }
 DIRECTIONS = {"directions_smooth": "smooth", **{k: v[2] for k, v in FINDINGS.items()}}
 FINDING_KEY = (
-    "“Jumps”, “Rough” and “Flat” say what a smoothness check that failed found: a jump, kink or "
-    "spike, roughness throughout, or no change at all. The most serious one is shown. “Not smooth” means "
-    "the producer did not say which."
+    "A smoothness check that failed says what it found, the most serious first. “Jumps”: the value "
+    "breaks suddenly. “Rough”: a kink, a narrow spike or scatter. “Flat”: the value does not "
+    "change. “Not smooth” means the producer did not say which."
 )
 COUNT_KEY = (
     "“Faults” are numerical errors, such as a result that is not a number. “Declined” models are "

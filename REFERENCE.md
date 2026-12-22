@@ -415,6 +415,7 @@ repeat, is it finite, is it smooth. The ordinary v3 record rules apply, plus:
   and together cannot exceed `evaluations`. Other named counts are allowed. A
   `smoothness` probe may give `directions_smooth`, `directions_jump`,
   `directions_rough` and `directions_flat`: how many tested directions were each.
+  A jump is a sudden break in the value; a kink, a narrow spike or scatter is rough.
   They are optional; the board uses them to say what a check found.
 - `tolerance` (non-negative) and `threshold_id` say what the producer compared
   with. A `null` number needs a reason in the `unknowns` of the same object.

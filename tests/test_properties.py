@@ -229,6 +229,7 @@ def test_direction_counts_are_shown_in_words(doc):
         assert "directions jump" not in text and "directions_jump" not in text
     assert properties._e(properties.FINDING_KEY) in section(doc)
     assert properties.FINDING_KEY in markdown(doc)
+    assert "“Rough”: a kink, a narrow spike or scatter." in properties.FINDING_KEY
 
 
 def test_the_worst_finding_wins_between_set_ups(doc):
