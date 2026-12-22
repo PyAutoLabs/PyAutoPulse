@@ -697,7 +697,7 @@ nothing; a new project commit moves both.
     settled**, any `zero` is **Flat steps**; no classes is **Not checked**. When
     CPU and GPU classes differ, the row says so and gives both.
   - "Use a gradient search?" is a fixed translation: Matches → Reasonable to try,
-    Wrong here → Not until fixed, any other result → Not shown to work, no
+    Wrong here → Not yet, any other result → Not shown to work, no
     record → Unknown.
   - A row's answer uses only its `default` variant at the `standard` size. Other
     records stay in the detailed table, labelled. When the default solver
@@ -756,12 +756,15 @@ list of:
 
 - `id`; `likelihood`: `dataset_type` and `variant` (text or a list), and
   optionally `instrument` (text or a list), `device` (`cpu` or `gpu`) and
-  `model_variant`.
+  `model_variant`. A list of these blocks covers several. A ruling names every
+  instrument it covered, so a likelihood added later never inherits it.
 - `applies_to_class`: `agree`, `mismatch`, `zero` or `no_plateau`. The note
   applies to a current gradient record only while it has this class, so a new
   measurement drops a note it no longer fits.
 - `label` (optional): only `Not smooth`, which replaces "Not settled".
 - `note`, `evidence` (https links) and `recorded_on` (a date).
+- `cause_known`: `true` only when a linked record establishes the cause for every
+  row the note covers. Rows under a `false` note are listed as still unknown.
 - `accepted_by_human`: `true` or `false`; `true` also needs `accepted_source`, a
   link to the ruling.
 

@@ -1,6 +1,7 @@
 """The at-a-glance table and the Gradients section: rows, words, reasons, notes and layout."""
 
 import copy
+import dataclasses
 import json
 import re
 from collections import Counter
@@ -85,17 +86,17 @@ def test_the_captured_evidence_gives_the_audited_counts(doc):
     assert len({r.likelihood for r in f.rows}) == 23
     assert f.optimal == {"cpu": (12, 37), "gpu": (34, 40)}
     assert f.record_words == {
-        "Not smooth": 41,
+        "Not smooth": 42,
         "Matches": 12,
         "Wrong here": 11,
-        "Not settled": 9,
+        "Not settled": 8,
         "Flat steps": 4,
     }
     assert f.words == {
-        "Not smooth": 21,
+        "Not smooth": 22,
         "Matches": 6,
         "Wrong here": 5,
-        "Not settled": 5,
+        "Not settled": 4,
         "CPU and GPU differ": 1,
         "Flat steps": 1,
         "Not measured": 1,
@@ -228,7 +229,7 @@ def test_a_record_without_a_block_still_renders(doc):
     "key,word,use",
     [
         (("weak", "isothermal", "simple"), "Matches", "Reasonable to try"),
-        (("imaging", "mge", "hst"), "Wrong here", "Not until fixed"),
+        (("imaging", "mge", "hst"), "Wrong here", "Not yet"),
         (("imaging", "delaunay", "hst"), "Not smooth", "Not shown to work"),
         (("imaging", "rectangular", "ao"), "Not smooth", "Not shown to work"),
         (("interferometer", "rectangular", "sma"), "Not settled", "Not shown to work"),
@@ -337,8 +338,96 @@ def test_every_committed_note_is_in_use_and_sourced(doc):
     rough = next(n for n in NOTES if n.id == "delaunay-triangle-flips")
     assert rough.accepted_by_human and rough.accepted_source
     assert [n.id for n in NOTES if n.accepted_by_human] == [rough.id]
-    rectangular = next(n for n in NOTES if n.id == "rectangular-rough")
-    assert "nobody has ruled" in rectangular.note
+    assert rough.accepted_source.endswith("#L306")
+    rectangular = [n for n in NOTES if n.id.startswith("rectangular-")]
+    assert rectangular and all("nobody has ruled" in n.note for n in rectangular)
+
+
+def test_the_accepted_ruling_covers_only_what_was_measured_then(doc):
+    rough = next(n for n in NOTES if n.id == "delaunay-triangle-flips")
+    before = [r for r in gradient_records(doc, "delaunay") if r["measured_at"] < "2026-11-03"]
+    for r in gradient_records(doc, "delaunay"):
+        expected = r in before and gradients.record_class(r) == "no_plateau"
+        assert rough.applies("lens", r) is expected
+    # A new likelihood or instrument starts without the ruling; a covered row keeps it.
+    record = copy.deepcopy(records(doc, "datacube", "delaunay", "alma")[0])
+    record.update(measured_at="2027-01-01T00:00:00Z", release_pin="2027.1.1.1")
+    assert rough.applies("lens", record)
+    record["instrument"] = "jvla"
+    assert not rough.applies("lens", record)
+    record.update(instrument="hst", likelihood={"dataset_type": "imaging", "variant": "new"})
+    assert not rough.applies("lens", record)
+    [hard] = records(doc, "multi_galaxy_hard", "delaunay", "hst")
+    [note] = gradients.notes_for(hard, NOTES, "lens")
+    assert not note.accepted_by_human and "matches at very small steps" in note.note
+
+
+def gradient_records(doc, prefix):
+    return [
+        r
+        for r in doc["records"]
+        if r["measurement"] == "gradient" and r["likelihood"]["variant"].startswith(prefix)
+    ]
+
+
+def test_every_rectangular_row_has_its_own_result(doc):
+    def text(*key):
+        found = {n for r in records(doc, *key) for n, _ in gradients.reasons(r, NOTES, "lens")}
+        assert len(found) == 1
+        return found.pop()
+
+    for key in (("imaging", "hst"), ("imaging", "euclid"), ("group", "euclid")):
+        assert "matches only at the very smallest steps" in text(key[0], "rectangular", key[1])
+    assert "0.6% to 20% off" in text("imaging", "rectangular", "ao")
+    assert "2% to 3% off" in text("imaging", "rectangular", "jwst")
+    assert "7% off in the third" in text("multi_galaxy", "rectangular", "hst")
+
+
+def test_the_cards_name_unknown_causes_and_later_fixes(doc):
+    card = dict(gradients.cards(gradients.facts(doc, NOTES, "lens")))
+    unknown = card["What is still unknown"]
+    assert "CPU and GPU get different results: Group, Delaunay pixels." in unknown
+    assert "Imaging, Delaunay pixels (JWST);" in unknown
+    assert "Interferometer, Delaunay pixels (SMA, JVLA)" in unknown
+    assert "Imaging, Gaussian light (MGE) (Adaptive optics, Euclid, JWST)" in unknown
+    assert "Point source, image plane" not in unknown
+    old = card["How old is this?"]
+    assert "landed since 73 of these 77 records" in old and "not known" in old
+    for r in doc["records"]:
+        r["release_pin"] = "2026.12.17.1"
+    card = dict(gradients.cards(gradients.facts(doc, NOTES, "lens")))
+    assert "landed" not in card["How old is this?"]
+
+
+def test_the_older_error_is_explained_before_the_table(doc):
+    html = gradients.section_html([snap(doc)], NOTES)
+    md = "\n".join(gradients.section_markdown([snap(doc)], NOTES))
+    assert html.count("“Error” is") == md.count("“Error” is") == 1
+    assert html.index("“Error” is") < html.index('gradient-table"')
+    assert md.index("“Error” is") < md.index("| Likelihood |")
+
+
+def test_a_cost_from_a_set_up_that_is_not_optimal_is_labelled(doc):
+    delaunay = row(doc, "imaging", "delaunay", "hst")
+    assert "secondary" in gradients._cost_html(delaunay, "cpu")
+    assert gradients._md_cost(delaunay, "cpu").endswith("×, secondary")
+    assert "optimal" not in gradients._cost_html(delaunay, "gpu")
+    assert "secondary" not in gradients._cost_html(delaunay, "gpu")
+
+
+@pytest.mark.parametrize("cost", [0.5, 11.6, 6999, 7001, 8e6, 3e12])
+def test_the_cost_chart_draws_any_ratio(doc, cost):
+    records(doc, "weak", "isothermal", "simple")[0]["gradient"]["grad_over_forward"] = cost
+    chart = gradients._cost_chart(gradients.rows(doc))
+    marks = [float(v) for v in re.findall(r' (?:cx|x)="([\d.]+)"', chart)]
+    assert marks and max(marks) <= 640
+    assert chart.count("<line") <= 9
+
+
+def test_note_text_makes_no_markdown_link(doc):
+    notes = [dataclasses.replace(n, note="See [here](https://example.invalid/x).") for n in NOTES]
+    md = "\n".join(gradients.section_markdown([snap(doc)], notes))
+    assert "[here](" not in md and r"\[here\](" in md
 
 
 def test_a_note_stops_applying_when_the_class_changes(doc):
@@ -375,6 +464,7 @@ GOOD = {
     "note": "It is rough.",
     "evidence": ["https://example.invalid/a"],
     "recorded_on": "2026-11-02",
+    "cause_known": False,
     "accepted_by_human": False,
 }
 
@@ -389,7 +479,7 @@ def _notes(root, item=None, **changes):
 def test_a_minimal_note_loads(tmp_path):
     assert gradients.load_notes(tmp_path) == []
     [note] = _notes(tmp_path)
-    assert note.label == "Not smooth" and note.dataset_types == ("imaging",)
+    assert note.label == "Not smooth" and note.selectors[0].dataset_types == ("imaging",)
     assert _notes(tmp_path, accepted_by_human=True, accepted_source="https://example.invalid/r")
 
 
@@ -406,6 +496,9 @@ def test_a_minimal_note_loads(tmp_path):
         ({"evidence": ["javascript:alert(1)"]}, "https link"),
         ({"evidence": ['https://x.invalid/"><script>']}, "https link"),
         ({"recorded_on": "yesterday"}, "recorded_on"),
+        ({"cause_known": ...}, "missing"),
+        ({"cause_known": "no"}, "cause_known"),
+        ({"likelihood": []}, "likelihood"),
         ({"accepted_by_human": "yes"}, "accepted_by_human"),
         ({"accepted_by_human": True}, "accepted_source"),
         ({"accepted_source": "https://example.invalid"}, "accepted_source"),

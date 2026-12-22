@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -40,7 +41,10 @@ WORDS = {
     None: ("Not checked", "warn", "This record carries no result for each direction."),
 }
 NOT_MEASURED = "Not measured"
-USE = {"agree": "Reasonable to try", "mismatch": "Not until fixed"}
+USE = {"agree": "Reasonable to try", "mismatch": "Not yet"}
+#: Releases measured before later gradient fixes (PyAutoArray#672, PyAutoGalaxy#862); from
+#: PyAutoMind draft/feature/pyautobrain/adaptation_pulse_insight_epic.md.
+BEFORE_FIXES = ("2026.10.25.1",)
 USE_OTHER = "Not shown to work"
 USE_NONE = "Unknown"
 #: The only label a note may add, and the class it may add it to.
@@ -83,7 +87,7 @@ INSTRUMENTS = {
     "jwst": "JWST",
     "sma": "SMA",
     "alma": "ALMA",
-    "alma_high": "ALMA, high resolution",
+    "alma_high": "ALMA high resolution",
     "jvla": "JVLA",
     "simple": "Simulated",
 }
@@ -103,39 +107,53 @@ USE_CAVEAT = (
 
 
 @dataclass(frozen=True)
+class Selector:
+    """The likelihoods, and optionally the instruments and set-ups, that a note covers."""
+
+    dataset_types: tuple[str, ...]
+    variants: tuple[str, ...]
+    instruments: tuple[str, ...] = ()
+    device: str | None = None
+    model_variant: str | None = None
+
+    def matches(self, record: dict) -> bool:
+        likelihood = record.get("likelihood") or {}
+        return (
+            likelihood.get("dataset_type") in self.dataset_types
+            and likelihood.get("variant") in self.variants
+            and (not self.instruments or record.get("instrument") in self.instruments)
+            and self.device in (None, _device(record))
+            and self.model_variant in (None, record.get("model_variant"))
+        )
+
+
+@dataclass(frozen=True)
 class Note:
     """One hand-maintained reason, and exactly which records it may explain."""
 
     id: str
     instance: str
-    dataset_types: tuple[str, ...]
-    variants: tuple[str, ...]
+    selectors: tuple[Selector, ...]
     applies_to_class: str
     note: str
     evidence: tuple[str, ...]
     recorded_on: str
+    cause_known: bool
     accepted_by_human: bool
     accepted_source: str | None = None
     label: str | None = None
-    instruments: tuple[str, ...] = ()
-    device: str | None = None
-    model_variant: str | None = None
 
     def applies(self, instance: str, record: dict) -> bool:
-        likelihood = record.get("likelihood") or {}
         return (
             instance == self.instance
-            and likelihood.get("dataset_type") in self.dataset_types
-            and likelihood.get("variant") in self.variants
-            and (not self.instruments or record.get("instrument") in self.instruments)
-            and self.device in (None, _device(record))
-            and self.model_variant in (None, record.get("model_variant"))
+            and any(s.matches(record) for s in self.selectors)
             and record_class(record) == self.applies_to_class
         )
 
 
 _NOTE_REQUIRED = {
-    "id", "likelihood", "applies_to_class", "note", "evidence", "recorded_on", "accepted_by_human",
+    "id", "likelihood", "applies_to_class", "note", "evidence", "recorded_on", "cause_known",
+    "accepted_by_human",
 }  # fmt: skip
 _NOTE_KEYS = _NOTE_REQUIRED | {"label", "accepted_source"}
 _SELECTOR_KEYS = {"dataset_type", "variant", "instrument", "device", "model_variant"}
@@ -163,21 +181,36 @@ def _keys(block, required, allowed, where) -> None:
         raise ValueError(f"{where}: missing {missing}, unknown {extra}")
 
 
+def _parse_selector(block, where: str) -> Selector:
+    _keys(block, {"dataset_type", "variant"}, _SELECTOR_KEYS, where)
+    dataset_types = _strings(block["dataset_type"], f"{where}.dataset_type")
+    unknown = sorted(set(dataset_types) - catalogue.DATASET_TYPES)
+    if unknown:
+        raise ValueError(f"{where}.dataset_type: unknown {unknown}")
+    if block.get("device") not in (None, *DEVICES):
+        raise ValueError(f"{where}.device: must be one of {list(DEVICES)}")
+    if "model_variant" in block:
+        _strings([block["model_variant"]], f"{where}.model_variant")
+    return Selector(
+        dataset_types=dataset_types,
+        variants=_strings(block["variant"], f"{where}.variant"),
+        instruments=(
+            _strings(block["instrument"], f"{where}.instrument") if "instrument" in block else ()
+        ),
+        device=block.get("device"),
+        model_variant=block.get("model_variant"),
+    )
+
+
 def _parse_note(instance: str, item, where: str) -> Note:
     _keys(item, _NOTE_REQUIRED, _NOTE_KEYS, where)
     if not isinstance(item["id"], str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", item["id"]):
         raise ValueError(f"{where}.id: must be lower-case words joined by hyphens")
     where = f"note {item['id']!r}"
-    chosen = item["likelihood"]
-    _keys(chosen, {"dataset_type", "variant"}, _SELECTOR_KEYS, f"{where}.likelihood")
-    dataset_types = _strings(chosen["dataset_type"], f"{where}.likelihood.dataset_type")
-    unknown = sorted(set(dataset_types) - catalogue.DATASET_TYPES)
-    if unknown:
-        raise ValueError(f"{where}.likelihood.dataset_type: unknown {unknown}")
-    if chosen.get("device") not in (None, *DEVICES):
-        raise ValueError(f"{where}.likelihood.device: must be one of {list(DEVICES)}")
-    if "model_variant" in chosen:
-        _strings([chosen["model_variant"]], f"{where}.likelihood.model_variant")
+    chosen = item["likelihood"] if isinstance(item["likelihood"], list) else [item["likelihood"]]
+    if not chosen:
+        raise ValueError(f"{where}.likelihood: must not be empty")
+    selectors = tuple(_parse_selector(block, f"{where}.likelihood") for block in chosen)
     if item["applies_to_class"] not in sorted(catalogue.FD_CLASSES):
         raise ValueError(f"{where}.applies_to_class: must be one of {sorted(catalogue.FD_CLASSES)}")
     label = item.get("label")
@@ -193,28 +226,22 @@ def _parse_note(instance: str, item, where: str) -> Note:
         recorded = dt.date.fromisoformat(str(item["recorded_on"])).isoformat()
     except ValueError:
         raise ValueError(f"{where}.recorded_on: must be a date, YYYY-MM-DD") from None
+    for key in ("cause_known", "accepted_by_human"):
+        if not isinstance(item[key], bool):
+            raise ValueError(f"{where}.{key}: must be true or false")
     accepted = item["accepted_by_human"]
-    if not isinstance(accepted, bool):
-        raise ValueError(f"{where}.accepted_by_human: must be true or false")
     if accepted != ("accepted_source" in item):
         raise ValueError(f"{where}.accepted_source: needed exactly when accepted_by_human is true")
     return Note(
         id=item["id"],
         instance=instance,
-        dataset_types=dataset_types,
-        variants=_strings(chosen["variant"], f"{where}.likelihood.variant"),
-        instruments=(
-            _strings(chosen["instrument"], f"{where}.likelihood.instrument")
-            if "instrument" in chosen
-            else ()
-        ),
-        device=chosen.get("device"),
-        model_variant=chosen.get("model_variant"),
+        selectors=selectors,
         applies_to_class=item["applies_to_class"],
         label=label,
         note=" ".join(item["note"].split()),
         evidence=tuple(_link(v, f"{where}.evidence") for v in item["evidence"]),
         recorded_on=recorded,
+        cause_known=item["cause_known"],
         accepted_by_human=accepted,
         accepted_source=(
             _link(item["accepted_source"], f"{where}.accepted_source") if accepted else None
@@ -585,9 +612,20 @@ class Facts:
     agreeing: list[str]
     unmeasured: list[str]
     differing: list[str]
+    unexplained: list[str]
     releases: Counter
     first: str
     last: str
+
+
+def _places(chosen: list[Row], every: list[Row]) -> list[str]:
+    """Rows as text by likelihood; instruments are named only when some of them are left out."""
+    out = []
+    for key in dict.fromkeys(r.likelihood for r in chosen):
+        names = [instrument_name(r.instrument) for r in chosen if r.likelihood == key]
+        whole = len(names) == sum(r.likelihood == key for r in every)
+        out.append(likelihood_name(key) + ("" if whole else f" ({', '.join(names)})"))
+    return out
 
 
 def facts(doc, notes, instance: str) -> Facts:
@@ -620,6 +658,16 @@ def facts(doc, notes, instance: str) -> Facts:
         agreeing=[n for n in names(lambda r, w: w == "Matches") if n not in not_all],
         unmeasured=names(lambda r, w: w == NOT_MEASURED),
         differing=names(lambda r, w: w in ("CPU and GPU differ", "Results differ")),
+        unexplained=_places(
+            [
+                row
+                for row in found
+                if any(
+                    not n.cause_known for r in row.current for n in notes_for(r, notes, instance)
+                )
+            ],
+            found,
+        ),
         releases=Counter(str(r.get("release_pin") or "not recorded") for r in records),
         first=dates[0] if dates else "",
         last=dates[-1] if dates else "",
@@ -650,21 +698,30 @@ def cards(f: Facts) -> list[tuple[str, str]]:
     if f.unmeasured:
         unknown.append(f"No gradient for the default likelihood: {'; '.join(f.unmeasured)}.")
     if f.differing:
-        unknown.append(f"CPU and GPU do not give the same answer: {'; '.join(f.differing)}.")
+        unknown.append(f"CPU and GPU get different results: {'; '.join(f.differing)}.")
+    if f.unexplained:
+        unknown.append(f"The cause is not confirmed: {'; '.join(f.unexplained)}.")
     if f.unlabelled:
         unknown.append(
             f"{_plural(f.unlabelled, 'record')} did not pass and "
             f"{'has' if f.unlabelled == 1 else 'have'} no recorded cause."
         )
     unknown.append(ONE_POINT)
+    before = sum(f.releases[r] for r in BEFORE_FIXES)
+    fixes = (
+        f"Gradient fixes have landed since {before} of these {len(f.records)} records were "
+        "measured. No newer measurement has replaced them, so whether the fixes change any result "
+        "is not known."
+        if before
+        else "A later release can change a result."
+    )
     releases = ", ".join(f"{n} on release {r}" for r, n in sorted(f.releases.items()))
     return [
         ("Where they agree", f"{'; '.join(f.agreeing)}." if f.agreeing else "None yet."),
         ("What is still unknown", " ".join(unknown)),
         (
             "How old is this?",
-            f"Measured from {f.first} to {f.last}: {releases}. "
-            "A later release can change a result.",
+            f"Measured from {f.first} to {f.last}: {releases}. {fixes}",
         ),
     ]
 
@@ -673,8 +730,9 @@ GLANCE_NOTES = (
     "Speed is the time for one likelihood evaluation, from the optimal set-up where one is "
     "measured. For a numba "
     "set-up, CPU speed is the Est. 12 CPU value from Profiling Timings. A JAX set-up already uses "
-    "several cores, so its measured time is shown and not divided. GPU speed is per evaluation in "
-    "a batch.",
+    "several cores, so its measured time is shown and not divided.",
+    "JAX speeds, on CPU as well as GPU, are per likelihood in a batch. Gradient cost comes from "
+    "single calls, so do not multiply the two columns.",
     "Gradient cost is how many times longer the likelihood and its gradient take together than "
     "the same set-up without the gradient.",
     "Results from a set-up that is not the optimal one say so. " + USE_CAVEAT,
@@ -692,6 +750,12 @@ WORD_KEY = (
 )
 
 
+ERROR_NOTE = (
+    "“Error” is the largest one from an older check that used two large steps. It does not decide "
+    "the result, so a gradient that matches can still show a large error."
+)
+
+
 def method_lines(tolerances) -> list[str]:
     limit = ", ".join(f"1 part in {1 / t:,.0f}" for t in sorted(tolerances)) or "the set limit"
     return [
@@ -702,8 +766,6 @@ def method_lines(tolerances) -> list[str]:
         "“Likelihood” and “likelihood + gradient” are single calls after the first. The first "
         "call includes compiling. These differ from the speeds in the table above, which come from "
         "batches or numba.",
-        "“Error” is the largest one from an older check that used two large steps. It does not "
-        "decide the result, so a gradient that matches can still show a large error.",
         "Error at every step size is not in the captured summary. Each record's evidence link "
         "has it.",
     ]
@@ -948,7 +1010,8 @@ def _cost_chart(items: list[Row]) -> str:
     if not groups:
         return ""
     top = max(_block(r)["grad_over_forward"] for rs in groups.values() for r in rs)
-    step = next(s for s in (1, 2, 5, 10, 20, 50, 100, 1000, 10**6) if top / s <= 7)
+    step = next((s for s in (1, 2, 5, 10, 20, 50, 100, 1000) if top / s <= 7), None)
+    step = step or 10 ** math.ceil(math.log10(top / 7))
     end = step * (int(top // step) + 1)
     height = 34 + 22 * len(groups)
 
@@ -1003,15 +1066,16 @@ def cost_line(records) -> str:
 
 
 def _note_scope(note: Note, records, instance: str) -> str:
-    """Where a note is in use now, by likelihood."""
-    keys = [setup_browser.likelihood_key(r) for r in records if note.applies(instance, r)]
-    parts = ["; ".join(dict.fromkeys(map(likelihood_name, keys)))]
-    if note.instruments:
-        parts.append(", ".join(map(instrument_name, note.instruments)))
-    if note.device:
-        parts.append(f"{note.device.upper()} only")
-    if note.model_variant:
-        parts.append(f"{note.model_variant} variant")
+    """The likelihoods and instruments a note is in use for now."""
+    used = [r for r in records if note.applies(instance, r)]
+    found: dict[str, dict] = {}
+    for r in used:
+        name = likelihood_name(setup_browser.likelihood_key(r))
+        found.setdefault(name, {})[instrument_name(r.get("instrument"))] = None
+    parts = ["; ".join(f"{name} ({', '.join(where)})" for name, where in found.items())]
+    parts += [f"{d.upper()} only" for d in DEVICES if all(s.device == d for s in note.selectors)]
+    variants = {s.model_variant for s in note.selectors} - {None}
+    parts += [f"{v} variant" for v in sorted(variants)]
     return " · ".join(parts)
 
 
@@ -1108,7 +1172,7 @@ def section_html(views, notes) -> str:
         )
         shown = [r for r in f.rows if r.gradients or r.runtime or r.failures]
         out += [
-            "<h3>Every record</h3>",
+            f"<h3>Every record</h3><p>{_e(ERROR_NOTE)}</p>",
             _filter_html(shown),
             _grouped(
                 shown, head, 9, lambda row, v=view: _detail_row(v, row, notes), "gradient-table"
@@ -1135,6 +1199,11 @@ def badge(views) -> str | None:
 
 def _md(value) -> str:
     return html.escape(str(value), quote=False).replace("|", "\\|").replace("\n", " ")
+
+
+def _plain(text: str) -> str:
+    """Hand-written text with its square brackets escaped, so Markdown makes no link of it."""
+    return re.sub(r"([\[\]])", r"\\\1", text)
 
 
 def _md_table(head, body, numeric=()) -> list[str]:
@@ -1225,7 +1294,7 @@ def _md_record(snapshot, row: Row, r, notes) -> list[str]:
         times(_block(r).get("grad_over_forward")),
         error_text(error),
         _joined(result(r, notes, key)[0], directions(r)),
-        " ".join(text for text, _ in reasons(r, notes, key)),
+        _plain(" ".join(text for text, _ in reasons(r, notes, key))),
         _md_measured(snapshot, r),
     ]
 
@@ -1277,7 +1346,7 @@ def section_markdown(views, notes) -> list[str]:
             "Likelihood", "Instrument", "Set-up", "Likelihood time", "Likelihood + gradient",
             "Cost", "Error (older check)", "Result", "Why", "Measured",
         )  # fmt: skip
-        out += ["<details><summary>Every gradient record</summary>", ""]
+        out += [ERROR_NOTE, "", "<details><summary>Every gradient record</summary>", ""]
         out += [*_md_table(head, body, (3, 4, 5, 6)), "</details>", ""]
         used = _used_notes(notes, f.records, key)
         if used:
@@ -1290,7 +1359,7 @@ def section_markdown(views, notes) -> list[str]:
                 )
                 links = ", ".join(f"[source {i}]({u})" for i, u in enumerate(n.evidence, 1))
                 out.append(
-                    f"- {_md(n.note)}{ruling} Applies to: {_md(_note_scope(n, f.records, key))}. "
+                    f"- {_md(_plain(n.note))}{ruling} Applies to: {_md(_note_scope(n, f.records, key))}. "
                     f"Recorded {n.recorded_on}: {links}."
                 )
             out.append("")
