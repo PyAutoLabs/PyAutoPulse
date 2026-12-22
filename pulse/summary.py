@@ -55,7 +55,7 @@ AXIS_UNITS = {
 STATUSES = {"drifted", "improved", "flat", "insufficient"}
 HARDWARE = ("device", "backend", "precision", "host")
 # Where a v3 record ran (provenance, never identity). Laptop/local-GPU rows are
-# never ``current``; ``hardware()`` reports the class beside the identity.
+# never ``current`` unless they are ``properties`` records (not timings); ``hardware()`` reports the class beside the identity.
 HOST_CLASSES = ("hpc_ral_cpu", "hpc_a100", "local_laptop", "local_gpu")
 LOCAL_HOST_CLASSES = ("local_laptop", "local_gpu")
 

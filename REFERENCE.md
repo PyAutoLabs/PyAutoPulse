@@ -241,7 +241,7 @@ setup, selects no fastest row and computes no ratio.
 | `setup.threads` | positive integer or `null` |
 | `setup_id` | `<backend>_<device>_<operator>_<precision>`, plus `_<transformer>` when the transformer is not `na`, e.g. `jax_gpu_sparse_fp64_wtilde` |
 | `host_class` | `hpc_ral_cpu`, `hpc_a100`, `local_laptop`, `local_gpu` (provenance, never identity) |
-| `measurement` | `runtime`, `breakdown`, `gradient`, `compile`, `memory_host`, `memory_device`, `parity`, `walltime_validation`, `script_stages` (see Script timings below) |
+| `measurement` | `runtime`, `breakdown`, `gradient`, `compile`, `memory_host`, `memory_device`, `parity`, `walltime_validation`, `script_stages` (see Script timings below), `properties` (see Likelihood properties below) |
 | `class` | `optimal`, `secondary`, `experimental` |
 | `status` | `current`, `superseded`, `archived` |
 
@@ -255,7 +255,8 @@ threads}` and the matching `setup_id`, `host_class`, `model_variant` (e.g.
 `validation` and `evidence` with the same rules.
 
 - `unit` belongs to the measurement: seconds for the time measurements, a
-  memory unit for `memory_host`/`memory_device`, `dimensionless` for `parity`.
+  memory unit for `memory_host`/`memory_device`, `dimensionless` for `parity`
+  and `properties`.
 - `values` is a non-empty object of finite, non-negative numbers that contains
   the headline `metric` (a breakdown carries its components beside its total).
   Missing cells are `planned_cells`, never zero-valued records.
@@ -306,7 +307,9 @@ unrelated and is overwritten on every good read.
   (the `designation` decisions below); an unresolved id makes the capture
   **invalid**.
 - `host_class` `local_laptop` or `local_gpu` is never `current`; such rows may
-  be kept as `superseded` provenance.
+  be kept as `superseded` provenance. The one exception is `measurement:
+  properties`: those records are not timings, so a small machine may hold the
+  current one.
 - An `archived` record inside `records[]` is refused.
 
 **Resources and projected node throughput** (likelihood-lifecycle phase 2x,
@@ -368,6 +371,145 @@ table and never compares them with one.
   names exactly the `complete` stages. A complete run has no `stopped_at_cap`
   or `not_reached` stage; an incomplete run names at least one. A stage a time
   cap stopped is never given seconds, so it cannot read as a short stage.
+
+**Evidence rows.** Runtime, gradient, property and failure entries for the same
+likelihood on the same instrument belong to one row. Its identity is
+`likelihood {dataset_type, variant}` plus `instrument`
+(`pulse.catalogue.row_key`). A `setup_id` names only the compute tuple, so it
+never identifies a likelihood on its own.
+
+**Likelihood properties, gradient block and failures** (Adaptation phase 2).
+All optional and additive: a catalogue without them validates as before, with no
+version bump. Pulse checks their shape and consistency. It never judges whether
+a likelihood is good, and never recomputes a producer's verdict. Pulse must
+accept a new field here before a producer publishes it.
+
+**Likelihood properties** (`measurement: properties`, `unit: dimensionless`).
+One record holds a `properties` block of named probes: does the likelihood
+repeat, is it finite, is it smooth. The ordinary v3 record rules apply, plus:
+
+- `metric` is `probes_recorded` and `values` is exactly `{probes_recorded: <number
+  of probes>}`. There is no overall score: extra fields in the block or a probe
+  are refused, and so is the word `score` or `overall` in a record field, probe
+  name, probe `metric` or count name.
+- `day_zero` is `null`. Property records never enter the runtime table, the
+  runtime detail pages, a comparison or a frozen baseline (nor do planned
+  `properties` cells). They are left out of every board total and state
+  (`pulse.catalogue.timing_doc`); `pyauto-pulse check` counts them separately.
+- `points`: list (may be empty) of `{id, description[, values]}`, where `values`
+  maps parameter names to finite numbers. `parameterisation`: `{id, description,
+  n_parameters}` (`null` with an `unknowns` reason when not known).
+- `probes`: non-empty `{name: probe}`. Every probe has:
+  - `status`: `passed`, `failed`, `inconclusive`, `unsupported` or
+    `not_measured`. Every status except `passed` needs a `reason`.
+  - `expectation`: `expected`, `unexpected`, or `null` when not stated. It is
+    separate from the status: a failure can be expected.
+  - `point`: the id of one of `points`, or `null` for a probe not made at a single
+    point, such as draws from the prior.
+- A probe that ran (`passed`, `failed`, `inconclusive`) gives `evidence` and may
+  give `metric`, `value` (any sign) and `unit` together, `uncertainty`, and
+  `counts`. `passed` and `failed` need a `value` or a positive
+  `counts.evaluations`. `unsupported` and `not_measured` carry no measurement.
+- `counts` needs `evaluations`, `failures` (numerical faults such as NaN) and
+  `rejected` (models the likelihood declines). The last two are different things
+  and together cannot exceed `evaluations`. Other named counts are allowed.
+- `tolerance` (non-negative) and `threshold_id` say what the producer compared
+  with. A `null` number needs a reason in the `unknowns` of the same object.
+
+```json
+{
+  "points": [{"id": "prior_median", "description": "Median of every free prior"}],
+  "parameterisation": {"id": "free_parameters", "description": "Physical units", "n_parameters": 8},
+  "probes": {
+    "repeatability": {
+      "status": "passed", "expectation": "expected", "point": "prior_median",
+      "metric": "max_abs_difference", "value": 2.0e-10, "unit": "log_likelihood",
+      "tolerance": 1.0e-8, "threshold_id": "repeat_v1",
+      "evidence": {"path": "results/imaging/mge/hst/properties.json", "fragment": null}
+    },
+    "finite_over_prior": {
+      "status": "failed", "expectation": "unexpected", "point": null,
+      "reason": "3 of 256 prior draws returned NaN",
+      "counts": {"evaluations": 256, "failures": 3, "rejected": 10},
+      "evidence": {"path": "results/imaging/mge/hst/properties.json", "fragment": null}
+    },
+    "hessian": {
+      "status": "not_measured", "expectation": null, "point": "prior_median",
+      "reason": "Not in this run"
+    }
+  }
+}
+```
+
+**Gradient block** (`gradient`, on `measurement: gradient` records only). The
+producer's summary of its gradient witness. A gradient record without the block
+is still valid. When present:
+
+- `grad_over_forward` (positive), `grad_over_forward_vmap` (positive or `null`),
+  `fd_tolerance` (positive), `fd_max_rel_error` (non-negative or `null`),
+  `n_parameters` (positive integer or `null`), `finite` and `hazard` (booleans)
+  and `hazard_reasons` (list of strings).
+- `fd_status` and `fd_h_h2_status`: `pass`, `fail` or `not_assessed`. `fd_rule`:
+  `step_sweep` or `h_h2_richardson`. `fd_sweep_classes`: a list of `agree`,
+  `mismatch`, `zero` or `no_plateau`, or `null` under `h_h2_richardson`.
+- Consistency: a `step_sweep` pass has every direction in class `agree`; under
+  `h_h2_richardson`, `fd_status` equals `fd_h_h2_status`; a non-finite gradient
+  passes nothing; `hazard` is true exactly when it has reasons; a `fail` is a
+  hazard. Pulse does not check the ratio or the errors behind them.
+- `continuity` (optional): `status` and `reason` as for a probe. When it ran it
+  also gives `smallest_spacing` (positive), `noise_floor` (non-negative) and
+  `directions`, a non-empty list of `{forward_slope, backward_slope, agree}`.
+  Each may be `null` with an `unknowns` reason. `passed` means `agree` is true in
+  every direction.
+
+```json
+{
+  "status": "failed",
+  "reason": "The slopes on either side of the test point differ in 1 of 2 directions",
+  "smallest_spacing": 1.0e-8,
+  "noise_floor": 2.0e-10,
+  "directions": [
+    {"forward_slope": -12.5, "backward_slope": -12.5, "agree": true},
+    {"forward_slope": 3.0, "backward_slope": -3.0, "agree": false}
+  ]
+}
+```
+
+**Failures** (`failures`, an optional top-level list). A measurement that was
+attempted and gave no usable result, such as one that ran out of memory. Pulse
+validates the list here but does not show it yet: the gradients section will,
+when it lands (phase 3).
+
+- Each entry has the key fields (`likelihood`, `instrument`, `setup_id`,
+  `host_class`, `model_variant`, `measurement`, `regime`, plus `run` for
+  `script_stages`), `reason` (`out_of_memory`, `timeout`, `error`, `not_finite`
+  or `other`), `detail`, `evidence`, and `release_pin` and `measured_at` (`null`
+  with an `unknowns` reason when not known). Other fields are refused.
+- A failure is not a record. It is not counted in `coverage.observed.records`,
+  covers no planned cell and enters no baseline. A planned cell on its key stays
+  not measured.
+- One failure per key: keep the latest and mention earlier attempts in `detail`.
+- A failure and a `current` record on the same key are refused, because that
+  record already covers the cell. Put a later failed attempt in the record's
+  `limitations`. A `superseded` record on the key is fine.
+
+```json
+{
+  "likelihood": {"dataset_type": "imaging", "variant": "delaunay"},
+  "instrument": "ao",
+  "setup_id": "jax_cpu_sparse_fp64",
+  "host_class": "hpc_ral_cpu",
+  "model_variant": "default",
+  "regime": "standard",
+  "measurement": "gradient",
+  "reason": "out_of_memory",
+  "detail": "Killed at 512 GB after 9648 s; also at 64 GB and 192 GB",
+  "evidence": {"path": "scripts/misc/campaigns/gradient_p6.py", "fragment": "P6_OOM"},
+  "release_pin": "2026.10.25.1",
+  "measured_at": null,
+  "unknowns": {"measured_at": "The campaign script records only the elapsed time"}
+}
+```
 
 **Board.** Under **Profiling Timings**, a v3 instance renders a runtime-only
 table: one row per `measurement: runtime` record. Filters: Class (All by

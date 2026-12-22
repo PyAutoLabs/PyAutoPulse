@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-from pulse import ORGAN_ROOT, board, campaigns, decisions, freeze, ingest, registry
+from pulse import ORGAN_ROOT, board, campaigns, catalogue, decisions, freeze, ingest, registry
 from pulse import summary as summary_mod
 
 
@@ -103,7 +103,7 @@ def cmd_census(args) -> int:
         if not s.doc:
             print(f"{key}: no capture ({board.integrity(s)})")
             continue
-        doc = s.doc
+        doc = catalogue.timing_doc(s.doc)
         print(
             f"{key}: {len(board.records(s))} records · {len(board.comparisons(s))} comparisons · "
             f"{len(doc.get('limitations') or [])} limitations · "
@@ -215,16 +215,18 @@ def cmd_check(args) -> int:
                 problems.append(f"{key}: snapshot {outcome}: {'; '.join(errors)}")
                 print(f"FAIL {key}: snapshot {outcome}: {'; '.join(errors[:5])}")
                 continue
-        counts = ingest.lifecycle_counts(s.doc)
+        counts = ingest.lifecycle_counts(catalogue.timing_doc(s.doc))
         lifecycle = (
             f" ({counts['current']} current, {counts['superseded']} superseded, "
             f"{counts['archived']} archived)"
             if counts
             else ""
         )
+        extra = sum(map(catalogue.is_property, s.doc["records"]))
+        properties = f", {extra} property record{'' if extra == 1 else 's'}" if extra else ""
         print(
             f"ok   {key}: {s.doc['schema']}@{s.doc['version']} valid, "
-            f"{len(board.records(s))} records{lifecycle}, {len(board.comparisons(s))} comparisons at "
+            f"{len(board.records(s))} records{lifecycle}{properties}, {len(board.comparisons(s))} comparisons at "
             f"{(s.commit or 'unknown')[:12]} ({mode if s.source == 'remote' else 'local read'})"
         )
     out = Path(args.out)

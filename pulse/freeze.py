@@ -29,7 +29,7 @@ import json
 import re
 from pathlib import Path
 
-from pulse import ORGAN_ROOT, decisions, ingest
+from pulse import ORGAN_ROOT, catalogue, decisions, ingest
 
 SCHEMA = "pulse-frozen-snapshot"
 VERSION = 1
@@ -131,7 +131,10 @@ def build(
         "counts": _counts(records),
         "decision_ids": sorted({r["decision_id"] for r in records if r.get("decision_id")}),
         "records_sha256": _digest(records),
-        "planned_cells": doc.get("planned_cells") or [],
+        # A property is not a timing: a baseline neither holds one nor plans one.
+        "planned_cells": [
+            c for c in doc.get("planned_cells") or [] if not catalogue.is_property(c)
+        ],
         "records": records,
     }
     if measurement is not None:

@@ -112,7 +112,7 @@ def by_project(views) -> OrderedDict[str, list[Snapshot]]:
 
 def lifecycle(s: Snapshot) -> str | None:
     """``N current · N superseded · N archived`` for a v3 capture, else None."""
-    doc = s.doc or {}
+    doc = catalogue.timing_doc(s.doc)
     if doc.get("schema") != "profiling-summary" or doc.get("version") != 3:
         return None
     c = catalogue.lifecycle_counts(doc)
@@ -123,7 +123,8 @@ def lifecycle(s: Snapshot) -> str | None:
 
 
 def records(s: Snapshot) -> list[dict]:
-    return list((s.doc or {}).get("records") or [])
+    """The records every total and state counts: property records are not timings."""
+    return list(catalogue.timing_doc(s.doc).get("records") or [])
 
 
 def comparisons(s: Snapshot) -> list[dict]:
@@ -183,7 +184,7 @@ def qualification(s: Snapshot) -> str:
         return "no measurements"
     if is_walltime(s):
         return f"{len(recs)} full-fit records (walltime-validation carries no qualification flag)"
-    q = summary_mod.qualified_records(s.doc)
+    q = summary_mod.qualified_records(catalogue.timing_doc(s.doc))
     cq = sum(1 for c in comps if c.get("qualified") is True)
     return f"{q}/{len(recs)} records · {cq}/{len(comps)} comparisons qualified"
 
@@ -193,7 +194,7 @@ def coverage(s: Snapshot) -> str:
         return "—"
     if not records(s):
         return "no measurements"
-    cov = s.doc.get("coverage") or {}
+    cov = catalogue.timing_doc(s.doc).get("coverage") or {}
     obs = cov.get("observed") or {}
     parts = [f"{v} {k}" for k, v in obs.items()]
     parts.append(f"{len(cov.get('excluded') or [])} excluded")
@@ -1107,7 +1108,7 @@ def _instance_items(s: Snapshot, now: str) -> tuple[list, list, list]:
             )
     if not s.doc:
         return red, yellow, info
-    doc = s.doc
+    doc = catalogue.timing_doc(s.doc)
     ev, vu = doc.get("evidence_updated_at"), doc.get("valid_until")
     if vu is not None and summary_mod.parse_utc(now) > summary_mod.parse_utc(vu):
         yellow.append(

@@ -200,12 +200,17 @@ def default_visible(record) -> bool:
 
 
 def not_measured(doc) -> list[dict]:
-    """Optimal planned cells with no current record on their key (producer-declared)."""
+    """Optimal planned timing cells with no current record on their key (producer-declared).
+
+    A planned ``properties`` cell is not a timing and is not listed here.
+    """
     current = [r for r in doc.get("records") or [] if r.get("status") == "current"]
     return [
         cell
         for cell in doc.get("planned_cells") or []
-        if cell.get("class") == "optimal" and not any(catalogue.covers(r, cell) for r in current)
+        if cell.get("class") == "optimal"
+        and not catalogue.is_property(cell)
+        and not any(catalogue.covers(r, cell) for r in current)
     ]
 
 
@@ -1020,7 +1025,8 @@ def detail_pages(snapshot, back: str, project: str) -> str:
         return ""
     by_key: dict[str, list] = {}
     for r in doc.get("records") or []:
-        if isinstance(r, dict):
+        # Property records are not timings: they never join a runtime page.
+        if isinstance(r, dict) and not catalogue.is_property(r):
             by_key.setdefault(sibling_key(r), []).append(r)
     return "".join(
         detail_page(snapshot, r, by_key.get(sibling_key(r), [r]), back, project)
