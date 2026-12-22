@@ -809,6 +809,8 @@ def test_a_pilot_record_gives_its_limits_in_their_own_units(doc, name, key):
             assert zero not in text
     for column in (SMOOTH, MOCK):
         assert "Unclear" in cell(doc, column, key)[0]
+    stable = {"weak": "Unclear", "point": "Stable"}[name]
+    assert cell(doc, STABLE, key)[0] == stable
     repeat = properties.measured_lines(found["repeatability"])
     assert ("limit 1e-06 in log-likelihood" in repeat) == (name == "weak")
 
@@ -827,3 +829,91 @@ def test_an_unknown_limit_is_shown_bare_with_its_id():
     probe = {"tolerance": None, "unknowns": {"tolerance": "not agreed"}}
     probe["threshold_id"] = "mock_bias_se_v1"
     assert properties.measured_lines(probe) == ["limit not known (not agreed), mock_bias_se_v1"]
+
+
+# ---- no prior limits to test ----
+
+NO_LIMITS = {"parameter_limits": ("unsupported", "No free parameter has a finite prior limit")}
+
+
+def without_limits(**statuses):
+    """A record's Stable? checks where no parameter has a finite prior limit."""
+    found = {n: made.probe(n, statuses.get(n, "passed")) for n in STABLE.checks}
+    status, reason = NO_LIMITS["parameter_limits"]
+    found["parameter_limits"] = made.probe("parameter_limits", status, reason=reason)
+    return found
+
+
+def test_stable_skips_the_limits_when_there_are_none_to_test(doc):
+    weak(doc, probes=without_limits())
+    lines = [("2 of 2 checks that apply", "muted"), ("no prior limits to test", "muted")]
+    assert cell(doc, STABLE) == ("Stable", "ok", [*lines, ("JAX GPU", "muted")])
+    row_html = plain(table(section(doc)))
+    assert "Cannot be checked" in row_html and NO_LIMITS["parameter_limits"][1] in row_html
+    for text in (section(doc), markdown(doc)):
+        assert "cannot be checked 1" not in text
+        assert "not counted for 1 record with no prior limits to test." in text
+
+
+@pytest.mark.parametrize("check", ["prior_finite", "repeatability"])
+@pytest.mark.parametrize(
+    ("status", "word"),
+    [
+        ("failed", "Not stable"),
+        ("inconclusive", "Unclear"),
+        ("not_measured", "Not measured"),
+        ("unsupported", "Cannot be checked"),
+    ],
+)
+def test_the_two_checks_that_apply_must_both_pass(doc, check, status, word):
+    weak(doc, probes=without_limits(**{check: status}))
+    found, _, lines = cell(doc, STABLE)
+    texts = [text for text, _ in lines]
+    assert found == word and any(properties.CHECKS[check].name in text for text in texts)
+    assert "1 of 2 checks that apply pass" in texts and "no prior limits to test" in texts
+
+
+@pytest.mark.parametrize(
+    ("status", "word"),
+    [("not_measured", "Not measured"), ("inconclusive", "Unclear"), ("failed", "Not stable")],
+)
+def test_only_limits_that_cannot_be_checked_are_skipped(doc, status, word):
+    found = without_limits() | {"parameter_limits": made.probe("parameter_limits", status)}
+    weak(doc, probes=found)
+    assert cell(doc, STABLE)[0] == word
+    assert ("2 of 3 checks pass", "muted") in cell(doc, STABLE)[2]
+
+
+def test_limits_left_out_of_a_record_are_not_skipped(doc):
+    found = without_limits()
+    del found["parameter_limits"]
+    weak(doc, probes=found)
+    assert cell(doc, STABLE)[0] == "Not measured"
+
+
+def test_nothing_else_ran_is_not_stable(doc):
+    found = without_limits()
+    weak(doc, probes={"parameter_limits": found["parameter_limits"]})
+    assert cell(doc, STABLE) == ("Not measured", "muted", [("JAX GPU", "muted")])
+
+
+def test_each_set_up_is_judged_on_its_own_limits(doc):
+    three = {n: made.probe(n) for n in STABLE.checks}
+    weak(doc, probes=three)
+    second = weak(doc, "cpu", without_limits())
+    word, _, lines = cell(doc, STABLE)
+    assert word == "Stable" and [text for text, _ in lines] == [
+        "2 of 2 checks that apply", "no prior limits to test", "JAX CPU", "JAX GPU",
+    ]  # fmt: skip
+    # The limits of one set-up never stand in for a check the other did not pass.
+    second["properties"]["probes"]["repeatability"] = made.probe("repeatability", "failed")
+    assert cell(doc, STABLE)[0] == "Not stable"
+
+
+def test_a_stopped_run_still_shows_beside_a_skipped_check(doc):
+    weak(doc, probes=without_limits())
+    likelihood = {"dataset_type": "weak", "variant": "isothermal"}
+    stopped = failure(measurement="properties", likelihood=likelihood, instrument="simple")
+    doc["failures"] = [stopped]
+    word, _, lines = cell(doc, STABLE)
+    assert word == "Stable" and lines[-1] == ("Failed: out of memory on JAX CPU", "warn")

@@ -116,7 +116,7 @@ CHECKS = {
         "parameter limits",
         "one parameter at a time, at each finite prior limit and just inside it. It passes if none "
         "gives a numerical failure. It cannot be checked when no parameter has a finite limit, as "
-        "when every prior is Gaussian.",
+        "when every prior is Gaussian. “Stable?” is then judged on the other two checks.",
     ),
     "smoothness": Check(
         "Smooth?",
@@ -178,10 +178,12 @@ COLUMNS = (
 )
 GLANCE_NOTE = (
     "“Stable?” joins three checks: returns a value, same answer twice, and parameter limits. It "
-    "shows the most serious result and names the check. These columns are explained under "
+    "shows the most serious result and names the check. Where no parameter has a prior limit to "
+    "test, it joins the other two. These columns are explained under "
     "Likelihood Properties."
 )
 GLANCE_EMPTY = "“Stable?”, “Smooth?” and “Mock data” have not been measured for any likelihood yet."
+NO_LIMITS = "no prior limits to test"
 NOTHING = "Nothing has been measured yet."
 METHOD = "How this is measured"
 METHOD_EMPTY = "How it will be measured"
@@ -296,9 +298,15 @@ def stopped_text(failure) -> str:
     return f"{failure_text(failure)} on {backend(failure)}"
 
 
+def _skipped(name: str, probe) -> bool:
+    """Parameter limits that cannot be checked: no parameter has one. No other check is skipped."""
+    return name == "parameter_limits" and probe.get("status") == "unsupported"
+
+
 def _held(record, column: Column) -> dict[str, dict]:
-    """Every check of the column as this one record has it."""
-    return {name: probes(record).get(name, ABSENT) for name in column.checks}
+    """Every check of the column that applies, as this one record has it."""
+    held = {name: probes(record).get(name, ABSENT) for name in column.checks}
+    return {name: p for name, p in held.items() if not _skipped(name, p)}
 
 
 def _own_lines(record, column: Column, worst: str) -> list[tuple[str, str]]:
@@ -318,8 +326,11 @@ def _own_lines(record, column: Column, worst: str) -> list[tuple[str, str]]:
                 str(label) if label and told else "",
             )
         )
-    if len(shown) < len(held):
-        passed = sum(p.get("status") == "passed" for p in held.values())
+    passed = sum(p.get("status") == "passed" for p in held.values())
+    if len(held) < len(column.checks) and (len(shown) < len(held) or worst not in NOT_RUN):
+        verb = "" if worst == "passed" else " pass"
+        lines += [f"{passed} of {len(held)} checks that apply{verb}", NO_LIMITS]
+    elif len(shown) < len(held):
         lines.append(f"{passed} of {len(held)} checks pass")
     return [(line, "muted") for line in dict.fromkeys(lines) if line]
 
@@ -327,10 +338,10 @@ def _own_lines(record, column: Column, worst: str) -> list[tuple[str, str]]:
 def glance(row: Row, column: Column) -> tuple[str, str, list[tuple[str, str]]]:
     """``(word, tone, details)`` for one at-a-glance cell, from the default likelihood's records.
 
-    Each record is judged on all of the column's checks, and one it leaves out is not measured, so
-    a pass is never pieced together from several set-ups. The most serious result is then shown. A
-    set-up without a result never hides one that has it; it gets a line of its own, as does every
-    run that stopped. ``details`` are ``(text, tone)`` lines.
+    Each record is judged on all of the column's checks that apply, and one it leaves out is not
+    measured, so a pass is never pieced together from several set-ups. The most serious result is
+    then shown. A set-up without a result never hides one that has it; it gets a line of its own,
+    as does every run that stopped. ``details`` are ``(text, tone)`` lines.
     """
     stopped = [
         (stopped_text(f), "warn")
@@ -616,6 +627,8 @@ class Facts:
     checked: int
     columns: list[tuple[str, Counter]]
     statuses: Counter
+    #: Records whose parameter limits cannot be checked, left out of ``statuses``.
+    skipped: int
     optimal: int
     backends: Counter
 
@@ -634,8 +647,12 @@ def facts(doc) -> Facts:
         statuses=Counter(
             str(p.get("status"))
             for r in records
-            for p in (*probes(r).values(), *[ABSENT] * len(CHECKS.keys() - probes(r).keys()))
+            for p in (
+                *(p for name, p in probes(r).items() if not _skipped(name, p)),
+                *[ABSENT] * len(CHECKS.keys() - probes(r).keys()),
+            )
         ),
+        skipped=sum(_skipped(name, p) for r in records for name, p in probes(r).items()),
         optimal=sum(r.get("class") == "optimal" for r in records),
         backends=Counter(backend(r) for r in records),
     )
@@ -734,6 +751,10 @@ def unknown_text(f: Facts) -> str:
     ]
     if counts:
         out.append(f"Checks without an answer, counted in each record: {', '.join(counts)}.")
+    if counts and f.skipped:
+        out.append(
+            f"Parameter limits are not counted for {_plural(f.skipped, 'record')} with {NO_LIMITS}."
+        )
     return " ".join([*out, CAVEAT])
 
 

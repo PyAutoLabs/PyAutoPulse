@@ -729,7 +729,11 @@ nothing; a new project commit moves both.
   - Each record is judged on all of a column's checks, and shows its most serious
     status (failed, then inconclusive, not_measured, unsupported, passed) with the
     check it came from. A check the record leaves out counts as not measured, so
-    Stable needs all three from one record. A failed `smoothness` probe with
+    Stable needs all three from one record. The one exception is `parameter_limits`
+    with status `unsupported`, which means that no parameter has a finite prior
+    limit: Stable? is then judged on the other two, with the line "2 of 2 checks that
+    apply", and the check is left out of the unanswered checks. The detailed table
+    still says Cannot be checked. A failed `smoothness` probe with
     direction counts reads **Jumps**, else **Rough**, else **Flat**, for the first
     count above 0; an inconclusive one stays Unclear with that finding beneath.
   - With several set-ups, the most serious result is shown and its set-up named.
