@@ -693,7 +693,7 @@ WORD_KEY = (
 
 
 def method_lines(tolerances) -> list[str]:
-    limit = ", ".join(f"1 part in {1 / t:,.0f}" for t in sorted(tolerances)) or "the producer's"
+    limit = ", ".join(f"1 part in {1 / t:,.0f}" for t in sorted(tolerances)) or "the set limit"
     return [
         "The JAX gradient is compared with finite differences: move the model a small step each "
         "way and see how much the likelihood changes. This is done along random directions, over a "
@@ -1079,9 +1079,10 @@ def section_html(views, notes) -> str:
         out.append(_project_heading(view, len(views) > 1))
         f = facts(view.doc, notes, view.instance.instance)
         failed = any(x.get("measurement") == "gradient" for row in f.rows for x in row.failures)
-        if not f.records and not failed:
+        if not f.records:
             out.append("<p>No gradient has been measured yet.</p>")
-            continue
+            if not failed:
+                continue
         if f.records:
             out += [f"<p>{_e(line)}</p>" for line in summary_lines(f)]
             out.append(
@@ -1241,9 +1242,10 @@ def section_markdown(views, notes) -> list[str]:
         ]
         if len(views) > 1:
             out += [f"### {_md(view.instance.repo)}", ""]
-        if not f.records and not failures:
+        if not f.records:
             out += ["No gradient has been measured yet.", ""]
-            continue
+            if not failures:
+                continue
         if f.records:
             for line in summary_lines(f):
                 out += [line, ""]

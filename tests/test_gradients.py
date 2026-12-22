@@ -322,8 +322,11 @@ def test_failures_say_what_went_wrong(doc):
 def test_a_capture_with_only_a_failed_gradient_still_shows_it(doc):
     doc["records"] = [r for r in doc["records"] if r["measurement"] == "runtime"]
     doc["failures"] = [failure()]
-    assert "Killed at 512 GB" in gradients.section_html([snap(doc)], NOTES)
-    assert "Killed at 512 GB" in "\n".join(gradients.section_markdown([snap(doc)], NOTES))
+    html = gradients.section_html([snap(doc)], NOTES)
+    md = "\n".join(gradients.section_markdown([snap(doc)], NOTES))
+    for text in (html, md):
+        assert "Killed at 512 GB" in text and "No gradient has been measured yet." in text
+        assert "to within the set limit" in text
 
 
 # ---- notes ----
