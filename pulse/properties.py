@@ -65,7 +65,10 @@ RAN = ("failed", "inconclusive", "passed")
 
 @dataclass(frozen=True)
 class Check:
-    """A probe name this page knows: its table heading, its name in a sentence and its method."""
+    """A probe name this page knows: its table heading, its name in a sentence and its method.
+
+    ``method`` is the only place the page's "How this is measured" text is written.
+    """
 
     title: str
     name: str
@@ -138,6 +141,19 @@ NOTHING = "Nothing has been measured yet."
 METHOD = "How this is measured"
 METHOD_EMPTY = "How it will be measured"
 NO_COMPARISON = "No comparison yet: no check has been repeated with the same set-up."
+#: Optional counts of a smoothness probe, the most serious first → (at-a-glance word, "… in 1 of 3
+#: directions", the detail table's word). ``directions_smooth`` is the remaining one.
+FINDINGS = {
+    "directions_jump": ("Jumps", "jumps seen", "with jumps"),
+    "directions_rough": ("Rough", "rough", "rough"),
+    "directions_flat": ("Flat", "flat", "flat"),
+}
+DIRECTIONS = {"directions_smooth": "smooth", **{k: v[2] for k, v in FINDINGS.items()}}
+FINDING_KEY = (
+    "“Jumps”, “Rough” and “Flat” say what a smoothness check that failed found: sudden steps, "
+    "noise at every step, or no change at all. The most serious one is shown. “Not smooth” means "
+    "the producer did not say which."
+)
 COUNT_KEY = (
     "“Faults” are numerical errors, such as a result that is not a number. “Declined” models are "
     "ones the likelihood rules out on purpose. A declined model is not a fault."
@@ -182,6 +198,33 @@ def backend(record) -> str:
     return f"{'JAX' if name == 'jax' else name} {device.upper() if device in DEVICES else device}"
 
 
+def _directions(probe) -> dict[str, int]:
+    """The direction counts that are usable: a missing or odd one is left out."""
+    counts = probe.get("counts")
+    counts = counts if isinstance(counts, dict) else {}
+    return {
+        k: counts[k]
+        for k in DIRECTIONS
+        if isinstance(counts.get(k), int) and not isinstance(counts[k], bool) and counts[k] >= 0
+    }
+
+
+def finding(name: str, probe) -> str | None:
+    """The most serious direction count of a smoothness probe that failed or is unclear."""
+    if name != "smoothness" or probe.get("status") not in ("failed", "inconclusive"):
+        return None
+    counts = _directions(probe)
+    return next((k for k in FINDINGS if counts.get(k)), None)
+
+
+def _share(probe, key: str) -> str:
+    """``1 of 3 directions``; the total only when all four counts are there."""
+    counts = _directions(probe)
+    if len(counts) == len(DIRECTIONS):
+        return f"{counts[key]} of {_plural(sum(counts.values()), 'direction')}"
+    return _plural(counts[key], "direction")
+
+
 def glance(row: Row, column: Column) -> tuple[str, str, list[tuple[str, str]]]:
     """``(word, tone, details)`` for one at-a-glance cell, from the default likelihood's records.
 
@@ -204,13 +247,22 @@ def glance(row: Row, column: Column) -> tuple[str, str, list[tuple[str, str]]]:
     ]
     worst = min((p.get("status") for _, _, p in held), key=_rank)
     shown = [(name, r, p) for name, r, p in held if p.get("status") == worst]
+    word, tone = column.word(worst)
+    lines = []
+    seen = next((k for k in FINDINGS if any(finding(n, p) == k for n, _, p in shown)), None)
+    if seen:
+        shown = [(n, r, p) for n, r, p in shown if finding(n, p) == seen]
+        failed = worst == "failed"
+        word = FINDINGS[seen][0] if failed else word
+        verb = "fails" if failed else FINDINGS[seen][1]
+        lines += [(f"{verb} in {_share(p, seen)}", "muted") for _, _, p in shown]
     labels: dict[str, dict] = {}
     for name, _, p in shown:
         found = labels.setdefault(name, {})
         if worst in ("failed", "inconclusive") or p.get("expectation") == "unexpected":
             found[p.get("expectation")] = None
     mixed = len(column.checks) > 1 and len(shown) < len(held)
-    lines = [
+    lines += [
         (_joined(CHECKS[name].name if mixed else "", *(str(v) for v in found if v)), "muted")
         for name, found in labels.items()
     ]
@@ -223,7 +275,7 @@ def glance(row: Row, column: Column) -> tuple[str, str, list[tuple[str, str]]]:
     for r in {id(r): r for _, r, _ in shown if r is not None}.values():
         lines.append((backend(r), "muted"))
         lines.append((class_label(r), "warn"))
-    return *column.word(worst), [line for line in dict.fromkeys(lines) if line[0]]
+    return word, tone, [line for line in dict.fromkeys(lines) if line[0]]
 
 
 # ------------------------------------------------------------ wording ---
@@ -268,11 +320,11 @@ def measured_lines(probe) -> list[str]:
             for k in ("failures", "rejected", "evaluations")
         )
         out.append(f"{faults} faults, {declined} declined, of {total}")
-        out += [
-            f"{_words(k)}: {_number(v)}"
-            for k, v in counts.items()
-            if k not in ("failures", "rejected", "evaluations", "unknowns")
-        ]
+        found = _directions(probe)
+        if found:
+            out.append("directions: " + ", ".join(f"{n} {DIRECTIONS[k]}" for k, n in found.items()))
+        shown = {"failures", "rejected", "evaluations", "unknowns", *found}
+        out += [f"{_words(k)}: {_number(v)}" for k, v in counts.items() if k not in shown]
     return out
 
 
@@ -339,6 +391,12 @@ class Change:
     text: str
 
 
+def _outcome(name: str, probe) -> str:
+    """``Fails``, or ``Fails (jumps)`` when the producer says what it found."""
+    word, seen = status_word(probe.get("status"))[0], finding(name, probe)
+    return f"{word} ({FINDINGS[seen][0].lower()})" if seen else word
+
+
 def changes(doc) -> tuple[int, list[Change]]:
     """How many current records replace an earlier one on the same set-up, and what differs."""
     if not setup_browser.lifecycle(doc):
@@ -361,7 +419,7 @@ def changes(doc) -> tuple[int, list[Change]]:
         )
         for name in dict.fromkeys([*now, *then]):
             a, b = (
-                status_word(side[name].get("status"))[0] if name in side else "Not in the record"
+                _outcome(name, side[name]) if name in side else "Not in the record"
                 for side in (then, now)
             )
             limits = [
@@ -531,7 +589,7 @@ def glance_cells(row: Row) -> str:
     out = []
     for column in COLUMNS:
         word, tone, lines = glance(row, column)
-        out.append(f"<td>{_result_html(word, tone)}{_lines_html(lines)}</td>")
+        out.append(f'<td class="property">{_result_html(word, tone)}{_lines_html(lines)}</td>')
     return "".join(out)
 
 
@@ -635,7 +693,9 @@ def section_html(views) -> str:
                 f"<li>{_result_html(word, tone)}: {_e(text)}</li>"
                 for word, tone, text in STATUSES.values()
             ]
-            out.append(f"<li>{_e(COUNT_KEY)}</li><li>{_e(EXPECTED_KEY)}</li></ul>")
+            out.append(
+                f"<li>{_e(FINDING_KEY)}</li><li>{_e(COUNT_KEY)}</li><li>{_e(EXPECTED_KEY)}</li></ul>"
+            )
         if f.records or f.failures:
             others = any(_other(r) for r in f.records)
             head = (
@@ -728,7 +788,7 @@ def section_markdown(views) -> list[str]:
         if f.records:
             out += [f"- **{t}** {_md(_text(' '.join(b)))}" for t, b in cards(view.doc, f)]
             out += ["", *(f"- **{word}**: {text}" for word, _, text in STATUSES.values())]
-            out += [f"- {COUNT_KEY}", f"- {EXPECTED_KEY}", ""]
+            out += [f"- {FINDING_KEY}", f"- {COUNT_KEY}", f"- {EXPECTED_KEY}", ""]
         if f.records or f.failures:
             head = (
                 "Likelihood",

@@ -66,7 +66,9 @@ def test_the_live_page_says_nothing_is_measured_and_shows_no_example(doc):
     assert "property-table" not in html and properties.badge([snap(doc)]) is None
     assert properties.GLANCE_EMPTY in page and properties.GLANCE_EMPTY in md
     glance = re.search(r'glance-table">.*?</table>', page, re.S)[0]
-    assert glance.count('<td><span class="muted">Not measured</span></td>') >= 3 * 40
+    assert (
+        glance.count('<td class="property"><span class="muted">Not measured</span></td>') == 3 * 40
+    )
 
 
 # ---- words ----
@@ -159,6 +161,107 @@ def test_faults_and_declined_models_are_different_things(doc):
     assert "A declined model is not a fault." in markdown(doc)
 
 
+def _smoothness(status, **directions):
+    counts = {"evaluations": 246, "failures": 0, "rejected": 0}
+    counts |= {f"directions_{k}": v for k, v in directions.items()}
+    return {"smoothness": made.probe("smoothness", status, counts=counts, expectation=None)}
+
+
+@pytest.mark.parametrize(
+    "found,failed,unclear,share",
+    [
+        (
+            {"smooth": 1, "jump": 1, "rough": 1, "flat": 0},
+            "Jumps",
+            "jumps seen",
+            "1 of 3 directions",
+        ),
+        ({"smooth": 1, "jump": 0, "rough": 1, "flat": 1}, "Rough", "rough", "1 of 3 directions"),
+        ({"smooth": 0, "jump": 0, "rough": 0, "flat": 3}, "Flat", "flat", "3 of 3 directions"),
+        # Without all four counts there is no total to give.
+        ({"jump": 2}, "Jumps", "jumps seen", "2 directions"),
+        ({"smooth": 2, "jump": 0, "rough": 1, "flat": None}, "Rough", "rough", "1 direction"),
+    ],
+)
+def test_smooth_says_what_the_check_found(doc, found, failed, unclear, share):
+    weak(doc, probes=_smoothness("failed", **found))
+    block = doc["records"][-1]["properties"]
+    assert cell(doc, SMOOTH) == (
+        failed,
+        "bad",
+        [(f"fails in {share}", "muted"), ("JAX GPU", "muted")],
+    )
+    block["probes"] = _smoothness("inconclusive", **found)
+    assert cell(doc, SMOOTH) == (
+        "Unclear",
+        "warn",
+        [(f"{unclear} in {share}", "muted"), ("JAX GPU", "muted")],
+    )
+    # A pass stays a pass, whatever the counts say.
+    block["probes"] = _smoothness("passed", **found)
+    assert cell(doc, SMOOTH) == ("Smooth", "ok", [("JAX GPU", "muted")])
+
+
+@pytest.mark.parametrize(
+    "found",
+    [
+        {},
+        {"smooth": 3, "jump": 0, "rough": 0, "flat": 0},
+        *({"jump": odd, "rough": odd} for odd in (None, True, -1, 1.5, float("nan"), "2", [1], {})),
+    ],
+)
+def test_absent_or_odd_direction_counts_name_no_finding(doc, found):
+    weak(doc, probes=_smoothness("failed", **found))
+    assert cell(doc, SMOOTH) == ("Not smooth", "bad", [("JAX GPU", "muted")])
+    doc["records"][-1]["properties"]["probes"] = _smoothness("inconclusive", **found)
+    assert cell(doc, SMOOTH) == ("Unclear", "warn", [("JAX GPU", "muted")])
+    assert section(doc) and markdown(doc)
+    doc["records"][-1]["properties"]["probes"]["smoothness"]["counts"] = "odd"
+    assert cell(doc, SMOOTH)[0] == "Unclear" and section(doc)
+
+
+def test_direction_counts_are_shown_in_words(doc):
+    found = {"smooth": 1, "jump": 2, "rough": 0, "flat": 0}
+    weak(doc, probes=_smoothness("failed", **found))
+    for text in (table(section(doc)), markdown(doc)):
+        assert "directions: 1 smooth, 2 with jumps, 0 rough, 0 flat" in text
+        assert "directions jump" not in text and "directions_jump" not in text
+    assert properties._e(properties.FINDING_KEY) in section(doc)
+    assert properties.FINDING_KEY in markdown(doc)
+
+
+def test_the_worst_finding_wins_between_set_ups(doc):
+    weak(doc, "gpu", _smoothness("failed", smooth=0, jump=0, rough=3, flat=0))
+    weak(doc, "cpu", _smoothness("failed", smooth=2, jump=1, rough=0, flat=0))
+    assert cell(doc, SMOOTH) == (
+        "Jumps",
+        "bad",
+        [("fails in 1 of 3 directions", "muted"), ("JAX CPU", "muted")],
+    )
+
+
+def test_a_changed_finding_is_a_change(doc):
+    new = weak(doc, probes=_smoothness("failed", jump=1))
+    old = made.earlier(new)
+    old["properties"]["probes"] = _smoothness("failed", rough=1)
+    made.add(doc, old)
+    [change] = properties.changes(doc)[1]
+    assert change.text.endswith("smooth: Fails (rough), now Fails (jumps).")
+
+
+def test_the_validator_accepts_direction_counts_and_never_needs_them():
+    doc = json.loads((ORGAN_ROOT / "snapshots/lens.json").read_text())["summary"]
+    made.populate(doc)
+    found = [
+        r["properties"]["probes"]["smoothness"].get("counts") or {}
+        for r in doc["records"]
+        if r["measurement"] == "properties"
+    ]
+    assert any("directions_jump" in c for c in found)
+    assert any(c and "directions_jump" not in c for c in found)
+    assert summary.classify(doc, ("profiling-summary", 3)) == ("ok", [])
+
+
 def test_numbers_that_are_not_known_say_why(doc):
     probe = made.probe(
         "smoothness", "inconclusive", value=None, tolerance=None,
@@ -243,10 +346,6 @@ def test_a_run_that_stopped_says_so(doc):
 
 def test_rows_line_up_across_the_three_tables(doc):
     made.populate(doc)
-    # A likelihood with only a property record still gets its row everywhere.
-    base = row(doc, *WEAK).speed("gpu")
-    new = made.record(base, likelihood={"dataset_type": "weak", "variant": "new"}, id="new")
-    made.add(doc, new)
     view = [snap(doc)]
     pages = (
         gradients.glance_html(view, NOTES),
@@ -260,7 +359,34 @@ def test_rows_line_up_across_the_three_tables(doc):
         heads = r'scope="rowgroup"><span>([^<]*)|<th scope="row(?:group)?"[^>]*>([^<]+)</th>'
         found.append([a or b for a, b in re.findall(heads, body)])
     assert found[0] == found[1] == found[2]
-    assert len(found[0]) == 41 + 24
+    assert len(found[0]) == 40 + 23
+
+
+def test_a_property_only_likelihood_leaves_gradients_alone(doc):
+    view = [snap(doc)]
+
+    def gradient_side():
+        return (
+            gradients.badge(view),
+            gradients.facts(doc, NOTES, "lens"),
+            gradients.section_html(view, NOTES),
+            gradients.section_markdown(view, NOTES),
+        )
+
+    before = gradient_side()
+    base = row(doc, *WEAK).speed("gpu")
+    likelihood = {"dataset_type": "weak", "variant": "new"}
+    made.add(doc, made.record(base, likelihood=likelihood, id="new"))
+    stopped = {"dataset_type": "weak", "variant": "stopped"}
+    doc["failures"] = [failure(measurement="properties", likelihood=stopped)]
+    assert gradient_side() == before and before[0] == "39 of 40 measured"
+    for page in (gradients.glance_html(view, NOTES), section(doc)):
+        assert "Weak, New" in page and "Weak, Stopped" in page
+    assert properties.badge(view) == "1 of 42 measured"
+    # Alone in a capture, it still leaves the gradients section with nothing to count.
+    doc["records"] = [r for r in doc["records"] if r["measurement"] == "properties"]
+    assert gradients.badge(view) is None
+    assert "No gradient has been measured yet." in gradients.section_html(view, NOTES)
 
 
 def test_every_record_links_to_its_evidence(doc):
@@ -283,7 +409,8 @@ def test_the_summary_counts_and_the_latest_findings(doc):
     f = properties.facts(doc)
     assert (len(f.rows), len(f.records), f.checked) == (40, 40, 40)
     assert dict(f.columns)["Smooth?"] == {
-        "Smooth": 10, "Not smooth": 10, "Unclear": 10, "Not measured": 10,
+        "Smooth": 10, "Jumps": 3, "Rough": 3, "Flat": 2, "Not smooth": 2, "Unclear": 10,
+        "Not measured": 10,
     }  # fmt: skip
     assert properties.badge([snap(doc)]) == "40 of 40 measured"
     first, *_, last = properties.findings(f)

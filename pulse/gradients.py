@@ -464,7 +464,7 @@ class Facts:
 
 
 def facts(doc, notes, instance: str) -> Facts:
-    found = rows(doc)
+    found = [row for row in rows(doc) if row.timed]
     records = [r for row in found for r in row.gradients]
     results = [(row, row_result(row, notes, instance)[0]) for row in found]
 
@@ -963,7 +963,7 @@ def section_html(views, notes) -> str:
 
 def badge(views) -> str | None:
     """``39 of 40 measured``, summed over the captures that have rows."""
-    found = [row for v in views for row in rows(v.doc)]
+    found = [row for v in views for row in rows(v.doc) if row.timed]
     if not any(r.gradients for r in found):
         return None
     return f"{sum(bool(r.current) for r in found)} of {len(found)} measured"

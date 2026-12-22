@@ -111,6 +111,12 @@ class Row:
         """The property records of the default likelihood."""
         return [r for r in self.properties if _headline(r)]
 
+    @property
+    def timed(self) -> bool:
+        """Whether it has a speed or a gradient, or a failed run of one: a Gradients row."""
+        other = any(f.get("measurement") != "properties" for f in self.failures)
+        return bool(self.runtime or self.gradients or other)
+
     def failed(self, measurement: str, device: str) -> list[dict]:
         return [
             f

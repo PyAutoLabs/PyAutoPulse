@@ -633,6 +633,12 @@ button.retry {
 .glance-table td:last-child {
   padding-right: 0.25rem;
 }
+.glance-table .property {
+  min-width: 5.5rem;
+}
+.glance-table .property .sub {
+  white-space: normal;
+}
 .property-table {
   min-width: 70rem;
 }

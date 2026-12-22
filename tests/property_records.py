@@ -5,7 +5,7 @@ import copy
 from pulse import catalogue, evidence
 
 FAULT = "3 of 256 models drawn from the prior returned a value that is not a number"
-ROUGH = "The value jumps in 61 of 246 steps, along all three directions tested"
+ROUGH = "The value changes suddenly in 61 of 246 steps"
 #: Statuses by check for each kind of row, in turn: well behaved, rough, partly checked, numba.
 KINDS = (
     {},
@@ -34,7 +34,8 @@ MEASURED = {
     "smoothness": {
         "metric": "jump_fraction", "value": 0.0, "unit": "dimensionless", "tolerance": 0.01,
         "threshold_id": "smooth_v1",
-        "counts": {"evaluations": 246, "failures": 0, "rejected": 0, "jumps": 0},
+        "counts": {"evaluations": 246, "failures": 0, "rejected": 0, "directions_smooth": 3,
+                   "directions_jump": 0, "directions_rough": 0, "directions_flat": 0},
     },
     "mock_truth": {
         "metric": "reduced_chi_squared", "value": 1.0, "unit": "dimensionless",
@@ -135,9 +136,18 @@ def populate(doc):
             found["prior_finite"].update(expectation="unexpected")
             found["prior_finite"]["counts"]["failures"] = 3
             found["smoothness"].update(value=0.248)
-            found["smoothness"]["counts"]["jumps"] = 61
+            # Jumps, roughness, a flat direction, and a producer that does not say, in turn.
+            seen = ("directions_jump", "directions_rough", "directions_flat", None)[i // 4 % 4]
+            counts = found["smoothness"]["counts"]
+            if seen:
+                counts.update({"directions_smooth": 1, seen: 2})
+            else:
+                for key in [k for k in counts if k.startswith("directions_")]:
+                    del counts[key]
         if i % 10 == 0:
             found["prior_edges_v2"] = probe("prior_edges_v2", path=path, expectation=None)
+        if kind.get("smoothness") == "inconclusive":
+            found["smoothness"]["counts"].update(directions_smooth=2, directions_jump=1)
         if kind.get("mock_truth") == "failed":
             found["mock_truth"].update(value=1.4)
         new["values"] = {"probes_recorded": len(found)}

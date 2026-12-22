@@ -412,7 +412,10 @@ repeat, is it finite, is it smooth. The ordinary v3 record rules apply, plus:
   `counts.evaluations`. `unsupported` and `not_measured` carry no measurement.
 - `counts` needs `evaluations`, `failures` (numerical faults such as NaN) and
   `rejected` (models the likelihood declines). The last two are different things
-  and together cannot exceed `evaluations`. Other named counts are allowed.
+  and together cannot exceed `evaluations`. Other named counts are allowed. A
+  `smoothness` probe may give `directions_smooth`, `directions_jump`,
+  `directions_rough` and `directions_flat`: how many tested directions were each.
+  They are optional; the board uses them to say what a check found.
 - `tolerance` (non-negative) and `threshold_id` say what the producer compared
   with. A `null` number needs a reason in the `unknowns` of the same object.
 
@@ -723,7 +726,11 @@ nothing; a new project commit moves both.
   - A column shows its most serious status (failed, then inconclusive,
     not_measured, unsupported, passed) and names the check it came from. A check
     that no record of the row holds counts as not measured, so Stable needs all
-    three. Several set-ups follow the same rule, and the one shown is named.
+    three. A failed `smoothness` probe with direction counts reads **Jumps**, else
+    **Rough**, else **Flat**, for the first count above 0; an inconclusive one stays
+    Unclear with that finding beneath. Several set-ups follow the same rule, and the one shown is named.
+  - A likelihood with only a property record has a row at a glance and in Likelihood
+    Properties, but not in Gradients, whose counts it never changes.
   - `failures` read "faults" and `rejected` reads "declined". `expectation` is shown
     beside the result and never changes it.
   - Every cell names its backend and device, and its class unless `optimal`. Only
