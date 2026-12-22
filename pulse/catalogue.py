@@ -72,6 +72,7 @@ SETUP_CHOICES = {
 }
 KEY_FIELDS = ("likelihood", "instrument", "setup_id", "host_class", "model_variant", "measurement")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+")
 
 
 def setup_id(setup: dict) -> str:
@@ -116,6 +117,29 @@ def row_key(item: dict) -> str:
     return json.dumps(
         [likelihood.get("dataset_type"), likelihood.get("variant"), item.get("instrument")]
     )
+
+
+def is_property(item) -> bool:
+    """Whether a record or planned cell is a ``properties`` entry: evidence, never a timing."""
+    return isinstance(item, dict) and item.get("measurement") == "properties"
+
+
+def timing_doc(doc: dict | None) -> dict:
+    """The capture as every timing total and state reads it: without its property records.
+
+    The producer's ``coverage.observed`` record counts are restated to match. A capture with no
+    property record is returned as it is.
+    """
+    doc = doc or {}
+    records = _list(doc.get("records"))
+    kept = [r for r in records if not is_property(r)]
+    if len(kept) == len(records):
+        return doc
+    out = {**doc, "records": kept}
+    cov = doc["coverage"]
+    counts = {**lifecycle_counts(out), "records": len(kept)}
+    observed = {k: counts.get(k, v) for k, v in cov["observed"].items()}
+    return {**out, "coverage": {**cov, "observed": observed}}
 
 
 def covers(record: dict, cell: dict) -> bool:
@@ -676,7 +700,7 @@ _PROBE_KEYS = {
 }  # fmt: skip
 #: A model the likelihood declines (``rejected``) and a numerical fault (``failures``) differ.
 _REQUIRED_COUNTS = ("evaluations", "failures", "rejected")
-_SCORE_WORDS = {"score", "overall"}
+_SCORE_WORDS = {"score", "scores", "overall"}
 FD_RULES = {"step_sweep", "h_h2_richardson"}
 FD_STATUSES = {"pass", "fail", "not_assessed"}
 FD_CLASSES = {"agree", "mismatch", "zero", "no_plateau"}
@@ -696,6 +720,14 @@ def _only_keys(check, block, allowed, where):
     check.require(not extra, where, f"unknown field(s) {extra}; allowed: {sorted(allowed)}")
 
 
+def _no_score(check, names, where):
+    """No field, probe, metric or count may be named as a score of the whole likelihood."""
+    scores = sorted(
+        str(n) for n in names if _SCORE_WORDS & {w.lower() for w in _WORD.findall(str(n))}
+    )
+    check.require(not scores, where, f"a properties record has no overall score: {scores}")
+
+
 def _probe_status(check, block, where):
     """``status`` and its ``reason``: anything but a pass says why."""
     status = block.get("status")
@@ -711,6 +743,7 @@ def _counts(check, counts, where):
         return
     for key in _REQUIRED_COUNTS:
         check.nullable(counts, key, where, _integer)
+    _no_score(check, counts, where)
     for key, value in counts.items():
         if key not in (*_REQUIRED_COUNTS, "unknowns"):
             check.require(_integer(value), f"{where}.{key}", "must be a non-negative integer")
@@ -744,6 +777,7 @@ def _probe(check, probe, points, where):
         check.require(not measured, where, f"a {status} probe carries no measurement: {measured}")
     if any(k in probe for k in ("metric", "value", "unit", "uncertainty")):
         check.text(probe.get("metric"), f"{where}.metric")
+        _no_score(check, [probe.get("metric")], f"{where}.metric")
         check.text(probe.get("unit"), f"{where}.unit")
         check.nullable(probe, "value", where, _finite)
         if "uncertainty" in probe:
@@ -773,8 +807,7 @@ def _properties(check, item, where):
         f"{where}.day_zero",
         "a properties record is not a timing and never joins a frozen baseline",
     )
-    scores = sorted(k for k in item if _SCORE_WORDS & set(str(k).lower().split("_")))
-    check.require(not scores, where, f"a properties record has no overall score: {scores}")
+    _no_score(check, item, where)
     block = item.get("properties")
     where = f"{where}.properties"
     if not isinstance(block, dict):
@@ -806,6 +839,7 @@ def _properties(check, item, where):
     if not isinstance(probes, dict) or not probes:
         check.errors.append(f"{where}.probes: must be a non-empty object of named probes")
         return
+    _no_score(check, probes, f"{where}.probes")
     for name, probe in probes.items():
         check.text(name, f"{where}.probes key")
         _probe(check, probe, points, f"{where}.probes.{name}")

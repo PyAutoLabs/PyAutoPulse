@@ -204,6 +204,21 @@ def test_property_blocks_are_checked(v3, path, value, needle):
         _refused(v3, needle)
 
 
+@pytest.mark.parametrize("name", ["overall_score", "score", "Overall", "qualityScore"])
+def test_no_probe_metric_or_count_is_named_as_a_score(v3, name):
+    record = _add(v3, _property_record(v3))
+    clean = record["properties"]
+    for path, value in (
+        (("probes", name), clean["probes"]["repeatability"]),
+        (("probes", "repeatability", "metric"), name),
+        (("probes", "finite_over_prior", "counts", name), 1),
+    ):
+        record["properties"] = copy.deepcopy(clean)
+        _set(record["properties"], path, value)
+        record["values"] = {"probes_recorded": len(record["properties"]["probes"])}
+        _refused(v3, "no overall score")
+
+
 def test_unknown_probe_numbers_carry_a_reason_and_points_are_unique(v3):
     record = _add(v3, _property_record(v3))
     probe = record["properties"]["probes"]["repeatability"]
@@ -395,10 +410,11 @@ def test_new_evidence_never_enters_a_frozen_baseline(v3, tmp_path):
 
     def build(doc, measurement=None):
         snap = freeze.build(LENS, doc, b"", SHA_A, "day_zero", NOW, tmp_path, measurement)
-        return {k: v for k, v in snap.items() if k not in ("source", "planned_cells")}
+        return {k: v for k, v in snap.items() if k != "source"}
 
     new = _with_new_evidence(v3)
     assert ingest.classify(new, V3, tmp_path) == ("ok", [])
+    assert len(new["planned_cells"]) == len(v3["planned_cells"]) + 1
     assert build(new) == build(v3)
     with pytest.raises(freeze.FreezeError, match="exactly one day_zero tag"):
         build(new, "properties")
@@ -409,10 +425,32 @@ def test_the_board_renders_unchanged_runtime_content(v3):
     assert setup_browser.render(new) == setup_browser.render(old)
     assert setup_browser.markdown(new) == setup_browser.markdown(old)
     assert setup_browser.detail_pages(new, "?", "p") == setup_browser.detail_pages(old, "?", "p")
-    html = board.render_html([new], NOW, campaign_data=DATA)
-    assert "probes_recorded" not in html and "out_of_memory" not in html
-    assert board.render_markdown([new], NOW, campaign_data=DATA)
-    assert board.render_state([new], NOW, NOW)["status"]
+    for render in (board.render_html, board.render_markdown):
+        assert render([new], NOW, campaign_data=DATA) == render([old], NOW, campaign_data=DATA)
+
+
+def test_an_unqualified_property_record_moves_no_timing_total_or_state(v3):
+    for record in v3["records"]:
+        record["provenance"].update(qualified=True, has_provenance=True)
+    v3["valid_until"] = "2099-01-01T00:00:00Z"
+    new = _with_new_evidence(v3)
+    new["records"][-1]["host_class"] = "local_laptop"
+    new["records"][-1]["provenance"]["qualified"] = False
+    new["records"][-1]["validation"]["status"] = "unreviewed"
+    assert summary.classify(new, V3) == ("ok", [])
+    a, b = _snapshot(v3), _snapshot(new)
+    state = board.render_state([a], NOW, NOW)
+    assert state["status"] == "green"
+    assert board.render_state([b], NOW, NOW) == state
+    assert board.qualification(b) == board.qualification(a)
+    assert board.qualification(b).startswith("6/6 records")
+    for total in (board.lifecycle, board.coverage, lambda s: board.counts([s])):
+        assert total(b) == total(a)
+    for render in (board.render_html, board.render_markdown):
+        assert render([b], NOW, campaign_data=DATA) == render([a], NOW, campaign_data=DATA)
+    # The validator and the receipt still count every record in the capture.
+    assert ingest.lifecycle_counts(new)["current"] == ingest.lifecycle_counts(v3)["current"] + 1
+    assert catalogue.timing_doc(v3) is v3
 
 
 @pytest.mark.parametrize("value", [None, [], {}, True, 0, "", [[]], float("nan")])

@@ -390,9 +390,12 @@ repeat, is it finite, is it smooth. The ordinary v3 record rules apply, plus:
 
 - `metric` is `probes_recorded` and `values` is exactly `{probes_recorded: <number
   of probes>}`. There is no overall score: extra fields in the block or a probe
-  are refused, and so is a `score` or `overall` field on the record.
+  are refused, and so is the word `score` or `overall` in a record field, probe
+  name, probe `metric` or count name.
 - `day_zero` is `null`. Property records never enter the runtime table, the
-  runtime detail pages, a comparison or a frozen baseline.
+  runtime detail pages, a comparison or a frozen baseline (nor do planned
+  `properties` cells). They are left out of every board total and state
+  (`pulse.catalogue.timing_doc`); `pyauto-pulse check` counts them separately.
 - `points`: list (may be empty) of `{id, description[, values]}`, where `values`
   maps parameter names to finite numbers. `parameterisation`: `{id, description,
   n_parameters}` (`null` with an `unknowns` reason when not known).
@@ -473,7 +476,9 @@ is still valid. When present:
 ```
 
 **Failures** (`failures`, an optional top-level list). A measurement that was
-attempted and gave no usable result, such as one that ran out of memory.
+attempted and gave no usable result, such as one that ran out of memory. Pulse
+validates the list here but does not show it yet: the gradients section will,
+when it lands (phase 3).
 
 - Each entry has the key fields (`likelihood`, `instrument`, `setup_id`,
   `host_class`, `model_variant`, `measurement`, `regime`, plus `run` for
