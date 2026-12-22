@@ -52,6 +52,9 @@ MEASUREMENT_UNITS = {
     # End-to-end workspace script time, stage by stage (autolens_profiling#553). Never a
     # likelihood cost: see _script_stages and REFERENCE.md "Script timings".
     "script_stages": _SECONDS,
+    # Likelihood property probes (Adaptation phase 2): evidence about the likelihood itself,
+    # never a timing. See _properties and REFERENCE.md "Likelihood properties".
+    "properties": {"dimensionless"},
 }
 #: ``run`` values of a ``script_stages`` record: a cold run starts with empty caches (the
 #: download, the JAX compilation cache), a cached run with them filled.
@@ -99,6 +102,20 @@ def lifecycle_key(item: dict) -> str:
     same way, only on the ``script_stages`` records that declare it.
     """
     return json.dumps({k: item.get(k) for k in _key_fields(item)}, sort_keys=True)
+
+
+def row_key(item: dict) -> str:
+    """The evidence row an entry belongs to: likelihood ``{dataset_type, variant}`` + instrument.
+
+    Runtime, gradient, property and failure entries of one likelihood on one instrument share
+    it, whatever setup or host produced them. A ``setup_id`` names only the compute tuple, so
+    it never identifies a likelihood.
+    """
+    likelihood = item.get("likelihood")
+    likelihood = likelihood if isinstance(likelihood, dict) else {}
+    return json.dumps(
+        [likelihood.get("dataset_type"), likelihood.get("variant"), item.get("instrument")]
+    )
 
 
 def covers(record: dict, cell: dict) -> bool:
@@ -367,14 +384,19 @@ def _setup_tuple(check, item, where):
         )
 
 
-def _cell_key_fields(check, item, where):
-    """The key fields shared by v3 records and planned cells."""
+def _key_values(check, item, where):
+    """The key fields shared by v3 records, planned cells and failures."""
     _likelihood(check, item.get("likelihood"), f"{where}.likelihood")
     check.text(item.get("instrument"), f"{where}.instrument")
     check.text(item.get("setup_id"), f"{where}.setup_id")
     check.choice(item.get("host_class"), HOST_CLASSES, f"{where}.host_class")
     check.text(item.get("model_variant"), f"{where}.model_variant")
     check.choice(item.get("measurement"), MEASUREMENT_UNITS, f"{where}.measurement")
+
+
+def _cell_key_fields(check, item, where):
+    """The key fields and class shared by v3 records and planned cells."""
+    _key_values(check, item, where)
     check.choice(item.get("class"), CLASSES, f"{where}.class")
 
 
@@ -639,6 +661,317 @@ def _script_stages(check, item, where):
             )
 
 
+# ---- Adaptation phase 2: property probes, the gradient block and failures ----
+# Optional and additive on profiling-summary@3 (REFERENCE.md "Likelihood properties",
+# "Gradient block" and "Failures"). Pulse checks shape and consistency; it never judges
+# whether a likelihood is good, and never recomputes a producer's verdict.
+PROBE_STATUSES = {"passed", "failed", "inconclusive", "unsupported", "not_measured"}
+#: Statuses of a probe that ran; the other two carry no measurement.
+_RAN = {"passed", "failed", "inconclusive"}
+EXPECTATIONS = {"expected", "unexpected"}
+PROPERTIES_METRIC = "probes_recorded"
+_PROBE_KEYS = {
+    "status", "expectation", "point", "reason", "metric", "value", "unit", "uncertainty",
+    "counts", "tolerance", "threshold_id", "evidence", "unknowns",
+}  # fmt: skip
+#: A model the likelihood declines (``rejected``) and a numerical fault (``failures``) differ.
+_REQUIRED_COUNTS = ("evaluations", "failures", "rejected")
+_SCORE_WORDS = {"score", "overall"}
+FD_RULES = {"step_sweep", "h_h2_richardson"}
+FD_STATUSES = {"pass", "fail", "not_assessed"}
+FD_CLASSES = {"agree", "mismatch", "zero", "no_plateau"}
+FAILURE_REASONS = {"out_of_memory", "timeout", "error", "not_finite", "other"}
+_FAILURE_KEYS = {
+    *KEY_FIELDS, "regime", "run", "reason", "detail", "evidence", "release_pin", "measured_at",
+    "unknowns",
+}  # fmt: skip
+
+
+def _non_negative(value):
+    return _finite(value) and value >= 0
+
+
+def _only_keys(check, block, allowed, where):
+    extra = sorted(str(k) for k in block if k not in allowed)
+    check.require(not extra, where, f"unknown field(s) {extra}; allowed: {sorted(allowed)}")
+
+
+def _probe_status(check, block, where):
+    """``status`` and its ``reason``: anything but a pass says why."""
+    status = block.get("status")
+    check.choice(status, PROBE_STATUSES, f"{where}.status")
+    if status != "passed" or "reason" in block:
+        check.text(block.get("reason"), f"{where}.reason")
+    return status if isinstance(status, str) else None
+
+
+def _counts(check, counts, where):
+    if not isinstance(counts, dict):
+        check.errors.append(f"{where}: must be an object {{evaluations, failures, rejected}}")
+        return
+    for key in _REQUIRED_COUNTS:
+        check.nullable(counts, key, where, _integer)
+    for key, value in counts.items():
+        if key not in (*_REQUIRED_COUNTS, "unknowns"):
+            check.require(_integer(value), f"{where}.{key}", "must be a non-negative integer")
+    known = [counts.get(k) for k in _REQUIRED_COUNTS]
+    if all(_integer(n) for n in known):
+        check.require(
+            known[1] + known[2] <= known[0],
+            where,
+            "failures plus rejected cannot exceed evaluations (each evaluation counts once)",
+        )
+
+
+def _probe(check, probe, points, where):
+    if not isinstance(probe, dict):
+        check.errors.append(f"{where}: must be a probe object")
+        return
+    _only_keys(check, probe, _PROBE_KEYS, where)
+    status = _probe_status(check, probe, where)
+    check.require("expectation" in probe, where, "missing expectation (null when not stated)")
+    if probe.get("expectation") is not None:
+        check.choice(probe["expectation"], EXPECTATIONS, f"{where}.expectation")
+    check.require("point" in probe, where, "missing point (null when not at one test point)")
+    if probe.get("point") is not None:
+        check.reference(probe["point"], points, f"{where}.point")
+    if "tolerance" in probe:
+        check.nullable(probe, "tolerance", where, _non_negative)
+    if "threshold_id" in probe:
+        check.text(probe["threshold_id"], f"{where}.threshold_id")
+    measured = [k for k in ("metric", "value", "unit", "uncertainty", "counts") if k in probe]
+    if status in PROBE_STATUSES - _RAN:
+        check.require(not measured, where, f"a {status} probe carries no measurement: {measured}")
+    if any(k in probe for k in ("metric", "value", "unit", "uncertainty")):
+        check.text(probe.get("metric"), f"{where}.metric")
+        check.text(probe.get("unit"), f"{where}.unit")
+        check.nullable(probe, "value", where, _finite)
+        if "uncertainty" in probe:
+            check.nullable(probe, "uncertainty", where, _non_negative)
+    counts = probe.get("counts")
+    if "counts" in probe:
+        _counts(check, counts, f"{where}.counts")
+    if status in ("passed", "failed"):
+        evaluated = isinstance(counts, dict) and _positive_integer(counts.get("evaluations"))
+        check.require(
+            _finite(probe.get("value")) or evaluated,
+            where,
+            f"a {status} probe needs a value or a positive counts.evaluations",
+        )
+    if status in _RAN or "evidence" in probe:
+        check.evidence(probe.get("evidence"), f"{where}.evidence")
+
+
+def _properties(check, item, where):
+    """A ``properties`` record: named probes of one likelihood, with no overall score.
+
+    The headline is only how many probes the block records, so no summary of them can enter
+    ``values``.
+    """
+    check.require(
+        item.get("day_zero") is None,
+        f"{where}.day_zero",
+        "a properties record is not a timing and never joins a frozen baseline",
+    )
+    scores = sorted(k for k in item if _SCORE_WORDS & set(str(k).lower().split("_")))
+    check.require(not scores, where, f"a properties record has no overall score: {scores}")
+    block = item.get("properties")
+    where = f"{where}.properties"
+    if not isinstance(block, dict):
+        check.errors.append(f"{where}: must be an object {{points, parameterisation, probes}}")
+        return
+    _only_keys(check, block, {"points", "parameterisation", "probes"}, where)
+    points = check.index(block.get("points"), f"{where}.points")
+    for key, point in points.items():
+        loc = f"{where}.points {key!r}"
+        _only_keys(check, point, {"id", "description", "values"}, loc)
+        check.text(point.get("description"), f"{loc}.description")
+        if "values" in point:
+            values = point["values"]
+            check.require(
+                isinstance(values, dict) and all(_finite(v) for v in values.values()),
+                f"{loc}.values",
+                "must be an object of finite parameter values",
+            )
+    param = block.get("parameterisation")
+    loc = f"{where}.parameterisation"
+    if isinstance(param, dict):
+        _only_keys(check, param, {"id", "description", "n_parameters", "unknowns"}, loc)
+        for key in ("id", "description"):
+            check.text(param.get(key), f"{loc}.{key}")
+        check.nullable(param, "n_parameters", loc, _positive_integer)
+    else:
+        check.errors.append(f"{loc}: must be an object {{id, description, n_parameters}}")
+    probes = block.get("probes")
+    if not isinstance(probes, dict) or not probes:
+        check.errors.append(f"{where}.probes: must be a non-empty object of named probes")
+        return
+    for name, probe in probes.items():
+        check.text(name, f"{where}.probes key")
+        _probe(check, probe, points, f"{where}.probes.{name}")
+    values = item.get("values")
+    check.require(
+        item.get("metric") == PROPERTIES_METRIC
+        and isinstance(values, dict)
+        and set(values) == {PROPERTIES_METRIC}
+        and values[PROPERTIES_METRIC] == len(probes),
+        f"{where}.probes",
+        f"the record's metric is {PROPERTIES_METRIC!r} and its only value is the number of "
+        f"probes ({len(probes)})",
+    )
+
+
+def _continuity(check, block, where):
+    """Optional gradient continuity: one-sided slopes per direction near the test point."""
+    if not isinstance(block, dict):
+        check.errors.append(f"{where}: must be an object (omit the field when not declared)")
+        return
+    measured = {"directions", "smallest_spacing", "noise_floor"}
+    _only_keys(check, block, {"status", "reason", "unknowns", *measured}, where)
+    status = _probe_status(check, block, where)
+    if status not in _RAN:
+        check.require(
+            not measured & set(block), where, f"a {status} continuity check carries no measurement"
+        )
+        return
+    check.nullable(block, "smallest_spacing", where, _positive)
+    check.nullable(block, "noise_floor", where, _non_negative)
+    directions = check.objects(block.get("directions"), f"{where}.directions")
+    check.require(bool(directions), f"{where}.directions", "must not be empty")
+    for i, direction in enumerate(directions):
+        loc = f"{where}.directions[{i}]"
+        _only_keys(check, direction, {"forward_slope", "backward_slope", "agree", "unknowns"}, loc)
+        for key in ("forward_slope", "backward_slope"):
+            check.nullable(direction, key, loc, _finite)
+        check.nullable(direction, "agree", loc, lambda x: isinstance(x, bool))
+    if status == "passed":
+        check.require(
+            all(d.get("agree") is True for d in directions),
+            where,
+            "a passed continuity check agrees in every direction",
+        )
+
+
+def _gradient(check, block, where):
+    """The producer's gradient witness summary (autolens_profiling ``gradient_witness.py``).
+
+    Checks types, vocabulary and the consistency that witness already guarantees. The verdict
+    is the producer's: no error, class, tolerance or ratio is recomputed here.
+    """
+    if not isinstance(block, dict):
+        check.errors.append(f"{where}: must be an object (omit the field when not declared)")
+        return
+    verdict, rule = block.get("fd_status"), block.get("fd_rule")
+    classes, h_h2 = block.get("fd_sweep_classes"), block.get("fd_h_h2_status")
+    check.choice(verdict, FD_STATUSES, f"{where}.fd_status")
+    check.choice(h_h2, FD_STATUSES, f"{where}.fd_h_h2_status")
+    check.choice(rule, FD_RULES, f"{where}.fd_rule")
+    check.require(
+        _positive(block.get("grad_over_forward")),
+        f"{where}.grad_over_forward",
+        "must be finite and positive",
+    )
+    check.require(
+        _positive(block.get("fd_tolerance")),
+        f"{where}.fd_tolerance",
+        "must be finite and positive",
+    )
+    for key, predicate, message in (
+        ("grad_over_forward_vmap", _positive, "finite and positive"),
+        ("fd_max_rel_error", _non_negative, "finite and non-negative"),
+        ("n_parameters", _positive_integer, "a positive integer"),
+    ):
+        # The producer writes these as null without a reason when the witness lacks them.
+        check.require(key in block, where, f"missing {key} (null when not recorded)")
+        value = block.get(key)
+        check.require(
+            value is None or predicate(value), f"{where}.{key}", f"must be {message}, or null"
+        )
+    for key in ("finite", "hazard"):
+        check.require(isinstance(block.get(key), bool), f"{where}.{key}", "must be a boolean")
+    reasons = block.get("hazard_reasons")
+    check.require(
+        isinstance(reasons, list) and all(summary._text(r) for r in reasons),
+        f"{where}.hazard_reasons",
+        "must be a list of non-empty strings",
+    )
+    check.require("fd_sweep_classes" in block, where, "missing fd_sweep_classes")
+    if classes is not None:
+        check.require(
+            isinstance(classes, list), f"{where}.fd_sweep_classes", "must be a list or null"
+        )
+        for i, value in enumerate(_list(classes)):
+            check.choice(value, FD_CLASSES, f"{where}.fd_sweep_classes[{i}]")
+    if rule == "step_sweep":
+        check.require(
+            isinstance(classes, list), f"{where}.fd_sweep_classes", "step_sweep lists its classes"
+        )
+        check.require(
+            verdict != "pass" or (bool(classes) and all(c == "agree" for c in _list(classes))),
+            f"{where}.fd_status",
+            "a step_sweep pass has every direction in class agree",
+        )
+    elif rule == "h_h2_richardson":
+        check.require(
+            classes is None, f"{where}.fd_sweep_classes", "only the step_sweep rule sets it"
+        )
+        check.require(
+            verdict == h_h2, f"{where}.fd_status", "must equal fd_h_h2_status under this rule"
+        )
+    if block.get("finite") is False:
+        check.require(
+            "pass" not in (verdict, h_h2),
+            f"{where}.fd_status",
+            "a non-finite gradient cannot pass a finite-difference check",
+        )
+    check.require(
+        block.get("hazard") is bool(reasons),
+        f"{where}.hazard",
+        "must be true exactly when hazard_reasons is non-empty",
+    )
+    check.require(
+        verdict != "fail" or block.get("hazard") is True,
+        f"{where}.hazard",
+        "a failed finite-difference check is a hazard",
+    )
+    if "continuity" in block:
+        _continuity(check, block["continuity"], f"{where}.continuity")
+
+
+def _failures(check, doc, current):
+    """Measurements that were attempted and gave no usable result.
+
+    A failure is not a record: it has no value, status or stamp, so it covers no planned cell
+    and enters no baseline. A key has one state, so a failure never sits beside a ``current``
+    record on the same key; superseded records may.
+    """
+    failures = check.objects(doc.get("failures", []), "failures")
+    seen = set()
+    for i, item in enumerate(failures):
+        where = f"failures[{i}]"
+        _only_keys(check, item, _FAILURE_KEYS, where)
+        _key_values(check, item, where)
+        check.text(item.get("regime"), f"{where}.regime")
+        if item.get("measurement") == "script_stages":
+            check.choice(item.get("run"), SCRIPT_RUNS, f"{where}.run")
+        else:
+            check.require("run" not in item, f"{where}.run", "only script_stages entries set it")
+        check.choice(item.get("reason"), FAILURE_REASONS, f"{where}.reason")
+        check.text(item.get("detail"), f"{where}.detail")
+        check.nullable(item, "release_pin", where)
+        check.nullable(item, "measured_at", where, lambda x: summary.parse_utc(x) is not None)
+        check.evidence(item.get("evidence"), f"{where}.evidence")
+        key = lifecycle_key(item)
+        check.require(key not in seen, where, "duplicate failure on one key; keep the latest")
+        seen.add(key)
+        check.require(
+            key not in current,
+            where,
+            f"record {current.get(key)!r} is current on this key, so the cell is measured; note "
+            "a later failed attempt in that record's limitations",
+        )
+
+
 def _record_v3(check, item, ids):
     where = f"record {item['id']!r}"
     _cell_key_fields(check, item, where)
@@ -661,6 +994,17 @@ def _record_v3(check, item, ids):
     else:
         check.require("run" not in item, f"{where}.run", "only script_stages records set it")
         check.require("script" not in item, f"{where}.script", "only script_stages records set it")
+    if measurement == "properties":
+        _properties(check, item, where)
+    else:
+        check.require(
+            "properties" not in item, f"{where}.properties", "only properties records set it"
+        )
+    if "gradient" in item:
+        check.require(
+            measurement == "gradient", f"{where}.gradient", "only gradient records set it"
+        )
+        _gradient(check, item["gradient"], f"{where}.gradient")
     if isinstance(values, dict) and measurement != "script_stages":
         for value in values.values():
             check.require(
@@ -676,7 +1020,8 @@ def _record_v3(check, item, ids):
         "archived records are not rendered; drop them from records[] and count them in "
         "archive_record_count",
     )
-    if status == "current":
+    # The rule is about timings: a likelihood property does not depend on how fast the machine is.
+    if status == "current" and measurement != "properties":
         check.require(
             item.get("host_class") not in summary.LOCAL_HOST_CLASSES,
             where,
@@ -758,6 +1103,7 @@ def _validate_v3(check, doc):
         key = lifecycle_key(cell)
         check.require(key not in seen, where, "duplicate planned cell")
         seen.add(key)
+    _failures(check, doc, current)
     count = doc.get("archive_record_count")
     check.require(
         _integer(count), "archive_record_count", "must be a non-negative integer (0 when none)"
