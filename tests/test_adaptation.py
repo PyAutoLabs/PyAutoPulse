@@ -101,6 +101,103 @@ def test_card_with_mixed_type_keys_is_refused_not_crashed():
         card.validate({**good, 1: "x", "y": 2})
 
 
+LOCAL = {
+    "compute": {"packets": 0, "partition": "none", "cpu-hours": 0, "gpu-hours": 0},
+    "limits": {"wall-minutes": 20, "memory-gb": 8, "threads": 4},
+    "runs": {"enough": 10, "why": "Ten runs separate 95% from 60% success."},
+}
+REVIEW = {
+    "kind": "review",
+    "compute": LOCAL["compute"],
+    "depends-on": ["https://github.com/a/b/blob/c/results.json#L3-L9", "b/results/x.json"],
+}
+
+
+def _load(tmp_path, **fields):
+    """The card in ``CARD`` with ``fields`` put over it, read from a board."""
+    good = yaml.safe_load(CARD.split("```yaml\n")[1].split("```")[0])["card"]
+    body = "```yaml\n" + yaml.safe_dump({"card": {**good, **fields}}) + "```\n\n# Task\n"
+    data = campaigns.load(ledger(tmp_path, body=body) and tmp_path)
+    return campaigns.cards(data, tmp_path)["task"]
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        LOCAL,
+        {
+            **LOCAL,
+            "kind": "experiment",
+            "limits": {**LOCAL["limits"], "evaluations": 50000, "compile-minutes": 3},
+            "dataset": "gaussian_x1",
+            "small-version-of": {"task": "larger", "differs": "20 components, not 40."},
+            "depends-on": REVIEW["depends-on"],
+        },
+        REVIEW,
+        {**REVIEW, "limits": LOCAL["limits"]},
+        {"limits": LOCAL["limits"], "dataset": "gaussian_x1"},
+        {"compute": {**LOCAL["compute"], "partition": "ral"}},
+    ],
+)
+def test_small_and_review_cards_pass_unchanged(tmp_path, fields):
+    got = _load(tmp_path, **fields)
+    assert {k: got[k] for k in fields} == fields
+
+
+@pytest.mark.parametrize(
+    "fields, why",
+    [
+        ({"compute": LOCAL["compute"]}, "lacks limits, runs"),
+        ({**LOCAL, "compute": {**LOCAL["compute"], "packets": 1}}, "needs 0 packets"),
+        ({**LOCAL, "compute": {**LOCAL["compute"], "partition": None}}, "partition"),
+        ({**LOCAL, "kind": "pilot"}, "kind"),
+        ({**LOCAL, "limits": {"wall-minutes": 20}}, "limits must have"),
+        ({**LOCAL, "limits": {**LOCAL["limits"], "gpus": 1}}, "limits must have"),
+        ({**LOCAL, "limits": {**LOCAL["limits"], "wall-minutes": float("nan")}}, "wall-minutes"),
+        ({**LOCAL, "limits": {**LOCAL["limits"], "memory-gb": float("inf")}}, "memory-gb"),
+        ({**LOCAL, "limits": {**LOCAL["limits"], "threads": True}}, "threads"),
+        ({**LOCAL, "limits": {**LOCAL["limits"], "evaluations": 10**400}}, "evaluations"),
+        ({**LOCAL, "limits": {**LOCAL["limits"], "compile-minutes": 21}}, "compile-minutes"),
+        ({**LOCAL, "runs": {"enough": 10}}, "runs"),
+        ({**LOCAL, "runs": {"enough": 0, "why": "x"}}, "runs enough"),
+        ({**LOCAL, "runs": {"enough": 1, "why": " "}}, "runs why"),
+        ({**LOCAL, "dataset": ""}, "dataset"),
+        ({**LOCAL, "small-version-of": {"task": "larger"}}, "small-version-of"),
+        ({**LOCAL, "small-version-of": {"task": 3, "differs": "x"}}, "small-version-of"),
+        ({**LOCAL, "depends-on": []}, "depends-on"),
+        ({**LOCAL, "depends-on": ["a/b", "a/b"]}, "depends-on"),
+        ({**LOCAL, "depends-on": ["a/../b"]}, "depends-on"),
+        ({**LOCAL, "depends-on": ["https://x.org/<a>"]}, "depends-on"),
+        ({**REVIEW, "compute": {**LOCAL["compute"], "partition": "ral"}}, "partition none"),
+        ({"kind": "review", "compute": LOCAL["compute"]}, "must have depends-on"),
+        ({**REVIEW, "runs": LOCAL["runs"]}, "must not have runs"),
+    ],
+)
+def test_malformed_small_or_review_card_is_refused(tmp_path, fields, why):
+    with pytest.raises(campaigns.CampaignError, match=why):
+        _load(tmp_path, **fields)
+
+
+@pytest.mark.parametrize("line", ["dataset: " + "9" * 5000, "dataset: 2026-13-45"])
+def test_unparseable_value_is_a_card_error(tmp_path, line):
+    with pytest.raises(campaigns.CampaignError, match="not YAML"):
+        campaigns.load(
+            ledger(tmp_path, body=CARD.replace("card:\n", f"card:\n  {line}\n")) and tmp_path
+        )
+
+
+def test_task_file_that_is_not_utf8_is_refused(tmp_path):
+    ledger(tmp_path)
+    (tmp_path / "tasks/task.md").write_bytes(CARD.encode() + b"caf\xe9\n")
+    with pytest.raises(campaigns.CampaignError, match="not UTF-8"):
+        campaigns.load(tmp_path)
+
+
+def test_every_real_card_is_still_valid():
+    found = [card.read(path) for path in sorted((ORGAN_ROOT / "tasks").glob("*.md"))]
+    assert any(found)
+
+
 def test_card_missing_protocol_names_the_field(tmp_path):
     ledger(tmp_path, body=CARD.replace("  protocol:", "  # protocol:"))
     with pytest.raises(campaigns.CampaignError, match="protocol"):
