@@ -209,7 +209,7 @@ def not_measured(doc) -> list[dict]:
         cell
         for cell in doc.get("planned_cells") or []
         if cell.get("class") == "optimal"
-        and cell.get("measurement") != "properties"
+        and not catalogue.is_property(cell)
         and not any(catalogue.covers(r, cell) for r in current)
     ]
 
@@ -1026,7 +1026,7 @@ def detail_pages(snapshot, back: str, project: str) -> str:
     by_key: dict[str, list] = {}
     for r in doc.get("records") or []:
         # Property records are not timings: they never join a runtime page.
-        if isinstance(r, dict) and r.get("measurement") != "properties":
+        if isinstance(r, dict) and not catalogue.is_property(r):
             by_key.setdefault(sibling_key(r), []).append(r)
     return "".join(
         detail_page(snapshot, r, by_key.get(sibling_key(r), [r]), back, project)
