@@ -903,7 +903,7 @@ def test_each_set_up_is_judged_on_its_own_limits(doc):
     second = weak(doc, "cpu", without_limits())
     word, _, lines = cell(doc, STABLE)
     assert word == "Stable" and [text for text, _ in lines] == [
-        "2 of 2 checks that apply", "no prior limits to test", "JAX CPU", "JAX GPU",
+        "2 of 2 checks that apply", "no prior limits to test on JAX CPU", "JAX CPU", "JAX GPU",
     ]  # fmt: skip
     # The limits of one set-up never stand in for a check the other did not pass.
     second["properties"]["probes"]["repeatability"] = made.probe("repeatability", "failed")
@@ -917,3 +917,30 @@ def test_a_stopped_run_still_shows_beside_a_skipped_check(doc):
     doc["failures"] = [stopped]
     word, _, lines = cell(doc, STABLE)
     assert word == "Stable" and lines[-1] == ("Failed: out of memory on JAX CPU", "warn")
+
+
+def test_the_limits_note_names_every_set_up_it_describes(doc):
+    weak(doc, probes=without_limits())
+    weak(doc, "cpu", without_limits())
+    texts = [text for text, _ in cell(doc, STABLE)[2]]
+    [note] = [text for text in texts if text.startswith("no prior limits")]
+    assert note in (
+        "no prior limits to test on JAX CPU and JAX GPU",
+        "no prior limits to test on JAX GPU and JAX CPU",
+    )
+
+
+def test_the_limits_note_is_named_beside_a_set_up_without_a_result(doc):
+    weak(doc, probes=without_limits())
+    weak(doc, "cpu", {n: made.probe(n, "not_measured") for n in STABLE.checks})
+    texts = [text for text, _ in cell(doc, STABLE)[2]]
+    assert "no prior limits to test on JAX GPU" in texts and "not measured on JAX CPU" in texts
+
+
+@pytest.mark.parametrize("status", ["failed", "inconclusive"])
+def test_both_checks_are_named_when_neither_that_applies_passes(doc, status):
+    weak(doc, probes=without_limits(prior_finite=status, repeatability=status))
+    texts = [text for text, _ in cell(doc, STABLE)[2]]
+    assert any("returns a value" in t for t in texts)
+    assert any("same answer twice" in t for t in texts)
+    assert "0 of 2 checks that apply pass" in texts

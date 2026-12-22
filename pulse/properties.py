@@ -89,7 +89,7 @@ METHOD_RULE = (
     "declines are counted separately and are never failures. On JAX, a model that NumPy declines "
     "to build counts as declined, and an exception from the likelihood itself is always a failure. "
     "If every model is declined, the check is unclear. A check that needs a limit is unclear until "
-    "a human agrees that limit."
+    "a human agrees that limit for that kind of likelihood."
 )
 #: Any other probe name is shown as it is, under "Other checks".
 CHECKS = {
@@ -126,8 +126,9 @@ CHECKS = {
         "finely, at most 489 more evaluations per slice. An irregularity that remains at all "
         "three is a jump, kink, spike or roughness, and fails; one that is not settled is "
         "unclear. A direction with no change in either window is flat, and fails. If only the "
-        "narrow slice shows no change above rounding, it is ignored when the wide slice predicts "
-        "none, flat when that predicts clearly more, and unclear otherwise.",
+        "narrow slice shows no change above rounding, it is ignored when the wide slice changes "
+        "around the point but predicts too little to see, and flat when that predicts clearly "
+        "more. Otherwise it is unclear, as when the wide slice is level there too.",
         "Smooth means smooth at the spacing tested: steps of 0.001 and 0.00001 along the "
         "direction, in the units of the parameters. Narrower structure can be missed. An "
         "irregularity below 0.1% of the change in log-likelihood along the slice counts as "
@@ -141,8 +142,8 @@ CHECKS = {
         "32 mocks of the true model, with the noise of the dataset being fitted. It compares the "
         "mean chi-squared at that model with its expected value. The difference, the bias, is "
         "compared with 3 standard errors. It also reports a bias it would find in about 9 runs of "
-        "10 with many degrees of freedom, but in as few as half with 6. It can show a problem; it "
-        "cannot show that a full fit is calibrated.",
+        "10 with many degrees of freedom, but in as few as half with 6, and fewer below. It can "
+        "show a problem; it cannot show that a full fit is calibrated.",
     ),
     "local_shape": Check(
         "Local<br>shape",
@@ -313,6 +314,8 @@ def _own_lines(record, column: Column, worst: str) -> list[tuple[str, str]]:
     """What one record says about the column, before its set-up."""
     held = _held(record, column)
     shown = {name: p for name, p in held.items() if p.get("status") == worst}
+    skipped = len(held) < len(column.checks)
+    named = len(shown) < len(held) or (skipped and worst not in ("passed", *NOT_RUN))
     lines = []
     for name, p in shown.items():
         seen, label = finding(name, p), p.get("expectation")
@@ -322,12 +325,12 @@ def _own_lines(record, column: Column, worst: str) -> list[tuple[str, str]]:
         told = worst in ("failed", "inconclusive") or label == "unexpected"
         lines.append(
             _joined(
-                CHECKS[name].name if len(shown) < len(held) else "",
+                CHECKS[name].name if named else "",
                 str(label) if label and told else "",
             )
         )
     passed = sum(p.get("status") == "passed" for p in held.values())
-    if len(held) < len(column.checks) and (len(shown) < len(held) or worst not in NOT_RUN):
+    if skipped and (named or worst == "passed"):
         verb = "" if worst == "passed" else " pass"
         lines += [f"{passed} of {len(held)} checks that apply{verb}", NO_LIMITS]
     elif len(shown) < len(held):
@@ -369,8 +372,14 @@ def glance(row: Row, column: Column) -> tuple[str, str, list[tuple[str, str]]]:
     blocks: dict[tuple, dict] = {}
     for r in shown:
         blocks.setdefault(tuple(_own_lines(r, column, worst)), {})[_setup_line(r)] = None
-    lines = [line for own, setups in blocks.items() for line in (*own, *setups)]
     names = {setup_name(r) for r in shown}
+    several = len(names) > 1 or any(s in NOT_RUN and s != worst for s, _ in judged)
+    lines = []
+    for own, setups in blocks.items():
+        # With several set-ups listed, say which of them have no limits.
+        where = f" on {' and '.join(name for name, _ in setups)}" if several else ""
+        lines += [(text + where if text == NO_LIMITS else text, tone) for text, tone in own]
+        lines += setups
     for status, r in judged:
         if status in NOT_RUN and status != worst:
             name = setup_name(r)
