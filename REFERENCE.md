@@ -416,7 +416,8 @@ repeat, is it finite, is it smooth. The ordinary v3 record rules apply, plus:
   `smoothness` probe may give `directions_smooth`, `directions_jump`,
   `directions_rough` and `directions_flat`: how many tested directions were each.
   A jump is a sudden break in the value; a kink, a narrow spike or scatter is rough.
-  They are optional; the board uses them to say what a check found.
+  They are optional; the board uses them to say what a check found. `nan`, `infinite`,
+  `exceptions` and `gradients` are kinds of `failures`; the board shows those above 0.
 - `tolerance` (non-negative) and `threshold_id` say what the producer compared
   with. A `null` number needs a reason in the `unknowns` of the same object.
 
@@ -723,7 +724,8 @@ nothing; a new project commit moves both.
     **Fails**, `inconclusive` is **Unclear**, `not_measured` is **Not measured** and
     `unsupported` is **Cannot be checked**. At a glance, a pass and a fail read
     Stable / Not stable, Smooth / Not smooth and Agrees / Disagrees. The board
-    compares no value with its `tolerance`.
+    compares no value with its `tolerance`. It gives the unit of a limit whose
+    `threshold_id` it knows (`LIMIT_UNITS`), else the bare limit and its id.
   - Each record is judged on all of a column's checks, and shows its most serious
     status (failed, then inconclusive, not_measured, unsupported, passed) with the
     check it came from. A check the record leaves out counts as not measured, so

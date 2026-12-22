@@ -781,3 +781,49 @@ def test_models_only_numpy_declines_are_named_and_are_not_faults(doc):
     ]
     for text in (plain(table(section(doc))), markdown(doc)):
         assert "declined by NumPy but finite on JAX: 7" in text
+
+
+# ---- the shape of phase 5's two pilot records (test data) ----
+
+POINT = ("point_source_source", "source_plane", "simple")
+
+
+@pytest.mark.parametrize(("name", "key"), [("weak", WEAK), ("point", POINT)])
+def test_a_pilot_record_gives_its_limits_in_their_own_units(doc, name, key):
+    found = made.pilots()[name]
+    points = [{"id": i, "description": i} for i in ("simulator_truth", "prior_median")]
+    new = made.record(row(doc, *key).speed("cpu"), found)
+    new["properties"]["points"] = points
+    made.add(doc, new)
+    html, md = plain(table(section(doc))), markdown(doc)
+    bias = {"weak": "-0.006461 ± 0.003931", "point": "0.01477 ± 0.07213"}[name]
+    assert properties.measured_lines(found["mock_truth"]) == [
+        f"chi squared bias: {bias} fraction of the expected chi-squared",
+        "limit 3 standard errors",
+        "0 faults, 0 declined, of 32",
+    ]
+    assert properties.measured_lines(found["smoothness"])[1] == "limit 0.001 of the slice's range"
+    for text in (html, md):
+        assert "limit 3 standard errors" in text
+        for zero in ("gradients: 0", "nan: 0", "infinite: 0", "exceptions: 0"):
+            assert zero not in text
+    for column in (SMOOTH, MOCK):
+        assert "Unclear" in cell(doc, column, key)[0]
+    repeat = properties.measured_lines(found["repeatability"])
+    assert ("limit 1e-06 in log-likelihood" in repeat) == (name == "weak")
+
+
+def test_only_the_kinds_of_fault_that_happened_are_shown():
+    counts = {"evaluations": 30, "failures": 4, "rejected": 0, "infinite": 0, "exceptions": 0}
+    lines = properties.measured_lines({"counts": counts | {"nan": 3, "gradients": 1}})
+    assert lines == ["4 faults, 0 declined, of 30", "faults: 3 not a number, 1 bad gradient"]
+    unknown = {"nan": None, "unknowns": {"nan": "not counted"}}
+    assert "nan: not known" in properties.measured_lines({"counts": counts | unknown})
+
+
+def test_an_unknown_limit_is_shown_bare_with_its_id():
+    probe = {"tolerance": 3.0, "threshold_id": "mock_bias_se_v2"}
+    assert properties.measured_lines(probe) == ["limit 3, mock_bias_se_v2"]
+    probe = {"tolerance": None, "unknowns": {"tolerance": "not agreed"}}
+    probe["threshold_id"] = "mock_bias_se_v1"
+    assert properties.measured_lines(probe) == ["limit not known (not agreed), mock_bias_se_v1"]

@@ -88,7 +88,8 @@ METHOD_RULE = (
     "A numerical failure fails a check, unless its entry says otherwise. Models the likelihood "
     "declines are counted separately and are never failures. On JAX, a model that NumPy declines "
     "to build counts as declined, and an exception from the likelihood itself is always a failure. "
-    "If every model is declined, the check is unclear."
+    "If every model is declined, the check is unclear. A check that needs a limit is unclear until "
+    "a human agrees that limit."
 )
 #: Any other probe name is shown as it is, under "Other checks".
 CHECKS = {
@@ -103,11 +104,12 @@ CHECKS = {
         "Same answer<br>twice?",
         "same answer twice",
         "30 evaluations, or 24 when nothing is compiled (numba). Each of six models is repeated "
-        "by a second call, a fresh compile, a batch and a reversed batch. It fails if one way "
-        "gives a value and another gives none, so a batch or compile that fails counts as a "
-        "failure. A model that fails every way does not fail this check if others give values. It "
-        "reports the largest change in log-likelihood. An exact repeat passes; any other change "
-        "is compared with an agreed limit.",
+        "by a second call, a fresh compile, a batch and a reversed batch; numba uses a second "
+        "call, another order and the reverse order. It fails if one way gives a value and another "
+        "gives none, so a batch or compile that fails counts as a failure. A model that fails "
+        "every way does not fail this check if others give values. It reports the largest change "
+        "in log-likelihood. An exact repeat passes; any other change is compared with an agreed "
+        "limit.",
     ),
     "parameter_limits": Check(
         "At parameter<br>limits",
@@ -119,26 +121,28 @@ CHECKS = {
     "smoothness": Check(
         "Smooth?",
         "smooth",
-        "246 evaluations: 41 points along each of three directions, in a wide and a narrow window. "
-        "Up to three irregular places in a slice are sampled 5, 25 and 125 times more finely, at "
-        "most 489 more evaluations. An irregularity that remains at all three is a jump, kink, "
-        "spike or roughness, and fails; one that is not settled is unclear. A direction with no "
-        "change in either window is flat, and fails. If only the narrow slice shows no change "
-        "above rounding, it is ignored when the wide slice predicts none, flat when that predicts "
-        "clearly more, and unclear otherwise.",
+        "246 evaluations: 41 points along each of three directions, in a wide and a narrow "
+        "window. Up to three irregular places in a slice are sampled 5, 25 and 125 times more "
+        "finely, at most 489 more evaluations per slice. An irregularity that remains at all "
+        "three is a jump, kink, spike or roughness, and fails; one that is not settled is "
+        "unclear. A direction with no change in either window is flat, and fails. If only the "
+        "narrow slice shows no change above rounding, it is ignored when the wide slice predicts "
+        "none, flat when that predicts clearly more, and unclear otherwise.",
         "Smooth means smooth at the spacing tested: steps of 0.001 and 0.00001 along the "
-        "direction, in the units of the parameters. Narrower structure can be missed. A jump must "
-        "be about 0.2% of the change in log-likelihood along the slice to be seen, and more on a "
-        "slope. An irregularity below 0.000001 in log-likelihood is unclear, and so are some sharp "
-        "dips and cusps.",
+        "direction, in the units of the parameters. Narrower structure can be missed. An "
+        "irregularity below 0.1% of the change in log-likelihood along the slice counts as "
+        "smooth, so a jump must be about 0.2% of that change to be seen, and more on a slope. A "
+        "larger irregularity is still unclear if it is below 0.000001 in log-likelihood, and so "
+        "are some sharp dips and cusps.",
     ),
     "mock_truth": Check(
         "Mock data",
         "mock data",
         "32 mocks of the true model, with the noise of the dataset being fitted. It compares the "
-        "mean chi-squared at that model with its expected value, and reports a bias it would find "
-        "in about 9 runs of 10 with many degrees of freedom, but in as few as half with 6. It can "
-        "show a problem; it cannot show that a full fit is calibrated.",
+        "mean chi-squared at that model with its expected value. The difference, the bias, is "
+        "compared with 3 standard errors. It also reports a bias it would find in about 9 runs of "
+        "10 with many degrees of freedom, but in as few as half with 6. It can show a problem; it "
+        "cannot show that a full fit is calibrated.",
     ),
     "local_shape": Check(
         "Local<br>shape",
@@ -413,6 +417,32 @@ def _words(value) -> str:
 
 #: Counts whose own name does not say what they are; any other is shown under its name.
 COUNT_WORDS = {"declined_but_finite": "declined by NumPy but finite on JAX"}
+#: The kinds of numerical failure a producer may count, for one and for more. Zeros are not shown.
+FAULT_WORDS = {
+    "nan": ("not a number", "not a number"),
+    "infinite": ("infinite", "infinite"),
+    "exceptions": ("exception", "exceptions"),
+    "gradients": ("bad gradient", "bad gradients"),
+}
+#: The unit of each known limit. The record holds none, and it can differ from the value's unit.
+LIMIT_UNITS = {
+    "repeat_abs_v1": "in log-likelihood",
+    "irregularity_v1": "of the slice's range",
+    "rounding_floor_v1": "rounding units",
+    "mock_bias_se_v1": "standard errors",
+    "hessian_asymmetry_v1": "of the largest Hessian entry",
+}
+
+
+def _limit_text(probe, tolerance: str) -> str:
+    """The limit with its unit when its id is known, else as recorded with its id."""
+    limit = probe.get("threshold_id")
+    if "tolerance" not in probe:
+        return f"limit {limit}" if limit else ""
+    text = f"limit {tolerance}{_why_null(probe, 'tolerance')}"
+    if limit in LIMIT_UNITS and probe["tolerance"] is not None:
+        return f"{text} {LIMIT_UNITS[limit]}"
+    return text + (f", {limit}" if limit else "")
 
 
 def measured_lines(probe) -> list[str]:
@@ -425,12 +455,7 @@ def measured_lines(probe) -> list[str]:
             text += f" ± {_number(probe['uncertainty'])}{_why_null(probe, 'uncertainty')}"
         unit = probe.get("unit")
         out.append(text + ("" if unit in (None, "dimensionless") else f" {_words(unit)}"))
-    limit = probe.get("threshold_id")
-    if "tolerance" in probe:
-        text = f"limit {tolerance}{_why_null(probe, 'tolerance')}"
-        out.append(text + (f", {limit}" if limit else ""))
-    elif limit:
-        out.append(f"limit {limit}")
+    out += [text for text in [_limit_text(probe, tolerance)] if text]
     counts = probe.get("counts")
     if isinstance(counts, dict):
         faults, declined, total = (
@@ -445,7 +470,12 @@ def measured_lines(probe) -> list[str]:
             out.append(
                 "directions: " + ", ".join(f"{n:,} {DIRECTIONS[k]}" for k, n in found.items())
             )
+        kinds = {k: counts[k] for k in FAULT_WORDS if counts.get(k)}
+        if kinds:
+            named = (f"{_whole(n)} {FAULT_WORDS[k][n != 1]}" for k, n in kinds.items())
+            out.append(f"faults: {', '.join(named)}")
         shown = {"failures", "rejected", "evaluations", "unknowns", *found}
+        shown |= {k for k in FAULT_WORDS if counts.get(k) is not None}
         out += [
             f"{COUNT_WORDS.get(k, _words(k))}: {_whole(v)}"
             for k, v in counts.items()

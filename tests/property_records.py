@@ -162,3 +162,87 @@ def populate(doc):
         made.append(new)
     made.append(earlier(made[1], smoothness="passed"))
     return add(doc, *made)
+
+
+# ---- the shape of two real records ----
+
+ZEROS = dict.fromkeys(("failures", "rejected", "nan", "infinite", "exceptions", "gradients"), 0)
+OPEN = "Not yet agreed: {}. At the proposed values it would {}"
+SLICE = "fraction of the slice's range"
+
+
+def _pilot(status, point, reason, evaluations=None, **fields):
+    out = {"status": status, "expectation": None, "point": point, "reason": reason}
+    if evaluations is None:
+        return out
+    names = ("extra_evaluations", "declined_but_finite")
+    counts = {k: v for k, v in fields.items() if k in names or k.startswith("directions_")}
+    out |= {k: v for k, v in fields.items() if k not in counts}
+    out["counts"] = {"evaluations": evaluations, **ZEROS, **counts}
+    return out | {"evidence": {"path": "results/properties.json", "fragment": None}}
+
+
+def _pilot_smoothness(point, found, would, value, evaluations, extra, smooth, rough):
+    return _pilot(
+        "inconclusive", point, f"{found}. {OPEN.format('irregularity_v1 = 0.001', would)}",
+        evaluations, metric="largest_irregularity", value=value, unit=SLICE, tolerance=0.001,
+        threshold_id="irregularity_v1", extra_evaluations=extra, directions_smooth=smooth,
+        directions_jump=0, directions_rough=rough, directions_flat=0,
+    )  # fmt: skip
+
+
+def _pilot_mocks(point, value, uncertainty):
+    return _pilot(
+        "inconclusive", point, OPEN.format("mock_bias_se_v1 = 3", "pass"), 32,
+        metric="chi_squared_bias", value=value, unit="fraction of the expected chi-squared",
+        uncertainty=uncertainty, tolerance=3.0, threshold_id="mock_bias_se_v1",
+    )  # fmt: skip
+
+
+def _pilot_prior():
+    return _pilot(
+        "passed", None, "256 of 256 evaluations returned a finite value", 256,
+        metric="failure_fraction", value=0.0, unit="fraction of the prior", uncertainty=0.00739,
+        declined_but_finite=0,
+    )  # fmt: skip
+
+
+def pilots():
+    """TEST DATA: the probes of phase 5's two local pilot runs, cut to the fields Pulse reads."""
+    repeat = {"metric": "largest_change", "unit": "log_likelihood"}
+    limits = "No free parameter has a finite prior limit"
+    truth, median = "simulator_truth", "prior_median"
+    weak = {
+        "repeatability": _pilot(
+            "inconclusive", truth, OPEN.format("repeat_abs_v1 = 1e-06", "pass"), 30,
+            value=2.2737367544323206e-13, tolerance=1e-6, threshold_id="repeat_abs_v1", **repeat,
+        ),
+        "prior_finite": _pilot_prior(),
+        "parameter_limits": _pilot("unsupported", truth, limits),
+        "smoothness": _pilot_smoothness(
+            truth, "Of 6 slices at the sampled scale: all smooth", "pass",
+            3.0549255143060826e-11, 246, 0, 3, 0,
+        ),
+        "mock_truth": _pilot_mocks(truth, -0.006460929026407269, 0.003930720382083917),
+        "local_shape": _pilot(
+            "inconclusive", truth, "Condition number 141. Reported only: no limit is set, so it "
+            "neither passes nor fails", 10,
+            metric="condition_number", value=140.76783504919027, unit="dimensionless",
+        ),
+    }  # fmt: skip
+    point = {
+        "repeatability": _pilot(
+            "passed", median, "Largest change 0 in log-likelihood", 30, value=0.0, **repeat
+        ),
+        "prior_finite": _pilot_prior(),
+        "parameter_limits": _pilot("unsupported", median, limits),
+        "smoothness": _pilot_smoothness(
+            median, "Of 6 slices at the sampled scale: spike in 2", "fail",
+            0.06566851086576657, 572, 326, 1, 2,
+        ),
+        "mock_truth": _pilot_mocks(median, 0.014770945272742919, 0.07212848551829153),
+        "local_shape": _pilot(
+            "unsupported", median, "Only for a smooth likelihood; smoothness found: spike"
+        ),
+    }  # fmt: skip
+    return {"weak": weak, "point": point}
