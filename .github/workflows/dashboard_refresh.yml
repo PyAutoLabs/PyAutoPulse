@@ -36,6 +36,7 @@ on:
     branches: [main]
     paths:
       - "registry.yaml"
+      - "gradient_notes.yaml"
       - "decisions.yaml"
       - "decisions/**"
       - "pulse/**"

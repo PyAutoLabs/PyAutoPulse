@@ -425,6 +425,9 @@ def test_the_board_renders_unchanged_runtime_content(v3):
     assert setup_browser.render(new) == setup_browser.render(old)
     assert setup_browser.markdown(new) == setup_browser.markdown(old)
     assert setup_browser.detail_pages(new, "?", "p") == setup_browser.detail_pages(old, "?", "p")
+    # The gradient sections show the failed run; without it, the whole page is unchanged.
+    assert "Failed: out of memory" in board.render_html([new], NOW, campaign_data=DATA)
+    del new.doc["failures"]
     for render in (board.render_html, board.render_markdown):
         assert render([new], NOW, campaign_data=DATA) == render([old], NOW, campaign_data=DATA)
 
@@ -446,6 +449,7 @@ def test_an_unqualified_property_record_moves_no_timing_total_or_state(v3):
     assert board.qualification(b).startswith("6/6 records")
     for total in (board.lifecycle, board.coverage, lambda s: board.counts([s])):
         assert total(b) == total(a)
+    del new["failures"]  # shown by the gradient sections; the property record never is
     for render in (board.render_html, board.render_markdown):
         assert render([b], NOW, campaign_data=DATA) == render([a], NOW, campaign_data=DATA)
     # The validator and the receipt still count every record in the capture.
