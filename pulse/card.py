@@ -243,7 +243,11 @@ def validate(card) -> dict:
 
 def read(path: Path) -> dict | None:
     """The validated card of one task file, or None when the file has no card."""
-    block = _block(Path(path).read_text())
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise CardError("task file is not UTF-8") from exc
+    block = _block(text)
     if block is None:
         return None
     try:

@@ -42,8 +42,8 @@ A card may also carry these fields; `pulse/card.py`'s docstring shows them in pl
 experiment with `partition: none` must have `limits` and `runs`. A review must have
 `partition: none` and `depends-on`, and must not have `runs` or `small-version-of`.
 A card with `partition: ral` or `gpu` needs none of the new fields. Adaptation holds a
-card with packets when the shift's brief does not offer the `ral` lane, and one whose
-`wall-minutes` is above its 30-minute cap.
+card with packets when the shift's brief does not offer the `ral` lane, and an
+experiment without packets whose `wall-minutes` is above its 30-minute cap.
 
 `pulse/card.py` and `insight/card.py` are byte-identical, and
 `PyAutoBrain/agents/physiology/process_adaptation.py` mirrors them: change all three

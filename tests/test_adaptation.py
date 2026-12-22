@@ -186,6 +186,13 @@ def test_unparseable_value_is_a_card_error(tmp_path, line):
         )
 
 
+def test_task_file_that_is_not_utf8_is_refused(tmp_path):
+    ledger(tmp_path)
+    (tmp_path / "tasks/task.md").write_bytes(CARD.encode() + b"caf\xe9\n")
+    with pytest.raises(campaigns.CampaignError, match="not UTF-8"):
+        campaigns.load(tmp_path)
+
+
 def test_every_real_card_is_still_valid():
     found = [card.read(path) for path in sorted((ORGAN_ROOT / "tasks").glob("*.md"))]
     assert any(found)
