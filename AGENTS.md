@@ -15,7 +15,7 @@ precedence over older descriptions of Pulse as only a summary reader.
 A campaign task file in `tasks/` may open with a fenced ```` ```yaml ```` `card:`
 block (before its first heading) that briefs Adaptation, the experiment
 orchestrator: `hypothesis`, `protocol` (frozen before results), `stop`,
-`compute` (`packets`, `partition` `ral`|`gpu`, `cpu-hours`, `gpu-hours`),
+`compute` (`packets`, `partition` `ral`|`gpu`|`none`, `cpu-hours`, `gpu-hours`),
 `proposer` (`profiling-conductor`, `samplers-faculty` or `protocol`) and
 `routes` (from `pulse`, `insight`, `cortex`, `memory`). `pyauto-pulse check` validates
 the card's shape only and never judges it; a task without a card is listed, not
@@ -23,6 +23,32 @@ refused. Two campaign statuses park a campaign until a named human act resumes
 it: `awaiting-compute-go` (the human's `/go` on its RAL packet) and
 `awaiting-ruling` (the human's ruling on a proposed verdict; see
 `decisions/README.md`). Adaptation never resumes a campaign itself.
+
+A card may also carry these fields; `pulse/card.py`'s docstring shows them in place:
+
+- `kind`: `experiment` (the default) or `review`, which reads existing results and
+  runs nothing.
+- `limits`: what a run on the laptop may use. `wall-minutes`, `memory-gb` and
+  `threads` are required in it; `evaluations` and `compile-minutes` (at most
+  `wall-minutes`) are optional.
+- `runs`: `enough`, how many runs settle the question, and `why`.
+- `dataset`: what it runs on.
+- `small-version-of`: `task`, the larger experiment's task id, and `differs`, how
+  this one is smaller. It never settles the larger experiment.
+- `depends-on`: evidence it relies on, as https URLs or repo paths. It never holds a
+  card back.
+
+`partition: none` means no remote compute: packets and both hours must be 0. An
+experiment with `partition: none` must have `limits` and `runs`. A review must have
+`partition: none` and `depends-on`, and must not have `runs` or `small-version-of`.
+A card with `partition: ral` or `gpu` needs none of the new fields. Adaptation holds a
+card with packets when the shift's brief does not offer the `ral` lane, and one whose
+`wall-minutes` is above its 30-minute cap.
+
+`pulse/card.py` and `insight/card.py` are byte-identical, and
+`PyAutoBrain/agents/physiology/process_adaptation.py` mirrors them: change all three
+together. PyAutoBrain's `tests/test_adaptation_cards.py` runs one table of cards
+through all three.
 
 
 This file is for AI coding agents (Claude Code, Codex, Cursor, etc.) and humans
