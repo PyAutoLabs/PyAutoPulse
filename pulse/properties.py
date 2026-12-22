@@ -79,13 +79,16 @@ class Check:
     title: str
     name: str
     method: str
+    #: What the check can miss, as a second paragraph.
+    misses: str = ""
 
 
 #: What every check shares, shown before the list of methods.
 METHOD_RULE = (
     "A numerical failure fails a check, unless its entry says otherwise. Models the likelihood "
     "declines are counted separately and are never failures. On JAX, a model that NumPy declines "
-    "to build counts as declined. If every model is declined, the check is unclear."
+    "to build counts as declined, and an exception from the likelihood itself is always a failure. "
+    "If every model is declined, the check is unclear."
 )
 #: Any other probe name is shown as it is, under "Other checks".
 CHECKS = {
@@ -93,16 +96,18 @@ CHECKS = {
         "Returns a<br>value?",
         "returns a value",
         "256 models drawn from the prior. It passes if none gives a numerical failure, so it needs "
-        "no limit.",
+        "no limit. On JAX it also counts the models that NumPy declines to build but JAX gives a "
+        "finite value.",
     ),
     "repeatability": Check(
         "Same answer<br>twice?",
         "same answer twice",
-        "30 evaluations. Each of six models is repeated by a second call, a fresh compile, a batch "
-        "and a reversed batch. It fails if one way gives a value and another gives none, so a "
-        "batch or compile that fails counts as a failure. A model that fails every way does not "
-        "fail this check if others give values. It reports the largest change in log-likelihood. "
-        "An exact repeat passes; any other change is compared with an agreed limit.",
+        "30 evaluations, or 24 when nothing is compiled (numba). Each of six models is repeated "
+        "by a second call, a fresh compile, a batch and a reversed batch. It fails if one way "
+        "gives a value and another gives none, so a batch or compile that fails counts as a "
+        "failure. A model that fails every way does not fail this check if others give values. It "
+        "reports the largest change in log-likelihood. An exact repeat passes; any other change "
+        "is compared with an agreed limit.",
     ),
     "parameter_limits": Check(
         "At parameter<br>limits",
@@ -115,21 +120,25 @@ CHECKS = {
         "Smooth?",
         "smooth",
         "246 evaluations: 41 points along each of three directions, in a wide and a narrow window. "
-        "A slice that looks irregular gets up to 489 more: up to three places are sampled 5, 25 "
-        "and 125 times more finely. Only an irregularity that remains at all three is called a "
-        "jump, kink, spike or roughness, and fails; one that is not settled is unclear, and so is "
-        "one below 0.000001 in log-likelihood. A flat direction also fails. Smooth means smooth "
-        "at the spacing tested: steps of 0.001 and 0.00001 along the direction, in the units of "
-        "the parameters. Structure narrower than that, or smaller than 0.1% of the change "
-        "in log-likelihood along the slice, is not seen.",
+        "Up to three irregular places in a slice are sampled 5, 25 and 125 times more finely, at "
+        "most 489 more evaluations. An irregularity that remains at all three is a jump, kink, "
+        "spike or roughness, and fails; one that is not settled is unclear. A direction with no "
+        "change in either window is flat, and fails. If only the narrow slice shows no change "
+        "above rounding, it is ignored when the wide slice predicts none, flat when that predicts "
+        "clearly more, and unclear otherwise.",
+        "Smooth means smooth at the spacing tested: steps of 0.001 and 0.00001 along the "
+        "direction, in the units of the parameters. Narrower structure can be missed. A jump must "
+        "be about 0.2% of the change in log-likelihood along the slice to be seen, and more on a "
+        "slope. An irregularity below 0.000001 in log-likelihood is unclear, and so are some sharp "
+        "dips and cusps.",
     ),
     "mock_truth": Check(
         "Mock data",
         "mock data",
         "32 mocks of the true model, with the noise of the dataset being fitted. It compares the "
-        "mean chi-squared at that model with its expected value, and reports the smallest bias it "
-        "would find in 9 runs of 10. It can show a problem; it cannot show that a full fit is "
-        "calibrated.",
+        "mean chi-squared at that model with its expected value, and reports a bias it would find "
+        "in about 9 runs of 10 with many degrees of freedom, but in as few as half with 6. It can "
+        "show a problem; it cannot show that a full fit is calibrated.",
     ),
     "local_shape": Check(
         "Local<br>shape",
@@ -402,6 +411,10 @@ def _words(value) -> str:
     return str(value).replace("_", " ")
 
 
+#: Counts whose own name does not say what they are; any other is shown under its name.
+COUNT_WORDS = {"declined_but_finite": "declined by NumPy but finite on JAX"}
+
+
 def measured_lines(probe) -> list[str]:
     """What a probe recorded, in the producer's own numbers: value, limit and counts."""
     out = []
@@ -433,7 +446,11 @@ def measured_lines(probe) -> list[str]:
                 "directions: " + ", ".join(f"{n:,} {DIRECTIONS[k]}" for k, n in found.items())
             )
         shown = {"failures", "rejected", "evaluations", "unknowns", *found}
-        out += [f"{_words(k)}: {_whole(v)}" for k, v in counts.items() if k not in shown]
+        out += [
+            f"{COUNT_WORDS.get(k, _words(k))}: {_whole(v)}"
+            for k, v in counts.items()
+            if k not in shown
+        ]
     return out
 
 
@@ -802,7 +819,10 @@ def _history_html(snapshot) -> str:
 
 def _method_html(title: str) -> str:
     items = "".join(
-        f"<li><b>{_e(c.name.capitalize())}:</b> {_e(c.method)}</li>" for c in CHECKS.values()
+        f"<li><b>{_e(c.name.capitalize())}:</b> {_e(c.method)}"
+        + (f"<br>{_e(c.misses)}" if c.misses else "")
+        + "</li>"
+        for c in CHECKS.values()
     )
     return f"<h3>{title}</h3><p>{_e(METHOD_RULE)}</p><ul>{items}</ul>"
 
@@ -973,5 +993,12 @@ def section_markdown(views) -> list[str]:
                 out.append(f"- {_md(_text(c.text))} {link}".rstrip())
             out.append("")
         out += [f"{METHOD if f.records else METHOD_EMPTY}: {METHOD_RULE}", ""]
-        out += [*(f"- **{c.name.capitalize()}**: {c.method}" for c in CHECKS.values()), ""]
+        out += [
+            *(
+                f"- **{c.name.capitalize()}**: {c.method}"
+                + (f"\n\n  {c.misses}" if c.misses else "")
+                for c in CHECKS.values()
+            ),
+            "",
+        ]
     return out

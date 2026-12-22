@@ -22,10 +22,14 @@ REASONS = {
     ("mock_truth", "inconclusive"): "The limit for this check has not been agreed",
     ("mock_truth", "failed"): "Chi-squared at the true model is 1.4, outside the limit",
     ("mock_truth", "unsupported"): "This likelihood has no simulator",
+    ("local_shape", "inconclusive"): "Condition number 4.2e+03; least constrained: shear.gamma_1. "
+    "Reported only: no limit is set, so it neither passes nor fails",
     ("local_shape", "unsupported"): "This set-up has no gradients",
 }
 MEASURED = {
-    "prior_finite": {"counts": {"evaluations": 256, "failures": 0, "rejected": 10}},
+    "prior_finite": {
+        "counts": {"evaluations": 256, "failures": 0, "rejected": 10, "declined_but_finite": 7},
+    },
     "repeatability": {
         "metric": "max_abs_difference", "value": 2.0e-10, "unit": "log_likelihood",
         "tolerance": 1.0e-8, "threshold_id": "repeat_v1",
@@ -68,7 +72,11 @@ def record(base, probes=None, **changes):
     path = "results/{dataset_type}/{variant}/".format(**base["likelihood"])
     path += f"{base['instrument']}/{base['setup_id']}/{base['host_class']}/properties.json"
     if probes is None:
-        probes = {name: probe(name, path=path) for name in MEASURED}
+        # The real check of the local shape only reports: it never passes.
+        only_reported = {"local_shape": "inconclusive"}
+        probes = {
+            name: probe(name, only_reported.get(name, "passed"), path=path) for name in MEASURED
+        }
     out.update(
         id="properties/{dataset_type}-{variant}-".format(**base["likelihood"]) + key,
         measurement="properties",

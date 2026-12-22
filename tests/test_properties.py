@@ -32,6 +32,14 @@ def weak(doc, device="gpu", probes=None, **changes):
     return new
 
 
+def pass_local_shape(*records):
+    """The real check never passes; some tests need a record with nothing to report on it."""
+    for r in records:
+        found = r["properties"]["probes"]
+        if found.get("local_shape", {}).get("status") == "inconclusive":
+            found["local_shape"] = made.probe("local_shape")
+
+
 def cell(doc, column, key=WEAK):
     return properties.glance(row(doc, *key), column)
 
@@ -412,6 +420,7 @@ def test_every_record_links_to_its_evidence(doc):
 
 def test_the_summary_counts_and_the_latest_findings(doc):
     made.populate(doc)
+    pass_local_shape(*(r for r in doc["records"] if r["measurement"] == "properties"))
     f = properties.facts(doc)
     assert (len(f.rows), len(f.records), f.checked) == (40, 40, 40)
     assert dict(f.columns)["Smooth?"] == {
@@ -446,6 +455,7 @@ def test_there_is_no_overall_score(doc):
 
 def test_a_repeated_check_is_compared_with_the_run_it_replaced(doc):
     new = weak(doc)
+    pass_local_shape(new)
     assert properties.NO_COMPARISON in section(doc) and properties.NO_COMPARISON in markdown(doc)
     older = made.earlier(new, smoothness="failed")
     older.update(id="older", measured_at="2026-10-01T00:00:00Z")
@@ -749,7 +759,7 @@ def test_the_method_text_opens_with_the_shared_rule(doc):
     for text in (section(doc), markdown(doc)):
         assert text.index(properties.METHOD_RULE) < text.index("256 models drawn from the prior")
         for check in properties.CHECKS.values():
-            assert check.method in text
+            assert check.method in text and check.misses in text
 
 
 def test_a_reported_only_local_shape_shows_its_value_and_reason(doc):
@@ -760,3 +770,14 @@ def test_a_reported_only_local_shape_shows_its_value_and_reason(doc):
     for text in (row_html, markdown(doc)):
         assert "condition number: 141" in text and reason in text and "Unclear" in text
     assert "Fails" not in row_html and "Passes" not in row_html
+
+
+def test_models_only_numpy_declines_are_named_and_are_not_faults(doc):
+    new = weak(doc)
+    probe = new["properties"]["probes"]["prior_finite"]
+    assert properties.measured_lines(probe) == [
+        "0 faults, 10 declined, of 256",
+        "declined by NumPy but finite on JAX: 7",
+    ]
+    for text in (plain(table(section(doc))), markdown(doc)):
+        assert "declined by NumPy but finite on JAX: 7" in text
