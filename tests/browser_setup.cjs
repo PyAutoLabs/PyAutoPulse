@@ -954,11 +954,13 @@ const { execFileSync } = require("node:child_process");
       for (const colorScheme of ["light", "dark"]) {
         await page.setViewportSize({ width, height: 1000 });
         await page.emulateMedia({ colorScheme });
-        await page.goto(base + "/gradients.html");
-        for (const [id, table] of [
-          ["at-a-glance", ".glance-table"],
-          ["gradients", ".gradient-table"],
+        for (const [file, id, table] of [
+          ["gradients", "at-a-glance", ".glance-table"],
+          ["gradients", "gradients", ".gradient-table"],
+          ["properties", "at-a-glance", ".glance-table"],
+          ["properties", "likelihood-properties", ".property-table"],
         ]) {
+          await page.goto(base + `/${file}.html`);
           assert(!(await page.locator(table).isVisible()));
           await page.locator(`.board-nav a[href="#${id}"]`).click();
           await page.locator(table).waitFor({ state: "visible" });
@@ -979,7 +981,7 @@ const { execFileSync } = require("node:child_process");
             scroll.scrollLeft = 0;
             return result;
           });
-          const label = `${id} ${width} ${colorScheme}`;
+          const label = `${file} ${id} ${width} ${colorScheme}`;
           assert(box.page <= 0, `${label}: the page scrolls sideways`);
           assert.equal(box.scrolls, width === 390, `${label}: table scroll`);
           assert(box.moved < 1, `${label}: the first column must stay in view`);
@@ -989,6 +991,43 @@ const { execFileSync } = require("node:child_process");
       }
     }
     await page.emulateMedia({ colorScheme: "light" });
+    // Likelihood Properties: the text in a cell stays inside it, and the shared filter reaches it.
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(base + "/properties.html");
+      for (const [id, table] of [
+        ["at-a-glance", ".glance-table"],
+        ["likelihood-properties", ".property-table"],
+      ]) {
+        await page.locator(`.board-nav a[href="#${id}"]`).click();
+        await page.locator(table).waitFor({ state: "visible" });
+        const spilled = await page
+          .locator(`${table} td, ${table} thead th`)
+          .evaluateAll((cells) =>
+            cells
+              .filter((c) => c.scrollWidth > c.clientWidth + 1)
+              .map((c) => c.textContent),
+          );
+        assert.deepEqual(spilled, [], `${id} ${width}: text outside its cell`);
+      }
+    }
+    await page
+      .locator("#likelihood-properties")
+      .locator("xpath=ancestor::details[1]")
+      .locator("select[data-family-filter]")
+      .selectOption({ label: "Point source" });
+    assert.equal(
+      await page.locator(".property-table .evidence-group:visible").count(),
+      2,
+    );
+    assert.equal(await page.locator(".glance-table tr[data-row]:visible").count(), 2);
+    // With no property record, the section says so and has no table.
+    await page.goto(base + "/gradients.html");
+    await page.locator('.board-nav a[href="#likelihood-properties"]').click();
+    assert(await page.getByText("Nothing has been measured yet.").isVisible());
+    assert.equal(await page.locator(".property-table").count(), 0);
+    await page.locator('.board-nav a[href="#gradients"]').click();
+    await page.locator('.board-nav a[href="#at-a-glance"]').click();
     assert.equal(await page.locator(".glance-table tr[data-row]").count(), 40);
     await page.locator("select[data-family-filter]").first().selectOption({ label: "Point source" });
     assert.equal(await page.locator(".glance-table tr[data-row]:visible").count(), 2);

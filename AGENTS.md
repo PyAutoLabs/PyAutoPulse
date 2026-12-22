@@ -196,6 +196,8 @@ In practice:
   source or grants approval.
 - **Infers no cause.** A gradient's result word is a translation of the producer's
   recorded classes, and its reason comes from `gradient_notes.yaml` or is absent.
+- **Scores no likelihood.** A property result word is a translation of the producer's
+  recorded status, its reason is the producer's own, and there is no overall score.
 - **Imports no scientific library.** The reader is PyYAML + stdlib.
 
 ## Three notions, kept apart

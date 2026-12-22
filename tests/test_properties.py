@@ -1,0 +1,423 @@
+"""The Likelihood Properties section and its at-a-glance columns: words, rows, layout and size."""
+
+import copy
+import json
+import re
+
+import property_records as made
+import pytest
+from conftest import fixture_doc
+from test_gradients import DATA, NOTES, NOW, failure, snap
+
+from pulse import ORGAN_ROOT, board, gradients, properties, summary
+from pulse.evidence import rows
+
+WEAK = ("weak", "isothermal", "simple")
+STABLE, SMOOTH, MOCK = properties.COLUMNS
+
+
+@pytest.fixture
+def doc():
+    return fixture_doc("v3_gradient_board.json")
+
+
+def row(doc, *key):
+    return next(r for r in rows(doc) if (*r.likelihood, r.instrument) == key)
+
+
+def weak(doc, device="gpu", probes=None, **changes):
+    """A property record added to the weak-lensing row."""
+    new = made.record(row(doc, *WEAK).speed(device), probes, **changes)
+    made.add(doc, new)
+    return new
+
+
+def cell(doc, column, key=WEAK):
+    return properties.glance(row(doc, *key), column)
+
+
+def section(doc):
+    return properties.section_html([snap(doc)])
+
+
+def markdown(doc):
+    return "\n".join(properties.section_markdown([snap(doc)]))
+
+
+def table(html):
+    return re.search(r'<table class="evidence-table property-table">.*?</table>', html, re.S)[0]
+
+
+def plain(html):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+
+# ---- nothing measured yet ----
+
+
+def test_the_live_page_says_nothing_is_measured_and_shows_no_example(doc):
+    page = board.render_html([snap(doc)], NOW, campaign_data=DATA)
+    md = board.render_markdown([snap(doc)], NOW, campaign_data=DATA)
+    html = section(doc)
+    for text in (html, markdown(doc)):
+        assert "Nothing has been measured yet. None of the 40 rows" in text
+        assert "nothing to compare with last time" in text and "still unknown" in text
+        assert "example" not in text.lower() and "made-up" not in text.lower()
+    assert "property-table" not in html and properties.badge([snap(doc)]) is None
+    assert properties.GLANCE_EMPTY in page and properties.GLANCE_EMPTY in md
+    glance = re.search(r'glance-table">.*?</table>', page, re.S)[0]
+    assert glance.count('<td><span class="muted">Not measured</span></td>') >= 3 * 40
+
+
+# ---- words ----
+
+
+@pytest.mark.parametrize("column", properties.COLUMNS, ids=lambda c: c.title)
+def test_every_status_reads_differently_in_words(doc, column):
+    seen = {}
+    for status in properties.STATUSES:
+        fresh = copy.deepcopy(doc)
+        weak(fresh, probes={name: made.probe(name, status) for name in column.checks})
+        seen[status] = cell(fresh, column)[0]
+    assert len(set(seen.values())) == 5
+    assert seen["inconclusive"] == "Unclear" and seen["unsupported"] == "Cannot be checked"
+    assert (seen["passed"], seen["failed"]) == (column.passed, column.failed)
+
+
+def test_the_detail_table_and_its_key_use_the_same_five_words(doc):
+    statuses = list(properties.STATUSES)
+    weak(doc, probes={n: made.probe(n, s) for n, s in zip(properties.CHECKS, statuses)})
+    html = section(doc)
+    line = re.search(r"Weak lensing, isothermal</span></th></tr>(.*?)</tr>", table(html), re.S)[1]
+    for status, (word, tone, meaning) in properties.STATUSES.items():
+        shown = properties._result_html(word, tone)
+        assert shown in line, status
+        assert f"<li>{shown}: {meaning}</li>" in html
+        assert word in markdown(doc)
+    looks = {properties._result_html("x", tone) for _, tone, _ in properties.STATUSES.values()}
+    assert len(looks) == 5
+
+
+def test_a_column_shows_its_most_serious_check_and_names_it(doc):
+    probes = {name: made.probe(name) for name in STABLE.checks}
+    weak(doc, probes=probes)
+    assert cell(doc, STABLE) == ("Stable", "ok", [("JAX GPU", "muted")])
+    probes = doc["records"][-1]["properties"]["probes"]
+    order = ["unsupported", "not_measured", "inconclusive", "failed"]
+    words = ["Cannot be checked", "Not measured", "Unclear", "Not stable"]
+    for status, word in zip(order, words):
+        probes["repeatability"] = made.probe("repeatability", status, expectation=None)
+        assert cell(doc, STABLE)[::2] == (
+            word,
+            [("same answer twice", "muted"), ("2 of 3 checks pass", "muted"), ("JAX GPU", "muted")],
+        )
+        # A less serious result in another check changes nothing but the count.
+        probes["prior_finite"] = made.probe("prior_finite", "unsupported")
+        if status != "unsupported":
+            assert cell(doc, STABLE)[0] == word
+            assert ("1 of 3 checks pass", "muted") in cell(doc, STABLE)[2]
+        probes["prior_finite"] = made.probe("prior_finite")
+
+
+def test_a_check_the_record_leaves_out_is_never_a_pass(doc):
+    weak(doc, probes={"repeatability": made.probe("repeatability")})
+    word, tone, lines = cell(doc, STABLE)
+    assert (word, tone) == ("Not measured", "muted")
+    assert [text for text, _ in lines] == [
+        "returns a value",
+        "parameter limits",
+        "1 of 3 checks pass",
+    ]
+    assert cell(doc, SMOOTH)[0] == "Not measured"
+
+
+@pytest.mark.parametrize("status", ["failed", "passed"])
+@pytest.mark.parametrize("label", ["expected", "unexpected", None])
+def test_the_expectation_never_changes_the_result(doc, status, label):
+    weak(doc, probes={"smoothness": made.probe("smoothness", status, expectation=label)})
+    word, _, lines = cell(doc, SMOOTH)
+    assert word == {"failed": "Not smooth", "passed": "Smooth"}[status]
+    shown = label if status == "failed" or label == "unexpected" else None
+    assert [t for t, _ in lines] == [t for t in (shown, "JAX GPU") if t]
+    detail = plain(table(section(doc)))
+    result = {"failed": "Fails", "passed": "Passes"}[status]
+    assert (f"{result} {label} " in detail) is bool(label)
+
+
+def test_the_producers_verdict_is_shown_even_when_its_number_disagrees(doc):
+    changes = {"value": 5.0, "tolerance": 1.0e-8}
+    weak(doc, probes={"smoothness": made.probe("smoothness", **changes)})
+    assert cell(doc, SMOOTH)[0] == "Smooth"
+
+
+def test_faults_and_declined_models_are_different_things(doc):
+    counts = {"evaluations": 256, "failures": 3, "rejected": 10, "slow_calls": 2}
+    weak(doc, probes={"prior_finite": made.probe("prior_finite", "failed", counts=counts)})
+    for text in (table(section(doc)), markdown(doc)):
+        assert "3 faults, 10 declined, of 256" in text and "slow calls: 2" in text
+    assert "A declined model is not a fault." in section(doc)
+    assert "A declined model is not a fault." in markdown(doc)
+
+
+def test_numbers_that_are_not_known_say_why(doc):
+    probe = made.probe(
+        "smoothness", "inconclusive", value=None, tolerance=None,
+        unknowns={"value": "overflowed", "tolerance": "not agreed"},
+        counts={"evaluations": 5, "failures": None, "rejected": 0, "unknowns": {"failures": "lost"}},
+    )  # fmt: skip
+    weak(doc, probes={"smoothness": probe})
+    for text in (table(section(doc)), markdown(doc)):
+        assert "jump fraction: not known (overflowed)" in text
+        assert "limit not known (not agreed), smooth_v1" in text
+        assert "not known (lost) faults, 0 declined, of 5" in text
+
+
+@pytest.mark.parametrize("name", ["prior_edges_v2", "a|b", "<b>x</b>"])
+def test_an_unknown_check_is_shown_by_its_own_name(doc, name):
+    probes = {name: made.probe(name, "failed", reason="A new reason")}
+    weak(doc, probes=probes)
+    html, md = section(doc), markdown(doc)
+    assert f"<code>{properties._e(name)}</code><br>" in table(html) and "A new reason" in html
+    assert "Other<br>checks" in html and properties._md(name) in md and "A new reason" in md
+    assert "<b>x</b>" not in md and "<b>x</b>" not in html
+    assert f"“{properties._e(name)}” fails (expected) for" in html
+    # It fills no at-a-glance column, and the column for it appears only when it is needed.
+    assert {cell(doc, c)[0] for c in properties.COLUMNS} == {"Not measured"}
+    del probes[name]
+    probes["smoothness"] = made.probe("smoothness")
+    assert "Other<br>checks" not in section(doc)
+
+
+def test_an_unknown_status_is_shown_as_it_is(doc):
+    weak(doc, probes={"smoothness": made.probe("smoothness") | {"status": "odd"}})
+    assert cell(doc, SMOOTH)[:2] == ("odd", "warn")
+    assert '<b class="warn">odd</b>' in section(doc)
+
+
+# ---- set-ups ----
+
+
+def test_the_set_up_and_backend_are_always_named(doc):
+    probes = {"smoothness": made.probe("smoothness")}
+    weak(doc, "cpu", probes, setup={"backend": "numba", "device": "cpu"}, **{"class": "secondary"})
+    assert cell(doc, SMOOTH)[2] == [("numba CPU", "muted"), ("secondary", "warn")]
+    assert "secondary" in table(section(doc)) and "secondary" in markdown(doc)
+    # A worse result on another set-up is the one shown, with that set-up's name.
+    weak(doc, "gpu", {"smoothness": made.probe("smoothness", "failed")})
+    assert cell(doc, SMOOTH) == (
+        "Not smooth",
+        "bad",
+        [("expected", "muted"), ("JAX GPU", "muted")],
+    )
+    assert "1 of 2 records uses the optimal set-up" in section(doc)
+
+
+def test_only_the_default_likelihood_answers(doc):
+    weak(doc, regime="source_pixels_1500")
+    assert cell(doc, SMOOTH) == (
+        "Not measured",
+        "muted",
+        [("another source size only", "muted")],
+    )
+    html = table(section(doc))
+    assert "source size: source_pixels_1500" in html and "another source size only" in html
+    assert properties.badge([snap(doc)]) == "0 of 40 measured"
+
+
+def test_a_run_that_stopped_says_so(doc):
+    doc["failures"] = [
+        failure(
+            measurement="properties",
+            likelihood={"dataset_type": "weak", "variant": "isothermal"},
+            instrument="simple",
+        )
+    ]
+    assert cell(doc, SMOOTH) == ("Not measured", "muted", [("Failed: out of memory", "warn")])
+    for text in (section(doc), markdown(doc)):
+        assert "Nothing has been measured yet." in text
+        assert "Failed: out of memory" in text and "Killed at 512 GB" in text
+
+
+# ---- rows and evidence ----
+
+
+def test_rows_line_up_across_the_three_tables(doc):
+    made.populate(doc)
+    # A likelihood with only a property record still gets its row everywhere.
+    base = row(doc, *WEAK).speed("gpu")
+    new = made.record(base, likelihood={"dataset_type": "weak", "variant": "new"}, id="new")
+    made.add(doc, new)
+    view = [snap(doc)]
+    pages = (
+        gradients.glance_html(view, NOTES),
+        section(doc),
+        gradients.section_html(view, NOTES),
+    )
+    # A speed and a gradient cost may differ, but the likelihood and instrument order may not.
+    found = []
+    for page in pages:
+        body = re.sub(r"<thead>.*?</thead>", "", page, flags=re.S)
+        heads = r'scope="rowgroup"><span>([^<]*)|<th scope="row(?:group)?"[^>]*>([^<]+)</th>'
+        found.append([a or b for a, b in re.findall(heads, body)])
+    assert found[0] == found[1] == found[2]
+    assert len(found[0]) == 41 + 24
+
+
+def test_every_record_links_to_its_evidence(doc):
+    made.populate(doc)
+    other = made.probe("smoothness", path="results/elsewhere.json")
+    doc["records"][-2]["properties"]["probes"]["smoothness"] = other
+    html, md = table(section(doc)), markdown(doc)
+    for r in doc["records"]:
+        if r["measurement"] == "properties" and r["status"] == "current":
+            assert f'/{r["evidence"]["path"]}">evidence</a>' in html
+            assert f"/{r['evidence']['path']})" in md
+    assert html.count(">evidence</a>") == 41 and "/results/elsewhere.json" in html
+
+
+# ---- summary ----
+
+
+def test_the_summary_counts_and_the_latest_findings(doc):
+    made.populate(doc)
+    f = properties.facts(doc)
+    assert (len(f.rows), len(f.records), f.checked) == (40, 40, 40)
+    assert dict(f.columns)["Smooth?"] == {
+        "Smooth": 10, "Not smooth": 10, "Unclear": 10, "Not measured": 10,
+    }  # fmt: skip
+    assert properties.badge([snap(doc)]) == "40 of 40 measured"
+    first, *_, last = properties.findings(f)
+    assert first.startswith("Measured on 2026-12-20: “Returns a value” fails (unexpected) for ")
+    assert "and 7 more. 3 of 256 models" in first and last == "2 more findings in the table."
+    # Only the newest day is a latest finding.
+    weak(doc, probes={"smoothness": made.probe("smoothness")}, measured_at="2026-12-21T00:00:00Z")
+    assert properties.findings(properties.facts(doc)) == [
+        "Measured on 2026-12-21: every check that ran passes."
+    ]
+
+
+def test_what_is_unknown_names_the_rows_without_a_record(doc):
+    weak(doc, probes={"smoothness": made.probe("smoothness", "unsupported")})
+    text = properties.unknown_text(properties.facts(doc))
+    assert text.startswith("No record for the default likelihood: Imaging, Delaunay pixels; ")
+    assert "1 check cannot be made." in text and properties.CAVEAT in text
+
+
+def test_there_is_no_overall_score(doc):
+    made.populate(doc)
+    page = plain(section(doc)).lower() + markdown(doc).lower()
+    assert "score" not in page and "overall" not in page
+
+
+def test_a_repeated_check_is_compared_with_the_run_it_replaced(doc):
+    new = weak(doc)
+    assert properties.NO_COMPARISON in section(doc) and properties.NO_COMPARISON in markdown(doc)
+    older = made.earlier(new, smoothness="failed")
+    older.update(id="older", measured_at="2026-10-01T00:00:00Z")
+    old = made.earlier(new, smoothness="inconclusive")
+    old["properties"]["probes"]["repeatability"].update(tolerance=1e-6)
+    del old["properties"]["probes"]["local_shape"]
+    made.add(doc, old, older)
+    compared, found = properties.changes(doc)
+    where = "Weak lensing, isothermal, Simulated, JAX GPU"
+    assert compared == 1 and [c.text for c in found] == [
+        f"{where}, same answer twice: still Passes. The limit changed.",
+        f"{where}, smooth: Unclear, now Passes.",
+        f"{where}, local shape: Not in the record, now Passes.",
+    ]
+    html = section(doc)
+    assert "3 differences, listed below the table." in html
+    assert "results/earlier/properties.json" in html and found[1].text in markdown(doc)
+    # Another set-up is never the last time.
+    for r in (old, older):
+        r["host_class"] = "local_laptop"
+    assert properties.changes(doc) == (0, [])
+
+
+# ---- the page ----
+
+
+def test_the_board_places_links_and_badges_the_section(doc):
+    made.populate(doc)
+    page = board.render_html([snap(doc)], NOW, campaign_data=DATA)
+    order = ['id="profiling-timings"', 'id="likelihood-properties"', 'id="gradients"']
+    assert [page.index(t) for t in order] == sorted(page.index(t) for t in order)
+    nav = re.search(r'<nav class="board-nav".*?</nav>', page, re.S)[0]
+    assert 'href="#likelihood-properties"' in nav
+    assert '<span class="section-badge">40 of 40 measured</span>' in page
+    md = board.render_markdown([snap(doc)], NOW, campaign_data=DATA)
+    heads = ["## Profiling Timings", "## Likelihood Properties", "## Gradients"]
+    assert [md.index(h) for h in heads] == sorted(md.index(h) for h in heads)
+
+
+def test_property_records_leave_the_gradients_section_as_it_was(doc):
+    before = gradients.section_html([snap(doc)], NOTES)
+    before_md = gradients.section_markdown([snap(doc)], NOTES)
+    made.populate(doc)
+    assert gradients.section_html([snap(doc)], NOTES) == before
+    assert gradients.section_markdown([snap(doc)], NOTES) == before_md
+
+
+def test_older_contracts_have_no_section():
+    old = fixture_doc("setup_summary_v2.json")
+    page = board.render_html([snap(old, 2)], NOW, campaign_data=DATA)
+    md = board.render_markdown([snap(old, 2)], NOW, campaign_data=DATA)
+    assert "likelihood-properties" not in page and properties.TITLE not in md
+    assert properties.changes(old) == (0, [])
+
+
+def test_the_page_grows_by_under_500_kb_with_every_row_filled():
+    """The committed capture, every row filled, and every reason as long as a full sentence."""
+    doc = json.loads((ORGAN_ROOT / "snapshots/lens.json").read_text())["summary"]
+    # Real property records, once there are some, are not part of the starting size.
+    doc["records"] = [r for r in doc["records"] if r["measurement"] != "properties"]
+    before = [
+        render([snap(doc)], NOW, campaign_data=DATA)
+        for render in (board.render_html, board.render_markdown)
+    ]
+    made.populate(doc)
+    assert summary.classify(doc, ("profiling-summary", 3)) == ("ok", [])
+    current = [
+        r for r in doc["records"] if r["measurement"] == "properties" and r["status"] == "current"
+    ]
+    assert len(current) == len(rows(doc)) >= 40
+    for r in current:
+        for p in r["properties"]["probes"].values():
+            p["reason"] = "A long reason. " * 14
+    after = [
+        render([snap(doc)], NOW, campaign_data=DATA)
+        for render in (board.render_html, board.render_markdown)
+    ]
+    for old, new in zip(before, after):
+        assert 0 < len(new.encode()) - len(old.encode()) < 500_000
+
+
+def test_producer_text_is_escaped(doc):
+    bad = '<img src=x onerror="1">|[a](https://x.invalid)\\|`'
+    probe = made.probe(
+        "smoothness", "failed", path=f"results/{bad}", reason=bad, expectation=bad, metric=bad,
+        unit=bad, threshold_id=bad, counts={"evaluations": 1, "failures": 0, "rejected": 0, bad: 1},
+    )  # fmt: skip
+    new = weak(doc, probes={"smoothness": probe, bad: copy.deepcopy(probe)})
+    new.update(
+        setup_id=f"jax_{bad}", host_class=bad, release_pin=bad, limitations=[bad], instrument=bad,
+        setup={"backend": bad, "device": bad}, **{"class": bad},
+    )  # fmt: skip
+    new["likelihood"] = {"dataset_type": "weak", "variant": bad}
+    new["properties"]["points"][0]["description"] = bad
+    new["properties"]["parameterisation"].update(description=bad, n_parameters=None)
+    new["properties"]["parameterisation"]["unknowns"] = {"n_parameters": bad}
+    old = made.earlier(new)
+    old["properties"]["probes"]["smoothness"]["status"] = bad
+    made.add(doc, old)
+    doc["failures"] = [failure(measurement="properties", detail=bad, instrument=bad)]
+    view = [snap(doc)]
+    page = gradients.glance_html(view, NOTES) + section(doc)
+    md = "\n".join(gradients.glance_markdown(view, NOTES)) + "\n" + markdown(doc)
+    assert "<img" not in page and "&lt;img" in page and "<img" not in md
+    assert "[a](" not in md.replace(f"/results/{bad}", "")
+    widths = {12: 0, 13: 0}
+    for line in md.splitlines():
+        if line.startswith("| "):
+            widths[len(re.findall(r"(?<!\\)(?:\\\\)*\|", line))] += 1
+    assert all(widths.values())

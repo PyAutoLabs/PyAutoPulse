@@ -547,7 +547,7 @@ button.retry {
   font-size: 0.8rem;
   color: var(--muted);
 }
-/* Every likelihood at a glance, and Gradients (pulse/gradients.py). The table scrolls inside its
+/* Every likelihood at a glance, Likelihood Properties and Gradients (pulse/evidence.py). The table scrolls inside its
  * own box; the instrument column stays in view. */
 .evidence-scroll {
   overflow-x: auto;
@@ -618,7 +618,7 @@ button.retry {
   white-space: nowrap;
 }
 .glance-table {
-  min-width: 46rem;
+  min-width: 60rem;
 }
 .glance-table td:last-child {
   min-width: 9rem;
@@ -632,6 +632,29 @@ button.retry {
 .gradient-table td:last-child,
 .glance-table td:last-child {
   padding-right: 0.25rem;
+}
+.property-table {
+  min-width: 70rem;
+}
+.property-table td {
+  min-width: 5.2rem;
+}
+.property-table .sub:not(.nowrap) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.property-table td:last-child .sub {
+  white-space: nowrap;
+}
+.property-table td > b + code {
+  display: table;
+}
+.property-table td p {
+  margin: 0 0 0.3rem;
+  font-size: 0.75rem;
+}
+.property-table td:nth-last-child(2) {
+  min-width: 11rem;
 }
 .evidence-filter {
   display: flex;
@@ -669,6 +692,9 @@ button.retry {
 .gradient-cards p {
   margin: 0;
   font-size: 0.9rem;
+}
+.gradient-cards p + p {
+  margin-top: 0.5rem;
 }
 .gradient-notes li {
   margin: 0.6rem 0;

@@ -1,7 +1,8 @@
 """Render "Every likelihood at a glance" and "Gradients" from records already captured.
 
-One row per ``catalogue.row_key`` (a likelihood on one instrument), shared by its runtime and
-gradient records. Every result word comes from the producer's recorded ``gradient`` classes and
+One row per ``catalogue.row_key`` (a likelihood on one instrument), shared by its runtime, gradient
+and property records (``pulse/evidence.py``). The at-a-glance property columns come from
+``pulse/properties.py``. Every result word comes from the producer's recorded ``gradient`` classes and
 every reason from ``gradient_notes.yaml``, whose notes a human can check against their sources; the
 board infers no cause and recomputes no error, ratio or verdict. A note applies only while its
 record still has the class it explains.
@@ -23,13 +24,46 @@ from pathlib import Path
 
 import yaml
 
-from pulse import ORGAN_ROOT, catalogue, setup_browser
+from pulse import ORGAN_ROOT, catalogue, properties, setup_browser
+from pulse.evidence import (
+    DEVICES,
+    NOT_MEASURED,
+    Row,
+    _count,
+    _day,
+    _device,
+    _e,
+    _filter_html,
+    _grouped,
+    _joined,
+    _link_html,
+    _linked,
+    _md,
+    _md_linked,
+    _md_measured,
+    _md_table,
+    _measured_html,
+    _places,
+    _plain,
+    _plural,
+    _project_heading,
+    _record_order,
+    _setup_html,
+    _small,
+    _text,
+    _th,
+    _word,
+    class_label,
+    failure_text,
+    gradient_records,
+    instrument_name,
+    likelihood_name,
+    rows,
+)
 
 NOTES_FILE = "gradient_notes.yaml"
 GLANCE_TITLE = "Every likelihood at a glance"
 TITLE = "Gradients"
-DEVICES = ("cpu", "gpu")
-_CLASS_RANK = {"optimal": 0, "secondary": 1, "experimental": 2}
 
 #: record class → (result word, tone, what the check saw). ``None`` is a record with no class.
 WORDS = {
@@ -40,54 +74,12 @@ WORDS = {
     "not_finite": ("Not finite", "warn", "The gradient is not a finite number."),
     None: ("Not checked", "warn", "This record carries no result for each direction."),
 }
-NOT_MEASURED = "Not measured"
 USE = {"agree": "Reasonable to try", "mismatch": "Not yet"}
 USE_OTHER = "Not shown to work"
 USE_NONE = "Unknown"
 #: The only label a note may add, and the class it may add it to.
 NOTE_LABELS = {"Not smooth": "no_plateau"}
-FAILURE_WORDS = {
-    "out_of_memory": "out of memory",
-    "timeout": "ran out of time",
-    "error": "stopped with an error",
-    "not_finite": "no finite value",
-    "other": "no usable result",
-}
 
-# Plain names for the producer's keys; an unknown key falls back to the board's own title.
-FAMILIES = {
-    "imaging": "Imaging",
-    "interferometer": "Interferometer",
-    "datacube": "Datacube",
-    "multi_dataset": "Several datasets",
-    "multi_galaxy": "Several galaxies",
-    "multi_galaxy_hard": "Many galaxies (hard)",
-    "group": "Group",
-    "point_source_source": "Point source",
-    "point_source_image": "Point source",
-    "cluster": "Cluster",
-    "weak": "Weak lensing",
-}
-VARIANTS = {
-    "mge": "Gaussian light (MGE)",
-    "rectangular": "rectangular pixels",
-    "delaunay": "Delaunay pixels",
-    "delaunay_nn": "Delaunay pixels, natural neighbour",
-    "source_plane": "source plane",
-    "image_plane": "image plane",
-    "isothermal": "isothermal",
-}
-INSTRUMENTS = {
-    "ao": "Adaptive optics",
-    "euclid": "Euclid",
-    "hst": "Hubble",
-    "jwst": "JWST",
-    "sma": "SMA",
-    "alma": "ALMA",
-    "alma_high": "ALMA high resolution",
-    "jvla": "JVLA",
-    "simple": "Simulated",
-}
 
 FAIL_CAVEAT = (
     "A fail does not always mean a wrong gradient. If the likelihood itself is rough, flat or "
@@ -319,27 +311,6 @@ def unmatched_notes(notes, views) -> list[str]:
 # ---------------------------------------------------------------- rows ---
 
 
-def _entries(doc, measurement, status) -> list[dict]:
-    return [
-        r
-        for r in (doc or {}).get("records") or []
-        if isinstance(r, dict) and r.get("measurement") == measurement and r.get("status") == status
-    ]
-
-
-def gradient_records(doc, status: str = "current") -> list[dict]:
-    """The v3 gradient records with ``status`` (v1 and v2 documents have none)."""
-    return _entries(doc, "gradient", status) if setup_browser.lifecycle(doc) else []
-
-
-def _device(entry) -> str | None:
-    """``cpu`` or ``gpu``, from the setup block or (a failure has none) the setup id."""
-    setup = entry.get("setup")
-    if isinstance(setup, dict) and setup.get("device"):
-        return setup["device"]
-    return next((t for t in str(entry.get("setup_id")).split("_") if t in DEVICES), None)
-
-
 def _block(record) -> dict:
     block = record.get("gradient")
     return block if isinstance(block, dict) else {}
@@ -377,127 +348,6 @@ def result(record, notes=(), instance: str = "") -> tuple[str, str]:
     word, tone, _ = WORDS[record_class(record)]
     label = next((n.label for n in notes_for(record, notes, instance) if n.label), None)
     return label or word, tone
-
-
-def failure_text(failure) -> str:
-    return f"Failed: {FAILURE_WORDS.get(failure.get('reason'), 'no usable result')}"
-
-
-def _headline(entry) -> bool:
-    """The likelihood as it is used by default, at the standard source size."""
-    return entry.get("model_variant") == "default" and entry.get("regime") == "standard"
-
-
-@dataclass
-class Row:
-    """One likelihood on one instrument, with everything recorded about its speed and gradient."""
-
-    key: str
-    likelihood: tuple[str, str]
-    instrument: str
-    runtime: list[dict] = field(default_factory=list)
-    gradients: list[dict] = field(default_factory=list)
-    failures: list[dict] = field(default_factory=list)
-
-    @property
-    def current(self) -> list[dict]:
-        """The gradient records of the default likelihood (the ones the row's answer uses)."""
-        return [r for r in self.gradients if _headline(r)]
-
-    def failed(self, measurement: str, device: str) -> list[dict]:
-        return [
-            f
-            for f in self.failures
-            if f.get("measurement") == measurement and _headline(f) and _device(f) == device
-        ]
-
-    def speed(self, device: str) -> dict | None:
-        """The current runtime record of the best class on ``device``.
-
-        A tie between set-ups of one class goes to the one whose gradient was measured, then to
-        the set-up id: the board never picks by speed.
-        """
-        found = [r for r in self.runtime if _headline(r) and _device(r) == device]
-        measured = {(r.get("setup_id"), r.get("host_class")) for r in self.current}
-        return min(
-            found,
-            key=lambda r: (
-                _CLASS_RANK.get(r.get("class"), 3),
-                (r.get("setup_id"), r.get("host_class")) not in measured,
-                str(r.get("setup_id")),
-                str(r.get("host_class")),
-            ),
-            default=None,
-        )
-
-    def unmeasured_note(self) -> str | None:
-        """Why a row with gradient records has none for the default likelihood."""
-        if self.current or not self.gradients:
-            return None
-        variants = {str(r.get("model_variant")) for r in self.gradients}
-        replaced = {old for r in self.runtime for old in _replaced_solvers(r)}
-        if variants <= replaced:
-            return "older solver only"
-        if variants == {"default"}:
-            return "another source size only"
-        return f"{', '.join(sorted(variants))} variant only"
-
-
-def _replaced_solvers(record) -> list[str]:
-    """Solvers the producer says this ``default`` record's solver replaced."""
-    if record.get("model_variant") != "default":
-        return []
-    found = (setup_browser._SOLVER_CHANGE.match(str(n)) for n in record.get("limitations") or [])
-    return [m[1] for m in found if m]
-
-
-def _place(options, value) -> int:
-    keys = list(options)
-    return keys.index(value) if value in keys else len(keys)
-
-
-def rows(doc) -> list[Row]:
-    """One :class:`Row` per likelihood and instrument with a runtime, gradient or failed run."""
-    if not setup_browser.lifecycle(doc):
-        return []
-    found: dict[str, Row] = {}
-
-    def row(entry) -> Row:
-        key = catalogue.row_key(entry)
-        if key not in found:
-            found[key] = Row(key, setup_browser.likelihood_key(entry), str(entry.get("instrument")))
-        return found[key]
-
-    for record in _entries(doc, "runtime", "current"):
-        row(record).runtime.append(record)
-    for record in gradient_records(doc):
-        row(record).gradients.append(record)
-    for failure in doc.get("failures") or []:
-        if failure.get("measurement") in ("runtime", "gradient"):
-            row(failure).failures.append(failure)
-    for item in found.values():
-        item.gradients.sort(key=_record_order)
-    return sorted(
-        found.values(),
-        key=lambda r: (
-            _place(FAMILIES, r.likelihood[0]),
-            r.likelihood[0],
-            r.likelihood[1],
-            _place(INSTRUMENTS, r.instrument),
-            r.instrument,
-        ),
-    )
-
-
-def _record_order(record) -> tuple:
-    return (
-        not _headline(record),
-        _place(DEVICES, _device(record)),
-        str(record.get("model_variant")),
-        str(record.get("regime")),
-        str(record.get("setup_id")),
-        str(record.get("id")),
-    )
 
 
 def row_result(row: Row, notes=(), instance: str = "") -> tuple[str, str, str]:
@@ -546,20 +396,6 @@ def reasons(record, notes, instance: str) -> list[tuple[str, Note | None]]:
 # ------------------------------------------------------------- wording ---
 
 
-def family_title(dataset_type: str) -> str:
-    return FAMILIES.get(dataset_type) or setup_browser.likelihood_title((dataset_type,))
-
-
-def likelihood_name(key: tuple[str, str]) -> str:
-    if key[0] in FAMILIES and key[1] in VARIANTS:
-        return f"{FAMILIES[key[0]]}, {VARIANTS[key[1]]}"
-    return setup_browser.likelihood_title(key)
-
-
-def instrument_name(instrument: str) -> str:
-    return INSTRUMENTS.get(instrument, instrument)
-
-
 def seconds(value) -> str:
     """A time in the unit that reads best; the exact value goes in the tooltip."""
     if not setup_browser._real(value):
@@ -606,24 +442,6 @@ def speed_label(record) -> str:
     return f"JAX, {cores} core{'' if cores == 1 else 's'}"
 
 
-def class_label(record) -> str:
-    """Empty for the optimal set-up; any other class is named."""
-    kind = record.get("class")
-    return "" if kind == "optimal" else str(kind or "class not recorded")
-
-
-def _plural(count: int, noun: str) -> str:
-    return f"{count} {noun}{'' if count == 1 else 's'}"
-
-
-def _count(counts: Counter) -> str:
-    return ", ".join(f"{word} {n}" for word, n in counts.most_common())
-
-
-def _day(stamp) -> str:
-    return str(stamp or "")[:10] or "no date"
-
-
 @dataclass
 class Facts:
     """Every number the two sections' prose uses, counted from one capture."""
@@ -643,16 +461,6 @@ class Facts:
     releases: Counter
     first: str
     last: str
-
-
-def _places(chosen: list[Row], every: list[Row]) -> list[str]:
-    """Rows as text by likelihood; instruments are named only when some of them are left out."""
-    out = []
-    for key in dict.fromkeys(r.likelihood for r in chosen):
-        names = [instrument_name(r.instrument) for r in chosen if r.likelihood == key]
-        whole = len(names) == sum(r.likelihood == key for r in every)
-        out.append(likelihood_name(key) + ("" if whole else f" ({', '.join(names)})"))
-    return out
 
 
 def facts(doc, notes, instance: str) -> Facts:
@@ -784,6 +592,14 @@ GLANCE_NOTES = (
     "the same set-up without the gradient.",
     "Results from a set-up that is not the optimal one say so. " + USE_CAVEAT,
 )
+
+
+def glance_notes(captures) -> list[str]:
+    """The notes under the table; the property columns say when nothing fills them yet."""
+    filled = any(row.properties for found in captures for row in found)
+    return [*GLANCE_NOTES, properties.GLANCE_NOTE if filled else properties.GLANCE_EMPTY]
+
+
 WORD_KEY = (
     ("Matches", "ok", "the gradient agrees with the check in every direction."),
     ("Wrong here", "bad", "the check settles on a different value, at this point."),
@@ -821,35 +637,6 @@ def method_lines(tolerances) -> list[str]:
 # ---------------------------------------------------------------- html ---
 
 
-def _e(value) -> str:
-    return html.escape(str(value), quote=True)
-
-
-def _linked(parts) -> str:
-    return "".join(
-        _e(p) if isinstance(p, str) else f'<a href="{_e(p[1])}">{_e(p[0])}</a>' for p in parts
-    )
-
-
-def _word(word: str, tone: str) -> str:
-    return (
-        f'<b class="{tone}">{_e(word)}</b>'
-        if tone != "muted"
-        else f'<span class="muted">{_e(word)}</span>'
-    )
-
-
-def _small(text: str, tone: str = "muted") -> str:
-    return f'<span class="sub {tone}">{_e(text)}</span>' if text else ""
-
-
-def _link_html(snapshot, evidence, text="evidence") -> str:
-    path = (evidence or {}).get("path")
-    if not path:
-        return ""
-    return f'<a href="{_e(snapshot.instance.blob_url(snapshot.commit, path))}">{_e(text)}</a>'
-
-
 def _speed_html(row: Row, device: str, instance: str) -> str:
     record = row.speed(device)
     if record is None:
@@ -878,58 +665,18 @@ def _cost_html(row: Row, device: str) -> str:
     ) + "".join(_small(failure_text(f), "warn") for f in failed)
 
 
-def _grouped(items: list[Row], head: str, columns: int, body, cls: str) -> str:
-    """One ``<tbody>`` per likelihood, headed by its name, so a filter can hide whole groups."""
-    out = [f'<div class="evidence-scroll" tabindex="0" role="region" aria-label="{_e(cls)}">']
-    out.append(f'<table class="evidence-table {_e(cls)}"><thead><tr>{head}</tr></thead>')
-    previous = None
-    for row in items:
-        if row.likelihood != previous:
-            out.append("</tbody>" if previous else "")
-            out.append(
-                f'<tbody data-family="{_e(row.likelihood[0])}"><tr class="evidence-group">'
-                f'<th colspan="{columns}" scope="rowgroup"><span>'
-                f"{_e(likelihood_name(row.likelihood))}</span></th></tr>"
-            )
-            previous = row.likelihood
-        out.append(body(row))
-    out.append("</tbody></table></div>")
-    return "".join(out)
-
-
-def _filter_html(items: list[Row]) -> str:
-    families: dict[str, list[str]] = {}
-    for key in dict.fromkeys(r.likelihood[0] for r in items):
-        families.setdefault(family_title(key), []).append(key)
-    options = "".join(
-        f'<option value="{_e(" ".join(keys))}">{_e(name)}</option>'
-        for name, keys in families.items()
-    )
-    return (
-        '<p class="evidence-filter"><label>Show <select data-family-filter>'
-        f'<option value="">all likelihoods</option>{options}</select></label>'
-        '<span class="muted">Swipe or scroll a wide table sideways.</span></p>'
-    )
-
-
-def _th(text: str, cls: str = "") -> str:
-    return f'<th scope="col"{f" class={cls!r}" if cls else ""}>{text}</th>'
-
-
-def _project_heading(snapshot, many: bool) -> str:
-    return f"<h3>{_e(snapshot.instance.repo)}</h3>" if many else ""
-
-
 def glance_html(views, notes) -> str:
     """The body of "Every likelihood at a glance" for every capture that has rows."""
     views = [(v, rows(v.doc)) for v in views if rows(v.doc)]
     out = [
-        "<p>One row per likelihood and instrument: how fast it is, and what its gradient does.</p>"
+        "<p>One row per likelihood and instrument: how fast it is, whether it is well behaved, and "
+        "what its gradient does.</p>"
     ]
     head = (
         _th("Instrument")
         + _th("Speed, CPU<br>(est. 12 CPU)", "num")
         + _th("Speed,<br>GPU", "num")
+        + properties.glance_head()
         + _th("Gradient<br>cost, CPU", "num")
         + _th("Gradient<br>cost, GPU", "num")
         + _th("Gradient<br>correct?")
@@ -944,6 +691,7 @@ def glance_html(views, notes) -> str:
                 f'<tr data-row="{_e(row.key)}"><th scope="row">'
                 f"{_e(instrument_name(row.instrument))}</th>"
                 + "".join(f'<td class="num">{_speed_html(row, d, key)}</td>' for d in DEVICES)
+                + properties.glance_cells(row)
                 + "".join(f'<td class="num">{_cost_html(row, d)}</td>' for d in DEVICES)
                 + f"<td>{_word(word, tone)}{_small(detail)}</td>"
                 f"<td>{_word(*use_gradient(row))}</td></tr>"
@@ -952,42 +700,17 @@ def glance_html(views, notes) -> str:
         out += [
             _project_heading(view, len(views) > 1),
             _filter_html(found),
-            _grouped(found, head, 7, body, "glance-table"),
+            _grouped(found, head, 7 + len(properties.COLUMNS), body, "glance-table"),
         ]
     out.append('<div class="muted evidence-notes">')
-    out += [f"<p>{_e(text)}</p>" for text in GLANCE_NOTES]
+    out += [f"<p>{_e(text)}</p>" for text in glance_notes(found for _, found in views)]
     return "".join(out) + "</div>"
-
-
-def _setup_html(entry) -> str:
-    device = str(_device(entry) or "device not recorded").upper()
-    used = entry.get("resources") or {}
-    parts = [_plural(used["cpus_per_eval"], "core")] if used.get("cpus_per_eval") else []
-    if used.get("peak_rss_gb") and _device(entry) == "cpu":
-        parts.append(f"{used['peak_rss_gb']:.3g} GB")
-    variant = entry.get("model_variant")
-    regime = entry.get("regime")
-    return (
-        f"<b>{_e(device)}</b> <code>{_e(setup_browser.setup_label(entry.get('setup_id')))}</code>"
-        + _small("" if "class" not in entry else class_label(entry), "warn")
-        + _small("" if variant == "default" else f"{variant} variant, not the default", "warn")
-        + _small("" if regime == "standard" else f"source size: {regime}", "warn")
-        + (_small(", ".join(parts)) if device == "CPU" else "")
-    )
 
 
 def _reason_html(record, notes, instance: str) -> str:
     return " ".join(
         _e(text) + (f' <a href="#gradient-note-{_e(n.id)}">source</a>' if n else "")
         for text, n in reasons(record, notes, instance)
-    )
-
-
-def _measured_html(snapshot, entry) -> str:
-    return (
-        f'<span class="nowrap">{_e(_day(entry.get("measured_at")))}</span>'
-        + _small(str(entry.get("release_pin") or "release not recorded"))
-        + _link_html(snapshot, entry.get("evidence"))
     )
 
 
@@ -1223,12 +946,11 @@ def section_html(views, notes) -> str:
             + _th("Why")
             + _th("Measured")
         )
-        shown = [r for r in f.rows if r.gradients or r.runtime or r.failures]
         out += [
             f"<h3>Every record</h3><p>{_e(ERROR_NOTE)}</p>",
-            _filter_html(shown),
+            _filter_html(f.rows),
             _grouped(
-                shown, head, 9, lambda row, v=view: _detail_row(v, row, notes), "gradient-table"
+                f.rows, head, 9, lambda row, v=view: _detail_row(v, row, notes), "gradient-table"
             ),
             _notes_html(notes, f.records, view.instance.instance),
             _history_html(view, notes),
@@ -1248,32 +970,6 @@ def badge(views) -> str | None:
 
 
 # ------------------------------------------------------------ markdown ---
-
-
-def _md(value) -> str:
-    return html.escape(str(value), quote=False).replace("|", "\\|").replace("\n", " ")
-
-
-def _md_linked(parts) -> str:
-    return "".join(_md(p) if isinstance(p, str) else f"[{_md(p[0])}]({p[1]})" for p in parts)
-
-
-def _plain(text: str) -> str:
-    """Hand-written text with its square brackets escaped, so Markdown makes no link of it."""
-    return re.sub(r"([\[\]])", r"\\\1", text)
-
-
-def _md_table(head, body, numeric=()) -> list[str]:
-    return [
-        "| " + " | ".join(head) + " |",
-        "|" + "|".join("---:" if i in numeric else "---" for i in range(len(head))) + "|",
-        *("| " + " | ".join(_md(c) if c else "—" for c in line) + " |" for line in body),
-        "",
-    ]
-
-
-def _joined(*parts) -> str:
-    return ", ".join(p for p in parts if p)
 
 
 def _md_speed(row: Row, device: str) -> str:
@@ -1307,9 +1003,10 @@ def glance_markdown(views, notes) -> list[str]:
             word, _, detail = row_result(row, notes, key)
             body.append(
                 [
-                    likelihood_name(row.likelihood),
-                    instrument_name(row.instrument),
+                    _text(likelihood_name(row.likelihood)),
+                    _text(instrument_name(row.instrument)),
                     *(_md_speed(row, d) for d in DEVICES),
+                    *properties.glance_markdown_cells(row),
                     *(_md_cost(row, d) for d in DEVICES),
                     f"{word} ({detail})" if detail else word,
                     use_gradient(row)[0],
@@ -1317,19 +1014,14 @@ def glance_markdown(views, notes) -> list[str]:
             )
         head = (
             "Likelihood", "Instrument", "Speed, CPU (est. 12 CPU)", "Speed, GPU",
+            *(c.title for c in properties.COLUMNS),
             "Gradient cost, CPU", "Gradient cost, GPU", "Gradient correct?",
             "Use a gradient search?",
         )  # fmt: skip
-        out += _md_table(head, body, (2, 3, 4, 5))
-    for text in GLANCE_NOTES:
+        out += _md_table(head, body, (2, 3, 7, 8))
+    for text in glance_notes(found for _, found in views):
         out += [text, ""]
     return out
-
-
-def _md_measured(snapshot, entry) -> str:
-    text = _joined(_day(entry.get("measured_at")), str(entry.get("release_pin") or ""))
-    path = (entry.get("evidence") or {}).get("path")
-    return f"[{text}]({snapshot.instance.blob_url(snapshot.commit, path)})" if path else text
 
 
 def _md_record(snapshot, row: Row, r, notes) -> list[str]:

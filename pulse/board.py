@@ -23,8 +23,8 @@ browser, or the v3 runtime table with one detail page per row) and
 per row, each opening its own run page). A ``profiling-summary@3`` instance
 also adds its producer-declared lifecycle counts (current / superseded /
 archived) to its status lines. When one has rows, **Every likelihood at a glance**
-opens the measurements and **Gradients** follows Profiling Timings
-(``pulse/gradients.py``).
+opens the measurements, and **Likelihood Properties** (``pulse/properties.py``) and
+**Gradients** (``pulse/gradients.py``) follow Profiling Timings.
 
 The board never recomputes a ratio, never combines records whose axis or
 hardware differs, never ranks cells across projects and never emits a
@@ -48,6 +48,7 @@ from pulse import (
     catalogue,
     decisions,
     gradients,
+    properties,
     script_timings,
     setup_browser,
 )
@@ -745,6 +746,8 @@ def render_markdown(views, now: str | None = None, campaign_data: dict | None = 
                 for snapshot in snaps:
                     out += _md_snapshot(snapshot, now)
         if evidence_views:
+            out += [f"## {properties.TITLE}", ""]
+            out += properties.section_markdown(evidence_views)
             out += [f"## {gradients.TITLE}", ""]
             out += gradients.section_markdown(evidence_views, notes)
         out += ["## Inference Timings", ""]
@@ -1012,6 +1015,10 @@ def render_html(views, now: str | None = None, campaign_data: dict | None = None
     if not any(profiling.values()):
         sections.append("<p class='muted'>No profiling project is registered.</p>")
     if evidence_views:
+        sections.append(f'<h2 id="likelihood-properties">{properties.TITLE}</h2>')
+        sections.append(properties.section_html(evidence_views))
+        navigation.append({"href": "#likelihood-properties", "label": properties.TITLE})
+        summaries["likelihood-properties"] = {"count": properties.badge(evidence_views)}
         sections.append(f'<h2 id="gradients">{gradients.TITLE}</h2>')
         sections.append(gradients.section_html(evidence_views, notes))
         navigation.append({"href": "#gradients", "label": gradients.TITLE})
