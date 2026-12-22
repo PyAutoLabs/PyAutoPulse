@@ -750,3 +750,13 @@ def test_the_method_text_opens_with_the_shared_rule(doc):
         assert text.index(properties.METHOD_RULE) < text.index("256 models drawn from the prior")
         for check in properties.CHECKS.values():
             assert check.method in text
+
+
+def test_a_reported_only_local_shape_shows_its_value_and_reason(doc):
+    reason = "Reported only: no limit is set, so it neither passes nor fails"
+    shape = made.probe("local_shape", "inconclusive", value=141.0, reason=reason)
+    weak(doc, probes={"local_shape": shape})
+    row_html = plain(table(section(doc)))
+    for text in (row_html, markdown(doc)):
+        assert "condition number: 141" in text and reason in text and "Unclear" in text
+    assert "Fails" not in row_html and "Passes" not in row_html

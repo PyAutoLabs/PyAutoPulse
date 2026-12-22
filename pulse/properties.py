@@ -83,8 +83,9 @@ class Check:
 
 #: What every check shares, shown before the list of methods.
 METHOD_RULE = (
-    "A numerical failure always fails a check. Models the likelihood declines are counted "
-    "separately and are never failures. If every model is declined, the check is unclear."
+    "A numerical failure fails a check, unless its entry says otherwise. Models the likelihood "
+    "declines are counted separately and are never failures. On JAX, a model that NumPy declines "
+    "to build counts as declined. If every model is declined, the check is unclear."
 )
 #: Any other probe name is shown as it is, under "Other checks".
 CHECKS = {
@@ -98,8 +99,10 @@ CHECKS = {
         "Same answer<br>twice?",
         "same answer twice",
         "30 evaluations. Each of six models is repeated by a second call, a fresh compile, a batch "
-        "and a reversed batch. It reports the largest change in log-likelihood. An exact repeat "
-        "passes; any other change is compared with an agreed limit.",
+        "and a reversed batch. It fails if one way gives a value and another gives none, so a "
+        "batch or compile that fails counts as a failure. A model that fails every way does not "
+        "fail this check if others give values. It reports the largest change in log-likelihood. "
+        "An exact repeat passes; any other change is compared with an agreed limit.",
     ),
     "parameter_limits": Check(
         "At parameter<br>limits",
@@ -112,15 +115,20 @@ CHECKS = {
         "Smooth?",
         "smooth",
         "246 evaluations: 41 points along each of three directions, in a wide and a narrow window. "
-        "It measures how far points depart from a smooth curve through their neighbours. It fails "
-        "for a jump, a kink, a narrow spike, scatter or a flat slice. A feature narrower than the "
-        "spacing can be missed.",
+        "A slice that looks irregular gets up to 489 more: up to three places are sampled 5, 25 "
+        "and 125 times more finely. Only an irregularity that remains at all three is called a "
+        "jump, kink, spike or roughness, and fails; one that is not settled is unclear, and so is "
+        "one below 0.000001 in log-likelihood. A flat direction also fails. Smooth means smooth "
+        "at the spacing tested: steps of 0.001 and 0.00001 along the direction, in the units of "
+        "the parameters. Structure narrower than that, or smaller than 0.1% of the change "
+        "in log-likelihood along the slice, is not seen.",
     ),
     "mock_truth": Check(
         "Mock data",
         "mock data",
-        "32 noise realisations of the true model. It compares the mean chi-squared at that model "
-        "with its expected value. It can show a problem; it cannot show that a full fit is "
+        "32 mocks of the true model, with the noise of the dataset being fitted. It compares the "
+        "mean chi-squared at that model with its expected value, and reports the smallest bias it "
+        "would find in 9 runs of 10. It can show a problem; it cannot show that a full fit is "
         "calibrated.",
     ),
     "local_shape": Check(
@@ -128,7 +136,8 @@ CHECKS = {
         "local shape",
         "two gradients per parameter, at the test point. It gives the ratio of the strongest to "
         "the weakest curvature, in units of the prior widths, and the least constrained parameter. "
-        "Only for smooth JAX likelihoods.",
+        "Reported only: no limit is set, so it never passes, and it fails only if a gradient "
+        "fails. It needs two or more parameters and a smooth JAX likelihood.",
     ),
 }
 
