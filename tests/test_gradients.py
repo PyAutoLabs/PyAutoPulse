@@ -378,25 +378,57 @@ def test_every_rectangular_row_has_its_own_result(doc):
 
     for key in (("imaging", "hst"), ("imaging", "euclid"), ("group", "euclid")):
         assert "matches only at the very smallest steps" in text(key[0], "rectangular", key[1])
-    assert "0.6% to 20% off" in text("imaging", "rectangular", "ao")
-    assert "2% to 3% off" in text("imaging", "rectangular", "jwst")
+    assert "0.6% to 19% off" in text("imaging", "rectangular", "ao")
+    assert "1.5% to 3% off" in text("imaging", "rectangular", "jwst")
     assert "7% off in the third" in text("multi_galaxy", "rectangular", "hst")
 
 
-def test_the_cards_name_unknown_causes_and_later_fixes(doc):
-    card = dict(gradients.cards(gradients.facts(doc, NOTES, "lens")))
-    unknown = card["What is still unknown"]
-    assert "CPU and GPU get different results: Group, Delaunay pixels." in unknown
-    assert "Imaging, Delaunay pixels (JWST);" in unknown
-    assert "Interferometer, Delaunay pixels (SMA, JVLA)" in unknown
-    assert "Imaging, Gaussian light (MGE) (Adaptive optics, Euclid, JWST)" in unknown
-    assert "Point source, image plane" not in unknown
-    old = card["How old is this?"]
-    assert "landed since 73 of these 77 records" in old and "not known" in old
-    for r in doc["records"]:
-        r["release_pin"] = "2026.12.17.1"
-    card = dict(gradients.cards(gradients.facts(doc, NOTES, "lens")))
-    assert "landed" not in card["How old is this?"]
+def card(doc, title, notes=NOTES):
+    parts = dict(gradients.cards(gradients.facts(doc, notes, "lens")))[title]
+    return "".join(p if isinstance(p, str) else p[0] for p in parts)
+
+
+def test_the_unknown_card_counts_causes_and_names_cpu_gpu_gaps(doc):
+    unknown = card(doc, "What is still unknown")
+    false = {n.id for n in NOTES if not n.cause_known}
+    rows = {
+        (*r["likelihood"].values(), r["instrument"])
+        for r in doc["records"]
+        if r["measurement"] == "gradient" and r["model_variant"] == "default"
+        for n in gradients.notes_for(r, NOTES, "lens")
+        if n.id in false
+    }
+    assert f"The cause is not confirmed for {len(rows)} of 40 rows; the Why column" in unknown
+    assert (
+        "CPU and GPU disagree: Imaging, Delaunay pixels (JWST); Imaging, Delaunay pixels, natural "
+        "neighbour; Interferometer, Delaunay pixels (JVLA); Group, Delaunay pixels." in unknown
+    )
+    # Without the notes, only the row whose recorded classes differ is named.
+    bare = card(doc, "What is still unknown", notes=[])
+    assert "CPU and GPU disagree: Group, Delaunay pixels." in bare
+    assert "not confirmed for" not in bare
+
+
+def test_each_later_fix_is_counted_against_the_releases(doc):
+    old = card(doc, "How old is this?")
+    assert "PyAutoArray#672 came after 73 of the 77 and was checked: it changes none" in old
+    assert "PyAutoGalaxy#862 came after all 77 and has not been checked against them." in old
+    html = gradients.section_html([snap(doc)], NOTES)
+    md = "\n".join(gradients.section_markdown([snap(doc)], NOTES))
+    for fix in gradients.FIXES:
+        assert f'<a href="{fix.url}">{fix.name}</a>' in html
+        assert f"[{fix.name}]({fix.url})" in md
+
+    def pin(release):
+        for r in doc["records"]:
+            r["release_pin"] = release
+        return card(doc, "How old is this?")
+
+    # 2026.11.12.1 is newer than 2026.11.4.1, though it sorts before it as text.
+    middle = pin("2026.11.12.1")
+    assert "#672" not in middle and "PyAutoGalaxy#862 came after all 77" in middle
+    for release in ("2026.12.16.1", "2027.1.1.1", None, "main"):
+        assert "fixes have landed" not in pin(release)
 
 
 def test_the_older_error_is_explained_before_the_table(doc):
@@ -498,6 +530,7 @@ def test_a_minimal_note_loads(tmp_path):
         ({"recorded_on": "yesterday"}, "recorded_on"),
         ({"cause_known": ...}, "missing"),
         ({"cause_known": "no"}, "cause_known"),
+        ({"cpu_gpu_gap": "yes"}, "cpu_gpu_gap"),
         ({"likelihood": []}, "likelihood"),
         ({"accepted_by_human": "yes"}, "accepted_by_human"),
         ({"accepted_by_human": True}, "accepted_source"),

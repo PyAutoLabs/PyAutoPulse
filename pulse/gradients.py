@@ -42,9 +42,6 @@ WORDS = {
 }
 NOT_MEASURED = "Not measured"
 USE = {"agree": "Reasonable to try", "mismatch": "Not yet"}
-#: Releases measured before later gradient fixes (PyAutoArray#672, PyAutoGalaxy#862); from
-#: PyAutoMind draft/feature/pyautobrain/adaptation_pulse_insight_epic.md.
-BEFORE_FIXES = ("2026.10.25.1",)
 USE_OTHER = "Not shown to work"
 USE_NONE = "Unknown"
 #: The only label a note may add, and the class it may add it to.
@@ -103,6 +100,34 @@ USE_CAVEAT = (
 )
 
 
+@dataclass(frozen=True)
+class Fix:
+    """A gradient fix, the first release with it, and the record of a check against these results."""
+
+    name: str
+    url: str
+    release: str
+    check: str | None = None
+
+
+#: Add a fix when it ships; ``check`` only links a record that compared it with the results shown.
+FIXES = (
+    Fix(
+        "PyAutoArray#672",
+        "https://github.com/PyAutoLabs/PyAutoArray/pull/672",
+        "2026.11.4.1",
+        "https://github.com/PyAutoLabs/autolens_profiling/blob/"
+        "07a9cf2d00631a7c2bd4c95b25349f544fa357ba/wiki/research/"
+        "gradient_campaign_impact_border_tie.md",
+    ),
+    Fix(
+        "PyAutoGalaxy#862",
+        "https://github.com/PyAutoLabs/PyAutoGalaxy/pull/862",
+        "2026.12.16.1",
+    ),
+)
+
+
 # --------------------------------------------------------------- notes ---
 
 
@@ -142,6 +167,7 @@ class Note:
     accepted_by_human: bool
     accepted_source: str | None = None
     label: str | None = None
+    cpu_gpu_gap: bool = False
 
     def applies(self, instance: str, record: dict) -> bool:
         return (
@@ -155,7 +181,7 @@ _NOTE_REQUIRED = {
     "id", "likelihood", "applies_to_class", "note", "evidence", "recorded_on", "cause_known",
     "accepted_by_human",
 }  # fmt: skip
-_NOTE_KEYS = _NOTE_REQUIRED | {"label", "accepted_source"}
+_NOTE_KEYS = _NOTE_REQUIRED | {"label", "accepted_source", "cpu_gpu_gap"}
 _SELECTOR_KEYS = {"dataset_type", "variant", "instrument", "device", "model_variant"}
 
 
@@ -226,8 +252,8 @@ def _parse_note(instance: str, item, where: str) -> Note:
         recorded = dt.date.fromisoformat(str(item["recorded_on"])).isoformat()
     except ValueError:
         raise ValueError(f"{where}.recorded_on: must be a date, YYYY-MM-DD") from None
-    for key in ("cause_known", "accepted_by_human"):
-        if not isinstance(item[key], bool):
+    for key in ("cause_known", "accepted_by_human", "cpu_gpu_gap"):
+        if not isinstance(item.get(key, False), bool):
             raise ValueError(f"{where}.{key}: must be true or false")
     accepted = item["accepted_by_human"]
     if accepted != ("accepted_source" in item):
@@ -242,6 +268,7 @@ def _parse_note(instance: str, item, where: str) -> Note:
         evidence=tuple(_link(v, f"{where}.evidence") for v in item["evidence"]),
         recorded_on=recorded,
         cause_known=item["cause_known"],
+        cpu_gpu_gap=item.get("cpu_gpu_gap", False),
         accepted_by_human=accepted,
         accepted_source=(
             _link(item["accepted_source"], f"{where}.accepted_source") if accepted else None
@@ -612,7 +639,7 @@ class Facts:
     agreeing: list[str]
     unmeasured: list[str]
     differing: list[str]
-    unexplained: list[str]
+    unexplained: int
     releases: Counter
     first: str
     last: str
@@ -636,6 +663,9 @@ def facts(doc, notes, instance: str) -> Facts:
     def names(match) -> list[str]:
         return list(dict.fromkeys(likelihood_name(r.likelihood) for r, w in results if match(r, w)))
 
+    def used(row) -> list[Note]:
+        return [n for r in row.current for n in notes_for(r, notes, instance)]
+
     not_all = names(lambda r, w: w != "Matches")
     dates = sorted(_day(r.get("measured_at")) for r in records)
     by_device = {d: [r for r in records if _device(r) == d] for d in DEVICES}
@@ -657,17 +687,15 @@ def facts(doc, notes, instance: str) -> Facts:
         ),
         agreeing=[n for n in names(lambda r, w: w == "Matches") if n not in not_all],
         unmeasured=names(lambda r, w: w == NOT_MEASURED),
-        differing=names(lambda r, w: w in ("CPU and GPU differ", "Results differ")),
-        unexplained=_places(
+        differing=_places(
             [
                 row
-                for row in found
-                if any(
-                    not n.cause_known for r in row.current for n in notes_for(r, notes, instance)
-                )
+                for row, word in results
+                if word == "CPU and GPU differ" or any(n.cpu_gpu_gap for n in used(row))
             ],
             found,
         ),
+        unexplained=sum(any(not n.cause_known for n in used(row)) for row in found),
         releases=Counter(str(r.get("release_pin") or "not recorded") for r in records),
         first=dates[0] if dates else "",
         last=dates[-1] if dates else "",
@@ -692,37 +720,56 @@ def summary_lines(f: Facts) -> list[str]:
     return [*lines, text]
 
 
-def cards(f: Facts) -> list[tuple[str, str]]:
-    """The three short answers: what agrees, what is unknown, how old it is."""
+def _version(release) -> tuple[int, ...] | None:
+    """``2026.11.4.1`` as numbers, so .4 comes before .12; ``None`` for anything else."""
+    text = str(release)
+    return tuple(map(int, text.split("."))) if re.fullmatch(r"\d+(\.\d+)*", text) else None
+
+
+def fix_parts(releases: Counter) -> list:
+    """What each later fix means for these records; a fix that none of them predates is left out."""
+    total = sum(releases.values())
+    out = []
+    for fix in FIXES:
+        count = sum(
+            n for r, n in releases.items() if (v := _version(r)) and v < _version(fix.release)
+        )
+        if not count:
+            continue
+        some = f"all {total}" if count == total else f"{count} of the {total}"
+        out += [" ", (fix.name, fix.url), f" came after {some} and "]
+        out += (
+            [("was checked", fix.check), ": it changes none of their results."]
+            if fix.check
+            else ["has not been checked against them."]
+        )
+    return [" Gradient fixes have landed since these records were measured.", *out] if out else []
+
+
+def cards(f: Facts) -> list[tuple[str, list]]:
+    """What agrees, what is unknown and how old it is: a title, then text and ``(text, link)``."""
     unknown = []
     if f.unmeasured:
         unknown.append(f"No gradient for the default likelihood: {'; '.join(f.unmeasured)}.")
     if f.differing:
-        unknown.append(f"CPU and GPU get different results: {'; '.join(f.differing)}.")
+        unknown.append(f"CPU and GPU disagree: {'; '.join(f.differing)}.")
     if f.unexplained:
-        unknown.append(f"The cause is not confirmed: {'; '.join(f.unexplained)}.")
+        unknown.append(
+            f"The cause is not confirmed for {f.unexplained} of {len(f.rows)} rows; the Why "
+            "column says which."
+        )
     if f.unlabelled:
         unknown.append(
             f"{_plural(f.unlabelled, 'record')} did not pass and "
             f"{'has' if f.unlabelled == 1 else 'have'} no recorded cause."
         )
     unknown.append(ONE_POINT)
-    before = sum(f.releases[r] for r in BEFORE_FIXES)
-    fixes = (
-        f"Gradient fixes have landed since {before} of these {len(f.records)} records were "
-        "measured. No newer measurement has replaced them, so whether the fixes change any result "
-        "is not known."
-        if before
-        else "A later release can change a result."
-    )
     releases = ", ".join(f"{n} on release {r}" for r, n in sorted(f.releases.items()))
+    later = fix_parts(f.releases) or [" A later release can change a result."]
     return [
-        ("Where they agree", f"{'; '.join(f.agreeing)}." if f.agreeing else "None yet."),
-        ("What is still unknown", " ".join(unknown)),
-        (
-            "How old is this?",
-            f"Measured from {f.first} to {f.last}: {releases}. {fixes}",
-        ),
+        ("Where they agree", [f"{'; '.join(f.agreeing)}." if f.agreeing else "None yet."]),
+        ("What is still unknown", [" ".join(unknown)]),
+        ("How old is this?", [f"Measured from {f.first} to {f.last}: {releases}.", *later]),
     ]
 
 
@@ -776,6 +823,12 @@ def method_lines(tolerances) -> list[str]:
 
 def _e(value) -> str:
     return html.escape(str(value), quote=True)
+
+
+def _linked(parts) -> str:
+    return "".join(
+        _e(p) if isinstance(p, str) else f'<a href="{_e(p[1])}">{_e(p[0])}</a>' for p in parts
+    )
 
 
 def _word(word: str, tone: str) -> str:
@@ -1154,7 +1207,7 @@ def section_html(views, notes) -> str:
                 "gradient for the default likelihood.</p>"
             )
             out.append('<div class="gradient-cards">')
-            out += [f"<div><h3>{_e(t)}</h3><p>{_e(b)}</p></div>" for t, b in cards(f)]
+            out += [f"<div><h3>{_e(t)}</h3><p>{_linked(b)}</p></div>" for t, b in cards(f)]
             out.append("</div><h3>What the results mean</h3><ul>")
             out += [f"<li>{_word(w, tone)}: {_e(text)}</li>" for w, tone, text in WORD_KEY]
             out.append("</ul><h3>How much longer does the gradient take?</h3>")
@@ -1199,6 +1252,10 @@ def badge(views) -> str | None:
 
 def _md(value) -> str:
     return html.escape(str(value), quote=False).replace("|", "\\|").replace("\n", " ")
+
+
+def _md_linked(parts) -> str:
+    return "".join(_md(p) if isinstance(p, str) else f"[{_md(p[0])}]({p[1]})" for p in parts)
 
 
 def _plain(text: str) -> str:
@@ -1322,7 +1379,7 @@ def section_markdown(views, notes) -> list[str]:
                 f"By row: {_count(f.words)}. {f.measured} of {len(f.rows)} rows have a gradient "
                 "for the default likelihood.",
                 "",
-                *(f"- **{t}** {_md(b)}" for t, b in cards(f)),
+                *(f"- **{t}** {_md_linked(b)}" for t, b in cards(f)),
                 "",
                 *(f"- **{w}**: {text}" for w, _, text in WORD_KEY),
                 "",

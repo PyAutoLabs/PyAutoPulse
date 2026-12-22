@@ -9,8 +9,9 @@
 # likelihood: dataset_type and variant (text or a list), and optionally instrument (text or a
 #   list), device (cpu or gpu) and model_variant. Use a list of these blocks to cover several.
 # label: optional; only "Not smooth", for no_plateau.
-# cause_known: true only when a linked record establishes the cause for every row the note covers.
-#   The page lists the rows of every note where it is false as still unknown.
+# cause_known: true only when a linked record establishes the cause for every row the note covers,
+#   or a human ruling accepts it. The page counts the rows of the other notes as not confirmed.
+# cpu_gpu_gap: optional; true names the note's rows under "CPU and GPU disagree".
 # accepted_by_human: true needs accepted_source, a link to the ruling. Name every
 #   instrument the ruling covered, so a likelihood added later never inherits it.
 schema: 1
@@ -95,7 +96,7 @@ notes:
       label: Not smooth
       note: >-
         The likelihood is rough, and the gradient does not match even at the
-        smallest step: it is 0.6% to 20% off. The cause is not confirmed, and
+        smallest step: it is 0.6% to 19% off. The cause is not confirmed, and
         nobody has ruled on whether this is acceptable.
       evidence:
         - https://github.com/PyAutoLabs/PyAutoMind/blob/7e224ba634d8dad76323189c7034c104ea5c093f/draft/research/autolens_profiling/densely_non_smooth_pixelized_likelihoods_what_gr.md
@@ -113,7 +114,7 @@ notes:
       label: Not smooth
       note: >-
         The likelihood is rough, and the gradient does not match even at the
-        smallest step: it is 2% to 3% off. The cause is not confirmed, and nobody
+        smallest step: it is 1.5% to 3% off. The cause is not confirmed, and nobody
         has ruled on whether this is acceptable.
       evidence:
         - https://github.com/PyAutoLabs/PyAutoMind/blob/7e224ba634d8dad76323189c7034c104ea5c093f/draft/research/autolens_profiling/densely_non_smooth_pixelized_likelihoods_what_gr.md
@@ -294,6 +295,7 @@ notes:
         - https://github.com/PyAutoLabs/autolens_profiling/blob/07a9cf2d00631a7c2bd4c95b25349f544fa357ba/wiki/research/gradient_correctness_sweep.md
       recorded_on: 2026-11-02
       cause_known: false
+      cpu_gpu_gap: true
       accepted_by_human: false
     - id: cpu-gpu-gap-imaging-jwst
       likelihood:
@@ -310,6 +312,7 @@ notes:
         - https://github.com/PyAutoLabs/autolens_profiling/blob/07a9cf2d00631a7c2bd4c95b25349f544fa357ba/wiki/research/gradient_correctness_sweep.md
       recorded_on: 2026-11-02
       cause_known: false
+      cpu_gpu_gap: true
       accepted_by_human: false
     - id: cpu-gpu-gap-imaging-natural-neighbour
       likelihood:
@@ -325,6 +328,7 @@ notes:
         - https://github.com/PyAutoLabs/PyAutoMind/blob/7e224ba634d8dad76323189c7034c104ea5c093f/draft/research/autolens_profiling/unexplained_gradient_gaps_cpu_sparse_delaunay_and_mge.md
       recorded_on: 2026-11-02
       cause_known: false
+      cpu_gpu_gap: true
       accepted_by_human: false
     - id: cpu-gpu-gap-jvla
       likelihood:
@@ -341,4 +345,5 @@ notes:
         - https://github.com/PyAutoLabs/autolens_profiling/blob/07a9cf2d00631a7c2bd4c95b25349f544fa357ba/wiki/research/gradient_correctness_sweep.md
       recorded_on: 2026-11-02
       cause_known: false
+      cpu_gpu_gap: true
       accepted_by_human: false

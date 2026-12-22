@@ -764,7 +764,10 @@ list of:
 - `label` (optional): only `Not smooth`, which replaces "Not settled".
 - `note`, `evidence` (https links) and `recorded_on` (a date).
 - `cause_known`: `true` only when a linked record establishes the cause for every
-  row the note covers. Rows under a `false` note are listed as still unknown.
+  row the note covers, or a human ruling accepts it. The page counts rows under a
+  `false` note as not confirmed.
+- `cpu_gpu_gap` (optional): `true` names the note's rows under "CPU and GPU
+  disagree".
 - `accepted_by_human`: `true` or `false`; `true` also needs `accepted_source`, a
   link to the ruling.
 
