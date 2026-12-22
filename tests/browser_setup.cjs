@@ -948,6 +948,67 @@ const { execFileSync } = require("node:child_process");
         ),
       );
     }
+    // Every likelihood at a glance, and Gradients: reached from the navigation cards, no sideways
+    // page scroll, tables that scroll in their own box, and one filter for both.
+    for (const width of [390, 1280]) {
+      for (const colorScheme of ["light", "dark"]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.emulateMedia({ colorScheme });
+        await page.goto(base + "/gradients.html");
+        for (const [id, table] of [
+          ["at-a-glance", ".glance-table"],
+          ["gradients", ".gradient-table"],
+        ]) {
+          assert(!(await page.locator(table).isVisible()));
+          await page.locator(`.board-nav a[href="#${id}"]`).click();
+          await page.locator(table).waitFor({ state: "visible" });
+          const box = await page.locator(table).evaluate((el) => {
+            const scroll = el.parentElement;
+            const first = el.querySelector("tbody tr:not(.evidence-group) > th");
+            const before = first.getBoundingClientRect().left;
+            scroll.scrollLeft = scroll.scrollWidth;
+            const last = [...el.querySelectorAll("thead th")].at(-1);
+            const frame = scroll.getBoundingClientRect();
+            const result = {
+              page: document.documentElement.scrollWidth - window.innerWidth,
+              scrolls: scroll.scrollWidth > scroll.clientWidth,
+              moved: Math.abs(first.getBoundingClientRect().left - before),
+              clipped: last.getBoundingClientRect().right - frame.right,
+              opaque: getComputedStyle(first).backgroundColor,
+            };
+            scroll.scrollLeft = 0;
+            return result;
+          });
+          const label = `${id} ${width} ${colorScheme}`;
+          assert(box.page <= 0, `${label}: the page scrolls sideways`);
+          assert.equal(box.scrolls, width === 390, `${label}: table scroll`);
+          assert(box.moved < 1, `${label}: the first column must stay in view`);
+          assert(box.clipped < 1, `${label}: the last column is clipped`);
+          assert.notEqual(box.opaque, "rgba(0, 0, 0, 0)", label);
+        }
+      }
+    }
+    await page.emulateMedia({ colorScheme: "light" });
+    assert.equal(await page.locator(".glance-table tr[data-row]").count(), 40);
+    await page.locator("select[data-family-filter]").first().selectOption({ label: "Point source" });
+    assert.equal(await page.locator(".glance-table tr[data-row]:visible").count(), 2);
+    assert.equal(
+      await page.locator(".gradient-table .evidence-group:visible").count(),
+      2,
+    );
+    await page.locator("select[data-family-filter]").last().selectOption("");
+    assert.equal(await page.locator(".glance-table tr[data-row]:visible").count(), 40);
+    assert(
+      await page.locator(".glance-table").getByText("Failed: out of memory").isVisible(),
+    );
+    // A reason leads to its sources; a speed opens the set-up it came from.
+    const source = page.locator('.gradient-table a[href^="#gradient-note-"]').first();
+    const target = (await source.getAttribute("href")).slice(1);
+    await source.click();
+    assert(await page.locator(`[id="${target}"]`).isVisible());
+    await page.locator(".glance-table a[data-detail-link]").first().click();
+    assert(page.url().includes("view=setup"));
+    assert(await page.locator("article.detail-page:visible").isVisible());
     assert.deepEqual(errors, []);
     console.log(
       "Browser checks passed: new tabs, filtering, scales, transport, navigation and responsive layout",

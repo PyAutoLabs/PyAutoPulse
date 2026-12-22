@@ -22,7 +22,9 @@ browser, or the v3 runtime table with one detail page per row) and
 **Inference Timings** (the ``walltime-validation@1`` instances, one full-fit run
 per row, each opening its own run page). A ``profiling-summary@3`` instance
 also adds its producer-declared lifecycle counts (current / superseded /
-archived) to its status lines.
+archived) to its status lines. When one has rows, **Every likelihood at a glance**
+opens the measurements and **Gradients** follows Profiling Timings
+(``pulse/gradients.py``).
 
 The board never recomputes a ratio, never combines records whose axis or
 hardware differs, never ranks cells across projects and never emits a
@@ -40,7 +42,15 @@ from collections import OrderedDict
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pulse import ORGAN_ROOT, campaigns, catalogue, decisions, script_timings, setup_browser
+from pulse import (
+    ORGAN_ROOT,
+    campaigns,
+    catalogue,
+    decisions,
+    gradients,
+    script_timings,
+    setup_browser,
+)
 from pulse import summary as summary_mod
 from pulse.ingest import Snapshot
 
@@ -722,12 +732,20 @@ def render_markdown(views, now: str | None = None, campaign_data: dict | None = 
         ]
         profiling = by_project(s for s in views if not is_walltime(s))
         inference = by_project(s for s in views if is_walltime(s))
+        evidence_views = [s for snaps in profiling.values() for s in snaps if gradients.rows(s.doc)]
+        notes = gradients.load_notes() if evidence_views else []
+        if evidence_views:
+            out += [f"## {gradients.GLANCE_TITLE}", ""]
+            out += gradients.glance_markdown(evidence_views, notes)
         out += ["## Profiling Timings", ""]
         for label, snaps in profiling.items():
             if snaps:
                 out += [f"### {label}", ""]
                 for snapshot in snaps:
                     out += _md_snapshot(snapshot, now)
+        if evidence_views:
+            out += [f"## {gradients.TITLE}", ""]
+            out += gradients.section_markdown(evidence_views, notes)
         out += ["## Inference Timings", ""]
         for label, snaps in inference.items():
             if label == "PyAutoFit" and not snaps:
@@ -974,7 +992,16 @@ def render_html(views, now: str | None = None, campaign_data: dict | None = None
     browser_css, browser_js = setup_browser.assets()
     profiling = by_project(s for s in views if not is_walltime(s))
     inference = by_project(s for s in views if is_walltime(s))
-    sections = ['<a id="evidence"></a><h2 id="profiling-timings">Profiling Timings</h2>']
+    evidence_views = [s for snaps in profiling.values() for s in snaps if gradients.rows(s.doc)]
+    notes = gradients.load_notes() if evidence_views else []
+    navigation, summaries = [], {}
+    sections = []
+    if evidence_views:
+        sections.append(f'<h2 id="at-a-glance">{gradients.GLANCE_TITLE}</h2>')
+        sections.append(gradients.glance_html(evidence_views, notes))
+        navigation.append({"href": "#at-a-glance", "label": "Every Likelihood"})
+    navigation.append({"href": "#profiling-timings", "label": "Profiling Timings"})
+    sections.append('<a id="evidence"></a><h2 id="profiling-timings">Profiling Timings</h2>')
     pages = []
     for label, snaps in profiling.items():
         if snaps:
@@ -983,6 +1010,11 @@ def render_html(views, now: str | None = None, campaign_data: dict | None = None
             pages += [setup_browser.detail_pages(s, back, label) for s in snaps]
     if not any(profiling.values()):
         sections.append("<p class='muted'>No profiling project is registered.</p>")
+    if evidence_views:
+        sections.append(f'<h2 id="gradients">{gradients.TITLE}</h2>')
+        sections.append(gradients.section_html(evidence_views, notes))
+        navigation.append({"href": "#gradients", "label": gradients.TITLE})
+        summaries["gradients"] = {"count": gradients.badge(evidence_views)}
     sections.append('<h2 id="inference-timings">Inference Timings</h2>')
     for label, snaps in inference.items():
         if label == "PyAutoFit" and not snaps:
@@ -1006,7 +1038,7 @@ def render_html(views, now: str | None = None, campaign_data: dict | None = None
             "Profiling dashboard",
             navigation=[
                 {"href": "#campaigns", "label": "Active campaigns"},
-                {"href": "#profiling-timings", "label": "Profiling Timings"},
+                *navigation,
                 {"href": "#inference-timings", "label": "Inference Timings"},
                 {"href": "#extra-information", "label": "Extra Information"},
                 {"href": "#decision-history", "label": "Decision History"},
@@ -1028,7 +1060,8 @@ def render_html(views, now: str | None = None, campaign_data: dict | None = None
             shared.board_links(PAGES_URL.rstrip("/").rsplit("/", 1)[0], "pulse"), "pulse"
         )
         + "</main>"
-        + f"<script>{shared.JS}\n{JS}\n{browser_js}</script></body></html>\n"
+        + f"<script>{shared.JS}\n{JS}\n{browser_js}</script></body></html>\n",
+        summaries,
     )
 
 

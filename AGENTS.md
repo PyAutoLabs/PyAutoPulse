@@ -122,6 +122,7 @@ The design has **two layers** (`profiling_inference_organs.md`, PyAutoBrain#444)
 | Ingest receipts — the resolved commit, fetch time, outcome and errors per instance | `receipts/<instance>.json` | `bin/pyauto-pulse board` / `fetch` / `check` |
 | Last-good snapshots — the summary as captured, with its commit and fetch time | `snapshots/<instance>.json` | the same, on a good read only |
 | Frozen snapshots — a producer's stamped baseline (`day_zero`), captured once at one commit with a manifest; never rewritten | `snapshots/<label>/<instance>.json` | `bin/pyauto-pulse freeze` (by a human-approved task); verified by `check` |
+| Recorded reasons for gradient results, each with its sources and whether a human accepted it | `gradient_notes.yaml` (`REFERENCE.md`, "Gradient notes") | the dev flow; add only what a linked record already says |
 | The board | `dashboard.md`, `dashboard.html`, `state.json`, `badge.json` | `bin/pyauto-pulse board` (and `dashboard_refresh.yml`) |
 
 Repository location and GitHub identity are **not** owned here: a registry row
@@ -167,6 +168,8 @@ In practice:
   prompt (`kind: prompt`, `safety: scientific_judgement`). Fetching or
   rendering never submits a job, re-pins a baseline, logs a lesson, edits
   source or grants approval.
+- **Infers no cause.** A gradient's result word is a translation of the producer's
+  recorded classes, and its reason comes from `gradient_notes.yaml` or is absent.
 - **Imports no scientific library.** The reader is PyYAML + stdlib.
 
 ## Three notions, kept apart

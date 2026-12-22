@@ -676,6 +676,30 @@ nothing; a new project commit moves both.
   row's first `library_refs` entry, PyAutoFit then PyAutoLens then the rest).
   PyAutoFit's inference group points to the PyAutoInsight board. The v3 table
   and its detail pages are described under the v3 contract above.
+- **Every likelihood at a glance** (`#at-a-glance`) and **Gradients**
+  (`#gradients`), before and after Profiling Timings; `pulse/gradients.py`. Both
+  appear when a v3 instance has a runtime or gradient record (or a failed run of
+  either); with no gradient record the second says so. One row per
+  `pulse.catalogue.row_key`. Neither adds a hidden page.
+  - Speed is a current `runtime` record of the `default` variant and `standard`
+    regime, from the best class on that device; a tie goes to the set-up whose
+    gradient was measured, never to the faster one. A numba CPU speed is
+    `estimated_12_core.value_s`. A JAX CPU speed is `per_call_s` with the
+    record's `cpus_per_eval`, never divided. Any class but `optimal` is named.
+  - Result words follow `fd_status` and `fd_sweep_classes`: a pass is
+    **Matches**; else any `mismatch` is **Wrong here**, any `no_plateau` is **Not
+    settled**, any `zero` is **Flat steps**; no classes is **Not checked**. When
+    CPU and GPU classes differ, the row says so and gives both.
+  - "Use a gradient search?" is a fixed translation: Matches → Reasonable to try,
+    Wrong here → Not until fixed, any other result → Not shown to work, no
+    record → Unknown.
+  - A row's answer uses only its `default` variant at the `standard` size. Other
+    records stay in the detailed table, labelled. When the default solver
+    replaced theirs (`point_solver_change`), the row reads "Not measured, older
+    solver only". `failures` read "Failed: out of memory" and so on.
+  - `fd_max_rel_error` is the `h_h2_richardson` error, not the sweep's, so the
+    column is headed "older check". Error at each step size is not in the
+    contract; the evidence link has it.
 - **Inference Timings table** (a `walltime-validation` instance): only
   `sampler: nautilus:mass_total[1]` records, Sampler shown as `nautilus`.
   Columns: Dataset type | Model | Instrument | Setup | Hardware class | Lens
@@ -717,6 +741,26 @@ Status: red if any red item, else yellow if any yellow, else green. A drift
 item's actions are `{id: triage, kind: prompt, safety: scientific_judgement,
 target: "/profiling triage <comparison_key>"}` and a read-only link to the
 candidate's evidence at the captured commit.
+
+## Gradient notes (`gradient_notes.yaml`, `schema: 1`)
+
+Hand-written reasons for gradient results. The board infers no cause, so a note
+only repeats what its linked record says. `notes` maps a registry instance to a
+list of:
+
+- `id`; `likelihood`: `dataset_type` and `variant` (text or a list), and
+  optionally `instrument` (text or a list), `device` (`cpu` or `gpu`) and
+  `model_variant`.
+- `applies_to_class`: `agree`, `mismatch`, `zero` or `no_plateau`. The note
+  applies to a current gradient record only while it has this class, so a new
+  measurement drops a note it no longer fits.
+- `label` (optional): only `Not smooth`, which replaces "Not settled".
+- `note`, `evidence` (https links) and `recorded_on` (a date).
+- `accepted_by_human`: `true` or `false`; `true` also needs `accepted_source`, a
+  link to the ruling.
+
+`check` fails on a malformed file. It lists a note that matches no current record
+without failing.
 
 ## CLI
 

@@ -67,6 +67,17 @@
       control.addEventListener("change", apply);
     apply();
   }
+  // Evidence tables (at a glance, gradients): one choice of likelihood family filters both.
+  const families = [...document.querySelectorAll("select[data-family-filter]")];
+  for (const control of families)
+    control.addEventListener("change", () => {
+      const chosen = control.value ? control.value.split(" ") : null;
+      for (const other of families)
+        if ([...other.options].some((option) => option.value === control.value))
+          other.value = control.value;
+      for (const body of document.querySelectorAll("tbody[data-family]"))
+        body.hidden = !!chosen && !chosen.includes(body.dataset.family);
+    });
   // Per-row detail pages (profiling setups and inference runs) are hidden,
   // server-rendered articles; ?view=setup|run&instance=&record= shows one.
   const detailPages = document.getElementById("detail-pages");

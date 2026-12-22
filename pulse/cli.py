@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-from pulse import ORGAN_ROOT, board, campaigns, decisions, freeze, ingest, registry
+from pulse import ORGAN_ROOT, board, campaigns, decisions, freeze, gradients, ingest, registry
 from pulse import summary as summary_mod
 
 
@@ -182,6 +182,11 @@ def cmd_check(args) -> int:
         return 1
     print(f"ok   proposals: {len(proposed)} unindexed verdict proposal(s)")
     try:
+        notes = gradients.load_notes()
+    except ValueError as exc:
+        print(f"FAIL gradient notes: {exc}")
+        return 1
+    try:
         body_map = registry.load_body_map(args.mind)
         print(f"ok   body map: {registry.body_map_path(args.mind)}")
         instances = registry.load(args.registry, body_map=body_map)
@@ -194,6 +199,15 @@ def cmd_check(args) -> int:
     )
     sources = _sources(args.sources, instances)
     views = _ingest_all(args, instances, sources)
+    # A note whose result changed is dropped from the page, so it is reported, never a failure: a
+    # new measurement must not redden unrelated work.
+    unmatched = gradients.unmatched_notes(notes, views)
+    print(f"ok   gradient notes: {len(notes)} note(s), {len(notes) - len(unmatched)} in use")
+    if unmatched:
+        print(
+            f"warn gradient notes: {', '.join(unmatched)} match(es) no current record — update or "
+            f"remove in {gradients.NOTES_FILE}"
+        )
     mode = "committed receipts + snapshots" if args.offline else "fetched at one resolved commit"
     for s in views:
         key = s.instance.instance

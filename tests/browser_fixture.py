@@ -311,6 +311,29 @@ def write(destination):
     constant.doc["records"] = records
     (destination / "constant.html").write_text(board.render_html([constant, walltime]))
 
+    # The at-a-glance and gradient tables with every current record, one failed run included.
+    evidence = copy.deepcopy(lifecycle)
+    evidence.doc = json.loads(
+        (Path(__file__).parent / "fixtures/v3_gradient_board.json").read_text()
+    )
+    evidence.doc["failures"] = [
+        {
+            "likelihood": {"dataset_type": "imaging", "variant": "delaunay"},
+            "instrument": "ao",
+            "setup_id": "jax_cpu_sparse_fp64",
+            "host_class": "hpc_ral_cpu",
+            "model_variant": "default",
+            "regime": "standard",
+            "measurement": "gradient",
+            "reason": "out_of_memory",
+            "detail": "Killed at 512 GB",
+            "evidence": {"path": "scripts/gradient_p6.py"},
+            "release_pin": "2026.10.25.1",
+            "measured_at": None,
+        }
+    ]
+    (destination / "gradients.html").write_text(board.render_html([evidence]))
+
 
 if __name__ == "__main__":
     write(Path(sys.argv[1]))

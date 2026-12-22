@@ -5,7 +5,7 @@ import json
 import pytest
 from conftest import SHA_A, SHA_B, fixture_doc
 
-from pulse import cli
+from pulse import cli, gradients
 
 GH = "PyAutoLabs/autolens_profiling"
 PATH = "dashboard/summary.json"
@@ -121,3 +121,20 @@ def test_decision_only_change_requires_regeneration(argv, web, monkeypatch, caps
     assert "FAIL decisions" in capsys.readouterr().out
     assert cli.main(argv("board", "--offline")) == 0
     assert cli.main(argv("check", "--offline")) == 0
+
+
+def test_check_reports_gradient_notes(argv, web, monkeypatch, capsys):
+    """A note that explains nothing is reported and never fails; a malformed file fails."""
+    web.publish(GH, SHA_A, PATH, fixture_doc("lens_summary_v1.json"))
+    assert cli.main(argv("board")) == 0
+    capsys.readouterr()
+    assert cli.main(argv("check", "--offline")) == 0
+    out = capsys.readouterr().out
+    assert "warn gradient notes: delaunay-triangle-flips" in out and ", 0 in use" in out
+
+    def malformed():
+        raise ValueError("gradient_notes.yaml: note 'x'.label: not allowed")
+
+    monkeypatch.setattr(gradients, "load_notes", malformed)
+    assert cli.main(argv("check", "--offline")) == 1
+    assert "FAIL gradient notes: gradient_notes.yaml: note 'x'.label" in capsys.readouterr().out
