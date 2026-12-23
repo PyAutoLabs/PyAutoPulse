@@ -639,6 +639,25 @@ button.retry {
 .glance-table .property .sub {
   white-space: normal;
 }
+.glance-table .points .sub {
+  min-width: 11rem;
+  white-space: normal;
+}
+details.points {
+  font-size: 0.75rem;
+}
+details.points summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+details.points ul {
+  margin: 0.25rem 0;
+  padding-left: 1rem;
+}
+.gradient-history li {
+  margin: 0.4rem 0;
+  overflow-wrap: anywhere;
+}
 .property-table {
   min-width: 70rem;
 }

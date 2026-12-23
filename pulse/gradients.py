@@ -7,6 +7,10 @@ every reason from ``gradient_notes.yaml``, whose notes a human can check against
 board infers no cause and recomputes no error, ratio or verdict. A note applies only while its
 record still has the class it explains.
 
+A record with ``points`` (REFERENCE.md "Gradient points") was checked at more than one point: the
+first may be a special one, the second is an ordinary one close to it. Its likely causes are the
+producer's own.
+
 The speeds are the ones the Profiling Timings table shows (``setup_browser.runtime_s`` and
 ``twelve_core_s``). A set-up that is not the producer's ``optimal`` one is always labelled.
 """
@@ -24,7 +28,7 @@ from pathlib import Path
 
 import yaml
 
-from pulse import ORGAN_ROOT, catalogue, properties, setup_browser
+from pulse import ORGAN_ROOT, catalogue, properties, setup_browser, summary
 from pulse.evidence import (
     DEVICES,
     NOT_MEASURED,
@@ -39,6 +43,7 @@ from pulse.evidence import (
     _link_html,
     _linked,
     _md,
+    _md_link,
     _md_linked,
     _md_measured,
     _md_table,
@@ -77,6 +82,26 @@ WORDS = {
 USE = {"agree": "Reasonable to try", "mismatch": "Not yet"}
 USE_OTHER = "Not shown to work"
 USE_NONE = "Unknown"
+#: The most serious class first: a record is as good as its worst point.
+SERIOUS = ("not_finite", "mismatch", "no_plateau", "zero", None)
+#: The producer's likely cause → plain words.
+CAUSES = {
+    "wrong_gradient": "wrong gradient",
+    "rough_function": "rough likelihood",
+    "high_curvature": "curves too sharply to check",
+    "precision_limited": "slope too small to measure",
+    "insufficient_evidence": "cause unclear",
+}
+#: The class of one direction, in the details of a point.
+DIRECTION = {
+    "agree": "agrees",
+    "mismatch": "different value",
+    "zero": "no change",
+    "no_plateau": "never settles",
+}
+ORDINALS = ("first", "second", "third", "fourth")
+MATCHES_ONE = "Matches at one point"
+SECOND_POINT = ("not_checked", "matches", "fails")
 #: The only label a note may add, and the class it may add it to.
 NOTE_LABELS = {"Not smooth": "no_plateau"}
 
@@ -86,11 +111,7 @@ FAIL_CAVEAT = (
     "noisy, this check cannot settle it."
 )
 ONE_POINT = "Each gradient was checked at one point in parameter space."
-USE_CAVEAT = (
-    "“Use a gradient search?” follows mechanically from this one check at one point. "
-    "“Reasonable to try” does not prove that a likelihood suits gradient searches. "
-    "It becomes “Not yet” when the likelihood failed its smoothness check."
-)
+TWO_POINTS = "Each gradient was checked at two points in parameter space."
 
 
 @dataclass(frozen=True)
@@ -161,12 +182,14 @@ class Note:
     accepted_source: str | None = None
     label: str | None = None
     cpu_gpu_gap: bool = False
+    second_point: tuple[str, ...] = SECOND_POINT
 
     def applies(self, instance: str, record: dict) -> bool:
         return (
             instance == self.instance
             and any(s.matches(record) for s in self.selectors)
             and record_class(record) == self.applies_to_class
+            and second_point(record) in self.second_point
         )
 
 
@@ -174,7 +197,7 @@ _NOTE_REQUIRED = {
     "id", "likelihood", "applies_to_class", "note", "evidence", "recorded_on", "cause_known",
     "accepted_by_human",
 }  # fmt: skip
-_NOTE_KEYS = _NOTE_REQUIRED | {"label", "accepted_source", "cpu_gpu_gap"}
+_NOTE_KEYS = _NOTE_REQUIRED | {"label", "accepted_source", "cpu_gpu_gap", "second_point"}
 _SELECTOR_KEYS = {"dataset_type", "variant", "instrument", "device", "model_variant"}
 
 
@@ -248,6 +271,9 @@ def _parse_note(instance: str, item, where: str) -> Note:
     for key in ("cause_known", "accepted_by_human", "cpu_gpu_gap"):
         if not isinstance(item.get(key, False), bool):
             raise ValueError(f"{where}.{key}: must be true or false")
+    second = _strings(item.get("second_point", list(SECOND_POINT)), f"{where}.second_point")
+    if set(second) - set(SECOND_POINT):
+        raise ValueError(f"{where}.second_point: must be from {list(SECOND_POINT)}")
     accepted = item["accepted_by_human"]
     if accepted != ("accepted_source" in item):
         raise ValueError(f"{where}.accepted_source: needed exactly when accepted_by_human is true")
@@ -262,6 +288,7 @@ def _parse_note(instance: str, item, where: str) -> Note:
         recorded_on=recorded,
         cause_known=item["cause_known"],
         cpu_gpu_gap=item.get("cpu_gpu_gap", False),
+        second_point=second,
         accepted_by_human=accepted,
         accepted_source=(
             _link(item["accepted_source"], f"{where}.accepted_source") if accepted else None
@@ -317,25 +344,121 @@ def _block(record) -> dict:
     return block if isinstance(block, dict) else {}
 
 
+def _points(record) -> list[dict]:
+    """The points a record gives a result for; empty for a record of one point without them."""
+    return [p for p in _block(record).get("points") or [] if isinstance(p, dict)]
+
+
+def _class(finite, status, classes) -> str | None:
+    if finite is False:
+        return "not_finite"
+    if status == "pass":
+        return "agree"
+    return next((c for c in ("mismatch", "no_plateau", "zero") if c in (classes or [])), None)
+
+
+def point_classes(record) -> tuple[str | None, ...]:
+    """The class at each point, in the producer's order; one entry for a record of one point."""
+    block = _block(record)
+    return tuple(
+        _class(p.get("finite"), p.get("status"), p.get("sweep_classes")) for p in _points(record)
+    ) or (_class(block.get("finite"), block.get("fd_status"), block.get("fd_sweep_classes")),)
+
+
 def record_class(record) -> str | None:
     """One class for a record, from the producer's verdict and its class per direction.
 
     Any wrong direction makes the record ``mismatch``; a flat direction counts only when no
-    direction failed to settle. ``None`` when the producer recorded no class.
+    direction failed to settle. ``None`` when the producer recorded no class. With several points
+    it is the most serious one, and an unchecked point leaves the record unsettled.
     """
-    block = _block(record)
-    if block.get("finite") is False:
-        return "not_finite"
-    if block.get("fd_status") == "pass":
-        return "agree"
-    classes = block.get("fd_sweep_classes") or []
-    return next((c for c in ("mismatch", "no_plateau", "zero") if c in classes), None)
+    found = point_classes(record)
+    return next((c for c in SERIOUS if c in found), "agree")
+
+
+def second_point(record) -> str:
+    """``not_checked``, ``matches`` or ``fails``: every point after the first."""
+    later = point_classes(record)[1:]
+    if any(c not in ("agree", None) for c in later):
+        return "fails"
+    return "not_checked" if None in later or not later else "matches"
+
+
+def only_first_fails(record) -> bool:
+    """The gradient fails at the first point and matches at every other one."""
+    first = point_classes(record)[0]
+    return first not in ("agree", None) and second_point(record) == "matches"
+
+
+def _ordinal(i: int) -> str:
+    return ORDINALS[i] if i < len(ORDINALS) else f"{i + 1}th"
+
+
+def where(record) -> str:
+    """Which points a result holds for: ``matches at the second point``."""
+    found = point_classes(record)
+    if len(found) == 1:
+        return ""
+    every = "both points" if len(found) == 2 else f"all {len(found)} points"
+    if len(set(found)) == 1:
+        return f"at {every}"
+    if len(found) > 2:
+        return f"matches at {found.count('agree')} of {len(found)} points"
+    worst = record_class(record)
+    if worst is None:
+        first_open = found[0] is None
+        return f"{'first' if first_open else 'second'} point not checked"
+    at = found.index(worst)
+    other, name = found[1 - at], _ordinal(1 - at)
+    if other == "agree":
+        return "matches at the second point" if at == 0 else "at the second point only"
+    if other is None:
+        return f"{name} point not checked"
+    return f"{WORDS[other][0].removesuffix(' here').lower()} at the {name} point"
+
+
+def _tally(point) -> Counter:
+    return Counter(c for c in point.get("causes") or [] if c)
+
+
+def likely(record) -> str:
+    """The producer's likely causes over every point: ``likely cause: wrong gradient``."""
+    found = Counter()
+    for point in _points(record):
+        found.update(_tally(point))
+    known = [CAUSES.get(c, str(c)) for c, _ in found.most_common() if c != "insufficient_evidence"]
+    if known:
+        return f"likely cause{'' if len(known) == 1 else 's'}: {', '.join(known)}"
+    return CAUSES["insufficient_evidence"] if found else ""
+
+
+def point_text(record) -> str:
+    """One sentence or two for each point: what the check saw there, and the likely causes."""
+    out = []
+    every = _points(record)
+    for i, point in enumerate(every):
+        name = f"{_ordinal(i).capitalize()} point: " if len(every) > 1 else ""
+        classes = point.get("sweep_classes") or []
+        kind = point_classes(record)[i]
+        if not classes:
+            seen = WORDS["not_finite"][2] if kind == "not_finite" else "Not checked."
+            seen += f" {str(point.get('reason') or '').strip().rstrip('.')}."
+        else:
+            seen = f"{classes.count('agree')} of {_plural(len(classes), 'direction')} agree."
+            if kind == "not_finite":
+                seen = f"{WORDS[kind][2]} {seen}"
+        causes = _tally(point)
+        if causes:
+            told = ", ".join(f"{CAUSES.get(c, c)} ({n})" for c, n in causes.most_common())
+            seen += f" Likely cause, by direction: {told}."
+        out.append(name + (seen if not name else seen[0].lower() + seen[1:]))
+    return " ".join(out)
 
 
 def directions(record) -> str | None:
     """``2 of 3 directions agree``, counted from the recorded classes."""
     classes = _block(record).get("fd_sweep_classes")
-    if not classes:
+    if not classes or len(_points(record)) > 1:  # the reason then gives each point
         return None
     return f"{classes.count('agree')} of {len(classes)} directions agree"
 
@@ -348,22 +471,68 @@ def result(record, notes=(), instance: str = "") -> tuple[str, str]:
     """``(word, tone)`` for one gradient record, with any note's label applied."""
     word, tone, _ = WORDS[record_class(record)]
     label = next((n.label for n in notes_for(record, notes, instance) if n.label), None)
-    return label or word, tone
+    word = label or word
+    if only_first_fails(record):
+        return f"{word.removesuffix(' here')} at one point", "warn"
+    if record_class(record) is None and "agree" in point_classes(record):
+        return MATCHES_ONE, "warn"
+    return word, tone
+
+
+def _agree(row: Row) -> bool:
+    """No two records of a row give a different class at a point that both checked."""
+    found = [point_classes(r) for r in row.current]
+    if len({c[0] for c in found}) > 1:
+        return False
+    later = [[c[i] for c in found if len(c) > i] for i in range(1, max(map(len, found)))]
+    return all(len(set(classes) - {None}) <= 1 for classes in later)
+
+
+def _settled(row: Row) -> list[dict] | None:
+    """The records that answer for a row, or ``None`` when two disagree at a point both checked.
+
+    A record that checked fewer points, or could not check one, says nothing against one that did.
+    """
+    if not _agree(row):
+        return None
+
+    def checked(record) -> int:
+        return sum(c is not None for c in point_classes(record))
+
+    fullest = max(row.current, key=lambda r: (checked(r), len(point_classes(r))))
+    return [r for r in row.current if point_classes(r) == point_classes(fullest)]
+
+
+def _devices(records) -> str:
+    return " and ".join(sorted({str(_device(r)).upper() for r in records}))
+
+
+def _unchecked(row: Row) -> list[dict]:
+    """The records that tried a later point and could not check it."""
+    return [r for r in row.current if None in point_classes(r)[1:]]
 
 
 def row_result(row: Row, notes=(), instance: str = "") -> tuple[str, str, str]:
     """``(word, tone, detail)`` for a whole row, from its default likelihood's records only."""
     if not row.current:
         return NOT_MEASURED, "muted", row.unmeasured_note() or ""
+    chosen = _settled(row)
+    if chosen:
+        words = {result(r, notes, instance) for r in chosen}
+        word = words.pop() if len(words) == 1 else result(chosen[0])
+        causes = dict.fromkeys(likely(r) for r in chosen)
+        classes = point_classes(chosen[0])
+        fewer = {_device(r) for r in row.current} - {_device(r) for r in chosen}
+        later = "second point" if len(classes) == 2 else "later points"
+        only = ""
+        if fewer and any(c is not None for c in classes[1:]):
+            only = f"{later} checked on {_devices(chosen)} only"
+        # Set-ups that disagree on the cause are told apart in the Gradients table.
+        cause = causes.popitem()[0] if len(causes) == 1 else ""
+        return *word, "; ".join(t for t in (where(chosen[0]), cause, only) if t)
     by_device: dict[str | None, set] = {}
     for r in row.current:
-        by_device.setdefault(_device(r), set()).add(record_class(r))
-    classes = set().union(*by_device.values())
-    if len(classes) == 1:
-        words = {result(r, notes, instance) for r in row.current}
-        if len(words) == 1:
-            return (*words.pop(), "")
-        return (*WORDS[classes.pop()][:2], "")
+        by_device.setdefault(_device(r), set()).add(point_classes(r))
     each = dict.fromkeys(
         f"{str(_device(r)).upper()}: {result(r, notes, instance)[0]}" for r in row.current
     )
@@ -377,25 +546,35 @@ def use_gradient(row: Row) -> tuple[str, str, str]:
     """``(answer, tone, reason)``: a fixed translation of the row's recorded classes.
 
     Human ruling, 2026-12-22: 'change it to "Not yet" when it isn't smooth'. It changes only
-    "Reasonable to try", and only a failed smoothness check does so.
+    "Reasonable to try", and only a failed smoothness check does so. That answer needs every point
+    checked to match, and no record that tried a second point and could not check it.
     """
-    classes = {record_class(r) for r in row.current}
-    if not classes:
+    if not row.current:
         return USE_NONE, "muted", ""
-    if len(classes) > 1:
+    chosen = _settled(row)
+    if not chosen:
         return USE_OTHER, "warn", ""
-    only = classes.pop()
+    if only_first_fails(chosen[0]):
+        # A search may pass through the point where it fails, so one match is not enough.
+        return USE["mismatch"], "warn", "it fails at one point"
+    only = record_class(chosen[0])
     reason = properties.not_smooth(row) if only == "agree" else ""
     if reason:
         only = "mismatch"
+    elif only == "agree" and _unchecked(row):
+        reason = f"second point not checked on {_devices(_unchecked(row))}"
+        return USE_OTHER, "warn", reason
     return USE.get(only, USE_OTHER), WORDS[only][1], reason
 
 
 def reasons(record, notes, instance: str) -> list[tuple[str, Note | None]]:
     """What is recorded about a result: matching notes, else only what the check itself saw."""
-    found = notes_for(record, notes, instance)
+    told = point_text(record)
+    found = [(n.note, n) for n in notes_for(record, notes, instance)]
+    if told:
+        return [*found, (told, None)]
     if found:
-        return [(n.note, n) for n in found]
+        return found
     kind = record_class(record)
     seen = WORDS[kind][2]
     return [(seen if kind == "agree" else f"{seen} No cause is recorded.", None)]
@@ -456,6 +635,7 @@ class Facts:
 
     rows: list[Row]
     records: list[dict]
+    listed: list[dict]
     measured: int
     words: Counter
     record_words: Counter
@@ -488,6 +668,7 @@ def facts(doc, notes, instance: str) -> Facts:
     return Facts(
         rows=found,
         records=records,
+        listed=gradient_records(doc, "superseded"),
         measured=sum(bool(r.current) for r in found),
         words=Counter(w for _, w in results),
         record_words=Counter(result(r, notes, instance)[0] for r in records),
@@ -499,7 +680,10 @@ def facts(doc, notes, instance: str) -> Facts:
             (r.speed("cpu") or {}).get("setup", {}).get("backend") == "numba" for r in found
         ),
         unlabelled=sum(
-            record_class(r) != "agree" and not notes_for(r, notes, instance) for r in records
+            record_class(r) != "agree"
+            and not notes_for(r, notes, instance)
+            and not likely(r).startswith("likely")
+            for r in records
         ),
         agreeing=[n for n in names(lambda r, w: w == "Matches") if n not in not_all],
         unmeasured=names(lambda r, w: w == NOT_MEASURED),
@@ -562,6 +746,45 @@ def fix_parts(releases: Counter) -> list:
     return [" Gradient fixes have landed since these records were measured.", *out] if out else []
 
 
+def _checked(records) -> list[int]:
+    """How many points each record checked; a record without ``points`` checked one."""
+    return [sum(p.get("status") != "not_assessed" for p in _points(r)) or 1 for r in records]
+
+
+def points_line(records, listed=()) -> str:
+    """How many points the gradients were checked at, true for any mix of records.
+
+    ``listed`` holds the replaced and laptop records under the table, which are not counted.
+    """
+    if any(n > 1 for n in _checked(listed)):
+        text = points_line(records)
+        for verb in (" was checked", " were checked"):
+            text = text.replace(verb, f" in the table{verb}")
+        return f"{text} Some results listed below the table were checked at more than one."
+    found = _checked(records)
+    more = sum(n > 1 for n in found)
+    if not more:
+        return ONE_POINT
+    if set(found) == {2}:
+        return TWO_POINTS
+    many = "two points" if max(found) == 2 else "two or more points"
+    if more == len(found):
+        return ONE_POINT.replace("one point", many)
+    return f"{more} of {len(found)} gradients were checked at {many}, the rest at one."
+
+
+def use_caveat(records) -> str:
+    """What "Use a gradient search?" rests on."""
+    more = any(n > 1 for n in _checked(records))
+    points = "a few points at most" if more else "one point"
+    return (
+        f"“Use a gradient search?” follows mechanically from this one check at {points}. "
+        "“Reasonable to try” does not prove that a likelihood suits gradient searches. "
+        "It becomes “Not yet” when the likelihood failed its smoothness check"
+        + (", or when the gradient fails at one of the points." if more else ".")
+    )
+
+
 def cards(f: Facts) -> list[tuple[str, list]]:
     """What agrees, what is unknown and how old it is: a title, then text and ``(text, link)``."""
     unknown = []
@@ -579,7 +802,7 @@ def cards(f: Facts) -> list[tuple[str, list]]:
             f"{_plural(f.unlabelled, 'record')} did not pass and "
             f"{'has' if f.unlabelled == 1 else 'have'} no recorded cause."
         )
-    unknown.append(ONE_POINT)
+    unknown.append(points_line(f.records, f.listed))
     releases = ", ".join(f"{n} on release {r}" for r, n in sorted(f.releases.items()))
     later = fix_parts(f.releases) or [" A later release can change a result."]
     return [
@@ -598,14 +821,16 @@ GLANCE_NOTES = (
     "single calls, so do not multiply the two columns.",
     "Gradient cost is how many times longer the likelihood and its gradient take together than "
     "the same set-up without the gradient.",
-    "Results from a set-up that is not the optimal one say so. " + USE_CAVEAT,
 )
 
 
 def glance_notes(captures) -> list[str]:
     """The notes under the table; the property columns say when nothing fills them yet."""
-    filled = any(properties.measured(row) for found in captures for row in found)
-    return [*GLANCE_NOTES, properties.GLANCE_NOTE if filled else properties.GLANCE_EMPTY]
+    found = [row for capture in captures for row in capture]
+    filled = any(map(properties.measured, found))
+    caveat = use_caveat([r for row in found for r in row.gradients])
+    last = f"Results from a set-up that is not the optimal one say so. {caveat}"
+    return [*GLANCE_NOTES, last, properties.GLANCE_NOTE if filled else properties.GLANCE_EMPTY]
 
 
 WORD_KEY = (
@@ -621,18 +846,45 @@ WORD_KEY = (
 )
 
 
+def word_key(records) -> list[tuple[str, str, str]]:
+    """The meaning of each result word; the ones about one point only when a record says them."""
+    out = list(WORD_KEY)
+    if any(map(only_first_fails, records)):
+        out.append(
+            (
+                "… at one point",
+                "warn",
+                "after a word for a failure, such as “Wrong at one point”: the gradient fails at the "
+                "first point and matches at an ordinary point close by.",
+            )
+        )
+    if any(result(r)[0] == MATCHES_ONE for r in records):
+        out.append((MATCHES_ONE, "warn", "it matches at one point; the other was not checked."))
+    return out
+
+
 ERROR_NOTE = (
     "“Error” is the largest one from an older check that used two large steps. It does not decide "
     "the result, so a gradient that matches can still show a large error."
 )
 
 
-def method_lines(tolerances) -> list[str]:
+TWO_POINT_LINE = (
+    "Where two points were checked, the second is an ordinary one close to the first, away from "
+    "any special value such as a perfect circle. A “likely cause” is the project's own reading of "
+    "its check, not a proof."
+)
+
+
+def method_lines(records) -> list[str]:
+    tolerances = {t for r in records if (t := _block(r).get("fd_tolerance"))}
+    more = [TWO_POINT_LINE] if any(len(_points(r)) > 1 for r in records) else []
     limit = ", ".join(f"1 part in {1 / t:,.0f}" for t in sorted(tolerances)) or "the set limit"
     return [
         "The JAX gradient is compared with finite differences: move the model a small step each "
         "way and see how much the likelihood changes. This is done along random directions, over a "
         "range of step sizes, in double precision.",
+        *more,
         f"It passes when every direction agrees to within {limit} for several step sizes in a row.",
         "“Likelihood” and “likelihood + gradient” are single calls after the first. The first "
         "call includes compiling. These differ from the speeds in the table above, which come from "
@@ -698,13 +950,14 @@ def glance_html(views, notes) -> str:
         def body(row: Row, key=key) -> str:
             word, tone, detail = row_result(row, notes, key)
             use, use_tone, reason = use_gradient(row)
+            told = ' class="points"' if any(map(_points, row.current)) else ""
             return (
                 f'<tr data-row="{_e(row.key)}"><th scope="row">'
                 f"{_e(instrument_name(row.instrument))}</th>"
                 + "".join(f'<td class="num">{_speed_html(row, d, key)}</td>' for d in DEVICES)
                 + properties.glance_cells(row)
                 + "".join(f'<td class="num">{_cost_html(row, d)}</td>' for d in DEVICES)
-                + f"<td>{_word(word, tone)}{_small(detail)}</td>"
+                + f"<td{told}>{_word(word, tone)}{_small(detail)}</td>"
                 f"<td>{_word(use, use_tone)}{_small(reason)}</td></tr>"
             )
 
@@ -722,6 +975,33 @@ def _reason_html(record, notes, instance: str) -> str:
     return " ".join(
         _e(text) + (f' <a href="#gradient-note-{_e(n.id)}">source</a>' if n else "")
         for text, n in reasons(record, notes, instance)
+    ) + _points_html(record)
+
+
+def _points_html(record) -> str:
+    """Where each point is, and what its check found in each direction."""
+    items = []
+    for i, point in enumerate(_points(record)):
+        lines = []
+        classes, causes = point.get("sweep_classes") or [], point.get("causes") or []
+        for kind, cause in zip(classes, causes, strict=False):
+            told = f" ({CAUSES.get(cause, cause)})" if cause else ""
+            lines.append(DIRECTION.get(kind, str(kind)) + told)
+        text = f"Directions: {'; '.join(lines)}. " if lines else ""
+        smooth = point.get("continuity") or {}
+        if smooth:
+            word = properties.status_word(smooth.get("status"))[0].lower()
+            why = str(smooth.get("reason") or "").strip().rstrip(".")
+            text += f"Slopes on either side: {word}{f' ({why})' if why else ''}."
+        items.append(
+            f"<li><b>{_e(_ordinal(i).capitalize())} point</b>: "
+            f"{_e(str(point.get('description')).rstrip('.'))}. {_e(text)}</li>"
+        )
+    if not items:
+        return ""
+    return (
+        '<details class="points"><summary>Each point in detail</summary>'
+        f"<ul>{''.join(items)}</ul></details>"
     )
 
 
@@ -743,7 +1023,7 @@ def _record_cells(snapshot, r, notes) -> tuple[str, str, str]:
         + (_small(f"first {seconds(first)}") if first is not None else "")
         + f'</td><td class="num">{_e(times(block.get("grad_over_forward")))}</td>'
         f'<td class="num">{_e(error_text(error))}</td>'
-        f"<td>{_word(*result(r, notes, key))}{_small(directions(r) or '')}</td>",
+        f"<td>{_word(*result(r, notes, key))}{_small(directions(r) or where(r))}</td>",
         _reason_html(r, notes, key),
         f"<td>{_measured_html(snapshot, r)}</td>",
     )
@@ -896,30 +1176,49 @@ def _notes_html(notes, records, instance: str) -> str:
     )
 
 
+LAPTOP = "Laptop checks"
+LAPTOP_NOTE = "Run on a laptop. They stand beside the records above and never replace them."
+
+
+def _history(doc) -> list[tuple[str, str, list[dict]]]:
+    """``(title, note, records)`` for replaced records and for laptop runs, each when present."""
+    old = sorted(
+        gradient_records(doc, "superseded"), key=lambda r: (catalogue.row_key(r), _record_order(r))
+    )
+    local = [r for r in old if r.get("host_class") in summary.LOCAL_HOST_CLASSES]
+    earlier = [r for r in old if r not in local]
+    return [
+        entry
+        for entry in (
+            ("Earlier results", "Replaced by a newer record above.", earlier),
+            (LAPTOP, LAPTOP_NOTE, local),
+        )
+        if entry[2]
+    ]
+
+
 def _history_html(snapshot, notes) -> str:
     """Superseded gradient records, only when the capture has some."""
-    old = gradient_records(snapshot.doc, "superseded")
-    if not old:
-        return ""
-    items = "".join(
-        f"<li>{_e(_history_line(r, notes, snapshot.instance.instance))} "
-        f"{_link_html(snapshot, r.get('evidence'))}</li>"
-        for r in sorted(old, key=lambda r: (catalogue.row_key(r), _record_order(r)))
-    )
-    return f"<h3>Earlier results</h3><p>Replaced by a newer record above.</p><ul>{items}</ul>"
+    out = []
+    for title, note, old in _history(snapshot.doc):
+        items = "".join(
+            f"<li>{_e(_history_line(r, notes, snapshot.instance.instance))} "
+            f"{_link_html(snapshot, r.get('evidence'))}{_points_html(r)}</li>"
+            for r in old
+        )
+        out.append(f'<h3>{title}</h3><p>{note}</p><ul class="gradient-history">{items}</ul>')
+    return "".join(out)
 
 
 def _history_line(record, notes, instance: str) -> str:
+    seen = point_text(record)
     return (
         f"{likelihood_name(setup_browser.likelihood_key(record))}, "
         f"{instrument_name(record.get('instrument'))}, {str(_device(record)).upper()}: "
         f"{result(record, notes, instance)[0]}, "
         f"{times(_block(record).get('grad_over_forward'))}, {_day(record.get('measured_at'))}"
+        + (f". {seen}" if seen else "")
     )
-
-
-def _tolerances(records) -> set[float]:
-    return {t for r in records if (t := _block(r).get("fd_tolerance"))}
 
 
 def section_html(views, notes) -> str:
@@ -929,6 +1228,7 @@ def section_html(views, notes) -> str:
     for view in views:
         out.append(_project_heading(view, len(views) > 1))
         f = facts(view.doc, notes, view.instance.instance)
+        shown = [*f.records, *f.listed]
         failed = any(x.get("measurement") == "gradient" for row in f.rows for x in row.failures)
         if not f.records:
             out.append("<p>No gradient has been measured yet.</p>")
@@ -943,7 +1243,7 @@ def section_html(views, notes) -> str:
             out.append('<div class="gradient-cards">')
             out += [f"<div><h3>{_e(t)}</h3><p>{_linked(b)}</p></div>" for t, b in cards(f)]
             out.append("</div><h3>What the results mean</h3><ul>")
-            out += [f"<li>{_word(w, tone)}: {_e(text)}</li>" for w, tone, text in WORD_KEY]
+            out += [f"<li>{_word(w, tone)}: {_e(text)}</li>" for w, tone, text in word_key(shown)]
             out.append("</ul><h3>How much longer does the gradient take?</h3>")
             out += [f"<p>{_e(cost_line(f.records))}</p>", _cost_chart(f.rows)]
         head = (
@@ -966,7 +1266,7 @@ def section_html(views, notes) -> str:
             _notes_html(notes, f.records, view.instance.instance),
             _history_html(view, notes),
             "<h3>How this is measured</h3><ul>",
-            *(f"<li>{_e(line)}</li>" for line in method_lines(_tolerances(f.records))),
+            *(f"<li>{_e(line)}</li>" for line in method_lines(shown)),
             "</ul>",
         ]
     return "".join(out)
@@ -1054,7 +1354,7 @@ def _md_record(snapshot, row: Row, r, notes) -> list[str]:
         seconds(values.get("value_and_grad.single_call_s")),
         times(_block(r).get("grad_over_forward")),
         error_text(error),
-        _joined(result(r, notes, key)[0], directions(r)),
+        _joined(result(r, notes, key)[0], directions(r) or where(r)),
         _plain(" ".join(text for text, _ in reasons(r, notes, key))),
         _md_measured(snapshot, r),
     ]
@@ -1067,6 +1367,7 @@ def section_markdown(views, notes) -> list[str]:
     for view in views:
         key = view.instance.instance
         f = facts(view.doc, notes, key)
+        shown = [*f.records, *f.listed]
         failures = [
             (row, x) for row in f.rows for x in row.failures if x.get("measurement") == "gradient"
         ]
@@ -1085,7 +1386,7 @@ def section_markdown(views, notes) -> list[str]:
                 "",
                 *(f"- **{t}** {_md_linked(b)}" for t, b in cards(f)),
                 "",
-                *(f"- **{w}**: {text}" for w, _, text in WORD_KEY),
+                *(f"- **{w}**: {text}" for w, _, text in word_key(shown)),
                 "",
                 cost_line(f.records),
                 "",
@@ -1124,9 +1425,11 @@ def section_markdown(views, notes) -> list[str]:
                     f"Recorded {n.recorded_on}: {links}."
                 )
             out.append("")
-        old = gradient_records(view.doc, "superseded")
-        if old:
-            out += ["Earlier results, replaced by a newer record:", ""]
-            out += [*(f"- {_md(_history_line(r, notes, key))}" for r in old), ""]
-        out += [*(f"- {line}" for line in method_lines(_tolerances(f.records))), ""]
+        for title, note, old in _history(view.doc):
+            out += [f"{title}. {note}", ""]
+            for r in old:
+                link = _md_link(view, r.get("evidence"))
+                out.append(f"- {_md(_plain(_history_line(r, notes, key)))} {link}".rstrip())
+            out.append("")
+        out += [*(f"- {line}" for line in method_lines(shown)), ""]
     return out

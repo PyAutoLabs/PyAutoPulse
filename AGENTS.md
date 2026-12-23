@@ -19,7 +19,7 @@ orchestrator: `hypothesis`, `protocol` (frozen before results), `stop`,
 `proposer` (`profiling-conductor`, `samplers-faculty` or `protocol`) and
 `routes` (from `pulse`, `insight`, `cortex`, `memory`). `pyauto-pulse check` validates
 the card's shape only and never judges it; a task without a card is listed, not
-refused. Two campaign statuses park a campaign until a named human act resumes
+refused. A closed task keeps its card as history and offers none. Two campaign statuses park a campaign until a named human act resumes
 it: `awaiting-compute-go` (the human's `/go` on its RAL packet) and
 `awaiting-ruling` (the human's ruling on a proposed verdict; see
 `decisions/README.md`). Adaptation never resumes a campaign itself.

@@ -336,6 +336,95 @@ def test_continuity_may_say_not_measured(live):
     assert summary.classify(live, V3) == ("ok", [])
 
 
+FIRST, SECOND = range(2)
+
+
+def _two_points(doc, *changes, **block):
+    """The live gradient record with REFERENCE.md's two points, changed by ``(point, changes)``."""
+    points = _example("Gradient points")
+    for i, change in changes:
+        points[i] = {k: v for k, v in {**points[i], **change}.items() if v is not ...}
+    gradient = doc["records"][1]["gradient"]
+    gradient.update(
+        fd_status="fail",
+        fd_sweep_classes=points[FIRST].get("sweep_classes") or [],
+        finite=points[FIRST].get("finite"),
+        hazard=True,
+        hazard_reasons=["fails"],
+        points=points,
+    )
+    gradient.pop("continuity", None)
+    gradient.update(block)
+    return gradient
+
+
+AGREE = {"status": "pass", "sweep_classes": ["agree"] * 3, "causes": [None] * 3}
+NAN = {"status": "fail", "finite": False, "sweep_classes": None, "causes": None}
+UNCHECKED = {"status": "not_assessed", "finite": None, "sweep_classes": None, "causes": None}
+WHY = {"reason": "No finite value"}
+
+
+@pytest.mark.parametrize(
+    "changes,block,needle",
+    [
+        ([], {}, None),
+        ([(FIRST, AGREE)], {"fd_status": "pass"}, None),
+        ([(FIRST, {**NAN, **WHY})], {"fd_h_h2_status": "fail"}, None),
+        ([(FIRST, AGREE), (SECOND, {**NAN, **WHY})], {}, None),
+        ([(FIRST, AGREE), (SECOND, {**UNCHECKED, **WHY})], {"fd_status": "not_assessed"}, None),
+        ([(SECOND, {"continuity": {"status": "not_measured", "reason": "x"}})], {}, None),
+        ([], {"fd_status": "not_assessed"}, "must be 'fail'"),
+        ([(FIRST, AGREE)], {}, "must be 'pass'"),
+        ([(FIRST, AGREE), (SECOND, {**NAN, **WHY})], {"fd_status": "pass"}, "must be 'fail'"),
+        ([(FIRST, AGREE), (SECOND, {**UNCHECKED, **WHY})], {"fd_status": "pass"}, "not_assessed"),
+        ([(SECOND, UNCHECKED)], {}, ".reason"),
+        ([(SECOND, NAN)], {}, ".reason"),
+        ([(SECOND, {**UNCHECKED, "finite": False, **WHY})], {}, "non-finite gradient fails"),
+        ([(SECOND, {"finite": False})], {}, "is pass exactly when"),
+        ([(SECOND, {"status": "fail", "finite": None, **WHY})], {}, "a fail needs"),
+        ([(SECOND, {"status": "fail", **WHY})], {}, "a fail needs"),
+        ([(SECOND, {**NAN, "finite": None, **WHY})], {}, "a fail needs"),
+        ([(SECOND, {**NAN, "finite": True, **WHY})], {}, "a fail needs"),
+        ([(FIRST, {"finite": None})], {"finite": None}, "a checked direction needs a gradient"),
+        ([(SECOND, {"status": "not_assessed", **WHY})], {}, "no checked directions"),
+        # Single precision: the gradient is finite and no direction was checked.
+        (
+            [(FIRST, {**UNCHECKED, "finite": True, **WHY}), (SECOND, {**UNCHECKED, **WHY})],
+            {"fd_status": "not_assessed"},
+            None,
+        ),
+        ([(SECOND, {"finite": None})], {}, "is pass exactly when"),
+        ([(FIRST, {"status": "pass"})], {}, "is pass exactly when"),
+        ([(FIRST, {"status": "not_assessed", **WHY})], {}, "no checked directions"),
+        ([(FIRST, {"causes": [None] * 3})], {}, "one entry per direction"),
+        ([(FIRST, {"causes": ["wrong_gradient"]})], {}, "one entry per direction"),
+        ([(SECOND, {"causes": ["rough_function", None, None]})], {}, "one entry per direction"),
+        ([(FIRST, {"causes": ["bug"] * 3})], {}, "causes[0]"),
+        ([(SECOND, {"sweep_classes": [], "causes": []})], {}, "must be a non-empty list"),
+        ([(SECOND, {"finite": ...})], {}, "missing finite"),
+        ([(SECOND, {"description": ""})], {}, ".description"),
+        ([(SECOND, {"id": "prior_medians"})], {}, "duplicate id"),
+        ([(SECOND, {"score": 1})], {}, "unknown field(s) ['score']"),
+        ([], {"points": []}, "non-empty list of points"),
+        ([], {"points": "two"}, "points"),
+        ([], {"fd_sweep_classes": ["agree"] * 3}, "describe the first of the points"),
+        ([(FIRST, {**NAN, **WHY})], {"finite": True}, "describe the first of the points"),
+        ([], {"continuity": {"status": "not_measured", "reason": "x"}}, "describe the first"),
+        (
+            [],
+            {"fd_rule": "h_h2_richardson", "fd_sweep_classes": None, "fd_h_h2_status": "fail"},
+            "only the step_sweep rule sets it",
+        ),
+    ],
+)
+def test_gradient_points_are_optional_and_checked(live, changes, block, needle):
+    _two_points(live, *changes, **block)
+    if needle is None:
+        assert summary.classify(live, V3) == ("ok", [])
+    else:
+        _refused(live, needle)
+
+
 # ----------------------------------------------------------------- failures ---
 
 
@@ -498,7 +587,10 @@ def test_an_unqualified_property_record_moves_no_timing_total_or_state(v3):
 def test_malformed_new_fields_return_errors_not_exceptions(v3, live, value):
     record = _property_record(v3)
     gradient = copy.deepcopy(live["records"][1])
-    gradient["gradient"]["continuity"] = _example("Gradient block")
+    first = _two_points(live)["points"][0]
+    gradient["gradient"] = copy.deepcopy(live["records"][1]["gradient"])
+    first["continuity"] = gradient["gradient"]["continuity"] = _example("Gradient block")
+    gradient["gradient"]["points"][0] = first
     doc = _with_new_evidence(v3)
     doc["records"][-1] = record
 

@@ -704,6 +704,14 @@ _SCORE_WORDS = {"score", "scores", "overall"}
 FD_RULES = {"step_sweep", "h_h2_richardson"}
 FD_STATUSES = {"pass", "fail", "not_assessed"}
 FD_CLASSES = {"agree", "mismatch", "zero", "no_plateau"}
+#: Why a direction does not agree, in the producer's words; ``null`` beside a direction that does.
+FD_CAUSES = {
+    "wrong_gradient", "rough_function", "high_curvature", "precision_limited",
+    "insufficient_evidence",
+}  # fmt: skip
+_POINT_KEYS = {
+    "id", "description", "status", "reason", "finite", "sweep_classes", "causes", "continuity",
+}  # fmt: skip
 FAILURE_REASONS = {"out_of_memory", "timeout", "error", "not_finite", "other"}
 _FAILURE_KEYS = {
     *KEY_FIELDS, "regime", "run", "reason", "detail", "evidence", "release_pin", "measured_at",
@@ -886,6 +894,92 @@ def _continuity(check, block, where):
         )
 
 
+def _fd_point(check, point, where):
+    """One test point of a gradient witness; its status follows from what it lists."""
+    _only_keys(check, point, _POINT_KEYS, where)
+    check.text(point.get("description"), f"{where}.description")
+    status, finite = point.get("status"), point.get("finite")
+    classes, causes = point.get("sweep_classes"), point.get("causes")
+    check.choice(status, FD_STATUSES, f"{where}.status")
+    for key in ("finite", "sweep_classes", "causes"):
+        check.require(key in point, where, f"missing {key} (null when the point has none)")
+    check.require(
+        finite is None or isinstance(finite, bool), f"{where}.finite", "must be a boolean or null"
+    )
+    for key, value, allowed in (
+        ("sweep_classes", classes, FD_CLASSES),
+        ("causes", causes, FD_CAUSES),
+    ):
+        check.require(
+            value is None or (isinstance(value, list) and bool(value)),
+            f"{where}.{key}",
+            "must be a non-empty list, or null when no direction was checked",
+        )
+        for i, name in enumerate(_list(value)):
+            if key == "sweep_classes" or name is not None:
+                check.choice(name, allowed, f"{where}.{key}[{i}]")
+    classes, causes = _list(classes), _list(causes)
+    check.require(
+        [c is None for c in causes] == [c == "agree" for c in classes],
+        f"{where}.causes",
+        "must have one entry per direction: null where it agrees, else a cause",
+    )
+    check.require(
+        (status == "pass")
+        is (finite is True and bool(classes) and all(c == "agree" for c in classes)),
+        f"{where}.status",
+        "is pass exactly when the gradient is finite and every direction agrees",
+    )
+    check.require(
+        finite is not False or status == "fail", f"{where}.status", "a non-finite gradient fails"
+    )
+    check.require(
+        status != "fail" or finite is False or any(c != "agree" for c in classes),
+        f"{where}.status",
+        "a fail needs a non-finite gradient or a direction that does not agree",
+    )
+    check.require(
+        not classes or finite is not None, f"{where}.finite", "a checked direction needs a gradient"
+    )
+    check.require(
+        not classes or status != "not_assessed",
+        f"{where}.status",
+        "a not_assessed point has no checked directions",
+    )
+    if status == "not_assessed" or (status == "fail" and not classes) or "reason" in point:
+        check.text(point.get("reason"), f"{where}.reason")
+    if "continuity" in point:
+        _continuity(check, point["continuity"], f"{where}.continuity")
+
+
+def _fd_points(check, block, where):
+    """Optional ``points``: the first is the one the block's other fields describe."""
+    points = list(check.index(block["points"], f"{where}.points").values())
+    check.require(bool(points), f"{where}.points", "must be a non-empty list of points")
+    check.require(
+        block.get("fd_rule") == "step_sweep", f"{where}.points", "only the step_sweep rule sets it"
+    )
+    for point in points:
+        _fd_point(check, point, f"{where}.points {point.get('id')!r}")
+    if not points:
+        return
+    told = [p.get("status") for p in points]
+    whole = next((s for s in ("fail", "not_assessed") if s in told), "pass")
+    check.require(
+        block.get("fd_status") == whole,
+        f"{where}.fd_status",
+        f"must be {whole!r}: pass needs every point to pass, and one failed point is a fail",
+    )
+    first = points[0]
+    for key, mine, theirs in (
+        ("fd_sweep_classes", block.get("fd_sweep_classes") or [], first.get("sweep_classes") or []),
+        ("finite", block.get("finite"), first.get("finite")),
+        ("continuity", block.get("continuity"), first.get("continuity")),
+    ):
+        same = mine == theirs or (key == "continuity" and key not in block)
+        check.require(same, f"{where}.{key}", "must describe the first of the points")
+
+
 def _gradient(check, block, where):
     """The producer's gradient witness summary (autolens_profiling ``gradient_witness.py``).
 
@@ -970,6 +1064,8 @@ def _gradient(check, block, where):
     )
     if "continuity" in block:
         _continuity(check, block["continuity"], f"{where}.continuity")
+    if "points" in block:
+        _fd_points(check, block, where)
 
 
 def _failures(check, doc, current):

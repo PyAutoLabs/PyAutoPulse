@@ -1,3 +1,8 @@
+> **Superseded 2026-12-23** (human decision in chat: keep the PyAutoMind copy, retire this one).
+> The work continues in
+> [delaunay_nn_numba_optimal_remeasure_after_677.md](https://github.com/PyAutoLabs/PyAutoMind/blob/main/draft/feature/autolens_profiling/delaunay_nn_numba_optimal_remeasure_after_677.md).
+> The card and text below are kept as history. Do not run them.
+
 ```yaml
 card:
   hypothesis: >-
