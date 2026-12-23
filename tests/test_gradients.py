@@ -693,6 +693,53 @@ def test_a_record_of_one_point_does_not_disagree_with_a_fuller_one(doc):
     assert gradients.use_gradient(row(doc, *MGE))[0] == "Not shown to work"
 
 
+@pytest.mark.parametrize(
+    "cpu,gpu,word,detail,use",
+    [
+        (
+            (FLAT, SKIPPED),
+            (FLAT,),
+            "Flat steps",
+            "second point not checked; likely cause: slope too small to measure",
+            ("Not shown to work", "warn", ""),
+        ),
+        (
+            (OK, SKIPPED),
+            (OK, OK),
+            "Matches",
+            "at both points; second point checked on GPU only",
+            ("Not shown to work", "warn", "second point not checked on CPU"),
+        ),
+        (
+            (NAN, SKIPPED),
+            (NAN, OK),
+            "Not finite at one point",
+            "matches at the second point; second point checked on GPU only",
+            ("Not yet", "warn", "it fails at one point"),
+        ),
+        ((OK, OK), (OK,), "Matches", "at both points; second point checked on CPU only", None),
+        ((OK, SKIPPED), (OK,), "Matches at one point", "second point not checked", None),
+        ((OK, NAN), (OK, OK), "CPU and GPU differ", "CPU: Not finite; GPU: Matches", None),
+    ],
+)
+def test_an_unchecked_point_is_no_disagreement(doc, cpu, gpu, word, detail, use):
+    set_points(records(doc, *MGE, device="cpu")[0], *cpu)
+    set_points(records(doc, *MGE, device="gpu")[0], *gpu)
+    assert answer(doc, *MGE)[::2] == (word, detail)
+    assert use is None or gradients.use_gradient(row(doc, *MGE)) == use
+
+
+def test_the_word_key_explains_each_one_point_result(doc):
+    def key():
+        return {w: text for w, _, text in gradients.word_key(records(doc, *MGE))}
+
+    assert not {"… at one point", "Matches at one point"} & set(key())
+    both(doc, BAD, OK)
+    assert "fails at the first" in key()["… at one point"] and "Matches at one point" not in key()
+    both(doc, OK, SKIPPED)
+    assert "not checked" in key()["Matches at one point"] and "… at one point" not in key()
+
+
 def test_the_circle_note_never_contradicts_a_second_point(doc):
     def notes(key):
         return [n.id for n in gradients.notes_for(records(doc, *key)[0], NOTES, "lens")]
@@ -765,6 +812,11 @@ def test_a_laptop_check_is_listed_apart_and_never_answers(doc):
     for text in (html, md):
         assert "Laptop checks" in text and "Earlier results" not in text
         assert "Euclid, CPU: Wrong at one point" in text and "… at one point" in text
+        assert gradients.ONE_POINT not in text
+        assert "Each gradient in the table was checked at one point in parameter space." in text
+        assert "Some results listed below the table were checked at more than one." in text
+    [line] = [x for x in md.splitlines() if x.startswith("- Imaging") and "at one point" in x]
+    assert line.endswith("/gradient.json)") and "[evidence](https://github.com/" in line
 
 
 # ---- the board ----

@@ -934,7 +934,17 @@ def _fd_point(check, point, where):
         finite is not False or status == "fail", f"{where}.status", "a non-finite gradient fails"
     )
     check.require(
-        "mismatch" not in classes or status == "fail", f"{where}.status", "a mismatch is a fail"
+        status != "fail" or finite is False or any(c != "agree" for c in classes),
+        f"{where}.status",
+        "a fail needs a non-finite gradient or a direction that does not agree",
+    )
+    check.require(
+        not classes or finite is not None, f"{where}.finite", "a checked direction needs a gradient"
+    )
+    check.require(
+        not classes or status != "not_assessed",
+        f"{where}.status",
+        "a not_assessed point has no checked directions",
     )
     if status == "not_assessed" or (status == "fail" and not classes) or "reason" in point:
         check.text(point.get("reason"), f"{where}.reason")

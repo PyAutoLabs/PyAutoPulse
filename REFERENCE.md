@@ -491,7 +491,8 @@ special value. A block without `points` was checked at one point, as before.
 - `status`: `pass`, `fail` or `not_assessed`. `reason` is needed with
   `not_assessed`, and with a `fail` that lists no classes.
 - `finite`: whether the gradient there is a finite number; `null` when it was not
-  evaluated.
+  evaluated, or when the likelihood itself is not finite there. The first point's is
+  always a boolean, because it equals the block's `finite`.
 - `sweep_classes`: one class per direction, as in `fd_sweep_classes`; `null` when no
   direction was checked.
 - `causes`: one entry per direction, `null` where it agrees and otherwise the
@@ -499,7 +500,9 @@ special value. A block without `points` was checked at one point, as before.
   `precision_limited` or `insufficient_evidence`. `null` when `sweep_classes` is.
 - `continuity` (optional): as above, at this point.
 - Consistency: a point passes exactly when its gradient is finite and every
-  direction agrees; a non-finite gradient or a `mismatch` is a `fail`. With
+  direction agrees. A `fail` has a non-finite gradient or a direction that does not
+  agree, and a non-finite gradient is always a `fail`. A `not_assessed` point lists no
+  classes, and a point that lists classes says whether its gradient is finite. With
   `points`, `fd_status` is `pass` only when every point passes, `fail` when any
   fails, and otherwise `not_assessed`. `fd_sweep_classes` (`[]` when the point has
   none), `finite` and, when given, `continuity` equal the first point's.
@@ -746,6 +749,11 @@ nothing; a new project commit moves both.
   - "Use a gradient search?" is a fixed translation: Matches → Reasonable to try,
     Wrong here → Not yet, any other result → Not shown to work, no
     record → Unknown.
+    Human ruling, 2026-12-22: 'change it to "Not yet" when it isn't smooth'. So when a
+    current `smoothness` check of the default likelihood `failed`, on any set-up,
+    Reasonable to try becomes Not yet, with "the likelihood is not smooth" beneath; the
+    set-up is named if another did not fail. An unclear check changes nothing, nor do
+    other answers or the gradient result itself.
   - A record with `points` is as good as its worst point. When only the first point
     fails and every other matches, the result is **Wrong at one point** (likewise Not
     settled, Not smooth, Flat steps or Not finite at one point), with "matches at the
@@ -753,19 +761,16 @@ nothing; a new project commit moves both.
     beneath. Any other failure keeps its plain word and names the point. A first
     point that matches beside one that was not checked is **Matches at one point**
     and Not shown to work. So Reasonable to try needs every point checked to match.
-  - A record that checked fewer points does not disagree with one that checked more:
-    the row shows the fuller one, and says which device checked the second point.
+  - A record that checked fewer points, or could not check one, does not disagree with
+    one that did: the row shows the fuller one, and says which device checked the second
+    point. If a device tried the second point and could not check it, a match elsewhere
+    still reads Not shown to work, with "second point not checked on CPU" beneath.
   - Causes are the producer's, shown as likely: `wrong_gradient` is "wrong gradient",
     `rough_function` "rough likelihood", `high_curvature` "curves too sharply to
     check", `precision_limited` "slope too small to measure" and
     `insufficient_evidence` "cause unclear". The Why column gives them for each point.
   - Superseded gradient records are listed under the table: laptop runs as Laptop
     checks, which the producer never makes current, and the rest as Earlier results.
-    Human ruling, 2026-12-22: 'change it to "Not yet" when it isn't smooth'. So when a
-    current `smoothness` check of the default likelihood `failed`, on any set-up,
-    Reasonable to try becomes Not yet, with "the likelihood is not smooth" beneath; the
-    set-up is named if another did not fail. An unclear check changes nothing, nor do
-    other answers or the gradient result itself.
   - A row's answer uses only its `default` variant at the `standard` size. Other
     records stay in the detailed table, labelled. When the default solver
     replaced theirs (`point_solver_change`), the row reads "Not measured, older

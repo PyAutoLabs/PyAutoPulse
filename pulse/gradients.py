@@ -43,6 +43,7 @@ from pulse.evidence import (
     _link_html,
     _linked,
     _md,
+    _md_link,
     _md_linked,
     _md_measured,
     _md_table,
@@ -99,6 +100,7 @@ DIRECTION = {
     "no_plateau": "never settles",
 }
 ORDINALS = ("first", "second", "third", "fourth")
+MATCHES_ONE = "Matches at one point"
 SECOND_POINT = ("not_checked", "matches", "fails")
 #: The only label a note may add, and the class it may add it to.
 NOTE_LABELS = {"Not smooth": "no_plateau"}
@@ -473,20 +475,41 @@ def result(record, notes=(), instance: str = "") -> tuple[str, str]:
     if only_first_fails(record):
         return f"{word.removesuffix(' here')} at one point", "warn"
     if record_class(record) is None and "agree" in point_classes(record):
-        return "Matches at one point", "warn"
+        return MATCHES_ONE, "warn"
     return word, tone
+
+
+def _agree(row: Row) -> bool:
+    """No two records of a row give a different class at a point that both checked."""
+    found = [point_classes(r) for r in row.current]
+    if len({c[0] for c in found}) > 1:
+        return False
+    later = [[c[i] for c in found if len(c) > i] for i in range(1, max(map(len, found)))]
+    return all(len(set(classes) - {None}) <= 1 for classes in later)
 
 
 def _settled(row: Row) -> list[dict] | None:
     """The records that answer for a row, or ``None`` when two disagree at a point both checked.
 
-    A record that checked fewer points says nothing against one that checked more.
+    A record that checked fewer points, or could not check one, says nothing against one that did.
     """
-    found = [(point_classes(r), r) for r in row.current]
-    longest = max((c for c, _ in found), key=len)
-    if any(c != longest[: len(c)] for c, _ in found):
+    if not _agree(row):
         return None
-    return [r for c, r in found if c == longest]
+
+    def checked(record) -> int:
+        return sum(c is not None for c in point_classes(record))
+
+    fullest = max(row.current, key=lambda r: (checked(r), len(point_classes(r))))
+    return [r for r in row.current if point_classes(r) == point_classes(fullest)]
+
+
+def _devices(records) -> str:
+    return " and ".join(sorted({str(_device(r)).upper() for r in records}))
+
+
+def _unchecked(row: Row) -> list[dict]:
+    """The records that tried a later point and could not check it."""
+    return [r for r in row.current if None in point_classes(r)[1:]]
 
 
 def row_result(row: Row, notes=(), instance: str = "") -> tuple[str, str, str]:
@@ -498,9 +521,12 @@ def row_result(row: Row, notes=(), instance: str = "") -> tuple[str, str, str]:
         words = {result(r, notes, instance) for r in chosen}
         word = words.pop() if len(words) == 1 else result(chosen[0])
         causes = dict.fromkeys(likely(r) for r in chosen)
-        devices = {str(_device(r)).upper() for r in chosen}
-        fewer = {str(_device(r)).upper() for r in row.current} - devices
-        only = f"second point checked on {' and '.join(sorted(devices))} only" if fewer else ""
+        classes = point_classes(chosen[0])
+        fewer = {_device(r) for r in row.current} - {_device(r) for r in chosen}
+        later = "second point" if len(classes) == 2 else "later points"
+        only = ""
+        if fewer and any(c is not None for c in classes[1:]):
+            only = f"{later} checked on {_devices(chosen)} only"
         # Set-ups that disagree on the cause are told apart in the Gradients table.
         cause = causes.popitem()[0] if len(causes) == 1 else ""
         return *word, "; ".join(t for t in (where(chosen[0]), cause, only) if t)
@@ -521,7 +547,7 @@ def use_gradient(row: Row) -> tuple[str, str, str]:
 
     Human ruling, 2026-12-22: 'change it to "Not yet" when it isn't smooth'. It changes only
     "Reasonable to try", and only a failed smoothness check does so. That answer needs every point
-    checked to match.
+    checked to match, and no record that tried a second point and could not check it.
     """
     if not row.current:
         return USE_NONE, "muted", ""
@@ -535,6 +561,9 @@ def use_gradient(row: Row) -> tuple[str, str, str]:
     reason = properties.not_smooth(row) if only == "agree" else ""
     if reason:
         only = "mismatch"
+    elif only == "agree" and _unchecked(row):
+        reason = f"second point not checked on {_devices(_unchecked(row))}"
+        return USE_OTHER, "warn", reason
     return USE.get(only, USE_OTHER), WORDS[only][1], reason
 
 
@@ -606,6 +635,7 @@ class Facts:
 
     rows: list[Row]
     records: list[dict]
+    listed: list[dict]
     measured: int
     words: Counter
     record_words: Counter
@@ -638,6 +668,7 @@ def facts(doc, notes, instance: str) -> Facts:
     return Facts(
         rows=found,
         records=records,
+        listed=gradient_records(doc, "superseded"),
         measured=sum(bool(r.current) for r in found),
         words=Counter(w for _, w in results),
         record_words=Counter(result(r, notes, instance)[0] for r in records),
@@ -720,8 +751,16 @@ def _checked(records) -> list[int]:
     return [sum(p.get("status") != "not_assessed" for p in _points(r)) or 1 for r in records]
 
 
-def points_line(records) -> str:
-    """How many points the gradients were checked at, true for any mix of records."""
+def points_line(records, listed=()) -> str:
+    """How many points the gradients were checked at, true for any mix of records.
+
+    ``listed`` holds the replaced and laptop records under the table, which are not counted.
+    """
+    if any(n > 1 for n in _checked(listed)):
+        text = points_line(records)
+        for verb in (" was checked", " were checked"):
+            text = text.replace(verb, f" in the table{verb}")
+        return f"{text} Some results listed below the table were checked at more than one."
     found = _checked(records)
     more = sum(n > 1 for n in found)
     if not more:
@@ -763,7 +802,7 @@ def cards(f: Facts) -> list[tuple[str, list]]:
             f"{_plural(f.unlabelled, 'record')} did not pass and "
             f"{'has' if f.unlabelled == 1 else 'have'} no recorded cause."
         )
-    unknown.append(points_line(f.records))
+    unknown.append(points_line(f.records, f.listed))
     releases = ", ".join(f"{n} on release {r}" for r, n in sorted(f.releases.items()))
     later = fix_parts(f.releases) or [" A later release can change a result."]
     return [
@@ -808,16 +847,19 @@ WORD_KEY = (
 
 
 def word_key(records) -> list[tuple[str, str, str]]:
-    """The meaning of each result word; "at one point" only when a record says it."""
+    """The meaning of each result word; the ones about one point only when a record says them."""
     out = list(WORD_KEY)
     if any(map(only_first_fails, records)):
         out.append(
             (
                 "… at one point",
                 "warn",
-                "the gradient fails at the first point and matches at an ordinary point close by.",
+                "after a word for a failure, such as “Wrong at one point”: the gradient fails at the "
+                "first point and matches at an ordinary point close by.",
             )
         )
+    if any(result(r)[0] == MATCHES_ONE for r in records):
+        out.append((MATCHES_ONE, "warn", "it matches at one point; the other was not checked."))
     return out
 
 
@@ -1186,7 +1228,7 @@ def section_html(views, notes) -> str:
     for view in views:
         out.append(_project_heading(view, len(views) > 1))
         f = facts(view.doc, notes, view.instance.instance)
-        shown = [*f.records, *gradient_records(view.doc, "superseded")]
+        shown = [*f.records, *f.listed]
         failed = any(x.get("measurement") == "gradient" for row in f.rows for x in row.failures)
         if not f.records:
             out.append("<p>No gradient has been measured yet.</p>")
@@ -1325,7 +1367,7 @@ def section_markdown(views, notes) -> list[str]:
     for view in views:
         key = view.instance.instance
         f = facts(view.doc, notes, key)
-        shown = [*f.records, *gradient_records(view.doc, "superseded")]
+        shown = [*f.records, *f.listed]
         failures = [
             (row, x) for row in f.rows for x in row.failures if x.get("measurement") == "gradient"
         ]
@@ -1385,6 +1427,9 @@ def section_markdown(views, notes) -> list[str]:
             out.append("")
         for title, note, old in _history(view.doc):
             out += [f"{title}. {note}", ""]
-            out += [*(f"- {_md(_plain(_history_line(r, notes, key)))}" for r in old), ""]
+            for r in old:
+                link = _md_link(view, r.get("evidence"))
+                out.append(f"- {_md(_plain(_history_line(r, notes, key)))} {link}".rstrip())
+            out.append("")
         out += [*(f"- {line}" for line in method_lines(shown)), ""]
     return out
