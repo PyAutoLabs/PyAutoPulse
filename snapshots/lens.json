@@ -3,8 +3,8 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "500f0459a00c630c0011a196b0f917a47727609b",
-  "fetched_at": "2026-12-23T09:50:49Z",
+  "commit": "f61e0b7d0ebaebac57876e158e03a43a929546fe",
+  "fetched_at": "2026-12-23T10:02:30Z",
   "summary": {
     "archive_record_count": 103,
     "comparison_policy": {
@@ -2185,8 +2185,8 @@
         "cells": 232
       },
       "observed": {
-        "current": 724,
-        "records": 1681,
+        "current": 726,
+        "records": 1683,
         "superseded": 957
       }
     },
@@ -2205,7 +2205,8 @@
       "resources (cpus_per_eval, peak_rss_gb) comes from the row's own resources block, or for rows measured before it existed from catalogue/peak_rss_backfill.json (sacct MaxRSS: per leg for RAL array tasks, a job-level upper bound for multi-leg A100 jobs).",
       "projected_node_throughput on runtime records is basis projected, not measured, and only onto the declared host (catalogue/reference_hosts.json) whose host_class the row was measured on (other host classes: not_projected): workers = min(cores / cpus_per_eval, memory / peak_rss_gb), and one per GPU on a GPU host, times the declared parallel efficiency 1.0 (an upper bound, unmeasured; phase 4 measures it), over the per-call time (numba warm iid median, JAX vmap per-call). The sampler's batch ceiling (Nautilus n_batch) is not modelled.",
       "estimated_12_core on numba CPU runtime records (setup_id numba_cpu*) is basis estimate, not measured: value_s = the per-call time (numba warm iid median) / 6, the human's estimate of one call at 12 cores (ruling 2026-10-26). Nothing ran at 12 cores.",
-      "Carried-forward pins (catalogue/release_revisions.json carry_forward): a record measured on a declared 'from' tag in a declared domain publishes the 'to' tag as release_pin without a rerun; measured_release_pin and its library SHAs stay as provenance and identity.software.release_pin_basis starts 'carried_forward' (2026.10.23.1 -> 2026.10.25.1, imaging only, human ruling 2026-10-26)."
+      "Carried-forward pins (catalogue/release_revisions.json carry_forward): a record measured on a declared 'from' tag in a declared domain publishes the 'to' tag as release_pin without a rerun; measured_release_pin and its library SHAs stay as provenance and identity.software.release_pin_basis starts 'carried_forward' (2026.10.23.1 -> 2026.10.25.1, imaging only, human ruling 2026-10-26).",
+      "Properties records (measurement properties, autolens_profiling#570) hold named checks of one likelihood from its properties.json witness, with no grade of the whole. They are not timings, never carry day_zero, and may be current on a local_* host. Each describes the backend its setup names: a numba result says nothing about the JAX likelihood. A check whose tolerance no human has agreed for that likelihood reads inconclusive."
     ],
     "parity_witnesses": [
       {
@@ -189848,6 +189849,271 @@
         }
       },
       {
+        "class": "secondary",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/weak/isothermal/simple/jax_cpu_dense_fp64/local_laptop/properties.json"
+        },
+        "figures": [],
+        "host_class": "local_laptop",
+        "id": "lifecycle/b1013298310c8022c6d7",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": false,
+            "cpu_count": 12,
+            "device": "cpu:0",
+            "hostname": "DESKTOP-H143S82",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.8.17.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "73fe33df1dfb6291ccd44a1fbd14339365cb6d84",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "595baaab2ce1a10175f9dfc2321602edb30ad85f",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "ea3412d06d923dc7097c341149dce9edc6526336",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "50af69d6ad6377c6e5e6e0d63a929c0ea87b01b6",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "cbb6cec365d45676dcecabe03ba7f84ad08dcf05",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f413df1c3ff5af7f2d5c5b7892c8edc0c114e57d",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "weak",
+          "variant": "isothermal"
+        },
+        "limitations": [
+          "undesignated_regime_or_host: host local_laptop inherits the optimal role of designation weak-isothermal-standard-cpu-many-core (standard regime, cpu_many_core) without its decision_id",
+          "properties_backend: these checks describe the jax likelihood only"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-23T09:28:18Z",
+        "measurement": "properties",
+        "method": {
+          "cache_state": null,
+          "id": "properties-witness",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "A properties witness checks the likelihood's values; not a timing.",
+            "repetitions": "A properties witness checks the likelihood's values; not a timing.",
+            "statistic": "A properties witness checks the likelihood's values; not a timing.",
+            "synchronization": "A properties witness checks the likelihood's values; not a timing.",
+            "warmup": "A properties witness checks the likelihood's values; not a timing."
+          },
+          "warmup": null
+        },
+        "metric": "probes_recorded",
+        "model_variant": "default",
+        "pointers": {},
+        "properties": {
+          "parameterisation": {
+            "description": "The model's free parameters, in physical units",
+            "id": "free_parameters",
+            "n_parameters": 5
+          },
+          "points": [
+            {
+              "description": "The true model of the simulated catalogue",
+              "id": "simulator_truth",
+              "values": {
+                "galaxies.lens.mass.centre.centre_0": 0.0,
+                "galaxies.lens.mass.centre.centre_1": 0.0,
+                "galaxies.lens.mass.einstein_radius": 25.0,
+                "galaxies.lens.mass.ell_comps.ell_comps_0": 0.11111111111111108,
+                "galaxies.lens.mass.ell_comps.ell_comps_1": 6.803593328596405e-18
+              }
+            }
+          ],
+          "probes": {
+            "local_shape": {
+              "counts": {
+                "evaluations": 10,
+                "exceptions": 0,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/local_shape",
+                "path": "results/weak/isothermal/simple/jax_cpu_dense_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "condition_number",
+              "point": "simulator_truth",
+              "reason": "Condition number 141; least constrained: galaxies.lens.mass.centre.centre_1; Hessian asymmetry 7.6e-12 (hessian_asymmetry_v1 = 0.001). Reported only: no limit is set, so it neither passes nor fails",
+              "status": "inconclusive",
+              "unit": "dimensionless",
+              "value": 140.76783504919027
+            },
+            "mock_truth": {
+              "counts": {
+                "evaluations": 32,
+                "exceptions": 0,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/mock_truth",
+                "path": "results/weak/isothermal/simple/jax_cpu_dense_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "chi_squared_bias",
+              "point": "simulator_truth",
+              "reason": "Mean chi-squared is -0.00646 from the expected 3000 (as a fraction), +/- 0.0039; scatter 0.0222 +/- 0.0026. A bias of 0.017 would be found in about 9 runs of 10 with many degrees of freedom, as few as half at 6, fewer below",
+              "status": "passed",
+              "threshold_id": "mock_bias_se_v1",
+              "tolerance": 3.0,
+              "uncertainty": 0.003930720382083917,
+              "unit": "fraction of the expected chi-squared",
+              "value": -0.006460929026407269
+            },
+            "parameter_limits": {
+              "evidence": {
+                "fragment": "/probes/parameter_limits",
+                "path": "results/weak/isothermal/simple/jax_cpu_dense_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "point": "simulator_truth",
+              "reason": "No free parameter has a finite prior limit",
+              "status": "unsupported"
+            },
+            "prior_finite": {
+              "counts": {
+                "declined_but_finite": 0,
+                "evaluations": 256,
+                "exceptions": 0,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/prior_finite",
+                "path": "results/weak/isothermal/simple/jax_cpu_dense_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "failure_fraction",
+              "point": null,
+              "reason": "256 of 256 evaluations returned a finite value",
+              "status": "passed",
+              "uncertainty": 0.0073919282129357115,
+              "unit": "fraction of the prior",
+              "value": 0.0
+            },
+            "repeatability": {
+              "counts": {
+                "evaluations": 30,
+                "exceptions": 0,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/repeatability",
+                "path": "results/weak/isothermal/simple/jax_cpu_dense_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "largest_change",
+              "point": "simulator_truth",
+              "reason": "Largest change 2.27e-13 in log-likelihood over a second call, a fresh compile, a batch, a reversed batch",
+              "status": "passed",
+              "threshold_id": "repeat_abs_v1",
+              "tolerance": 1e-06,
+              "unit": "log_likelihood",
+              "value": 2.2737367544323206e-13
+            },
+            "smoothness": {
+              "counts": {
+                "directions_flat": 0,
+                "directions_jump": 0,
+                "directions_rough": 0,
+                "directions_smooth": 3,
+                "evaluations": 246,
+                "exceptions": 0,
+                "extra_evaluations": 0,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/smoothness",
+                "path": "results/weak/isothermal/simple/jax_cpu_dense_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "largest_irregularity",
+              "point": "simulator_truth",
+              "reason": "Of 6 slices at the sampled scale: all smooth. Not seen: structure narrower than the spacing (0.001 and 1e-05), or below 0.001 of a slice's range (a jump must be about 0.002 of it, and more on a slope)",
+              "status": "passed",
+              "threshold_id": "irregularity_v1",
+              "tolerance": 0.001,
+              "unit": "fraction of the slice's range",
+              "value": 3.0549255143060826e-11
+            }
+          }
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "DESKTOP-H143S82",
+          "measured_at": "2026-12-23T09:28:18Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.8.17.1",
+        "run_id": "properties/01b25f8dc6bb967741c9",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "dense",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_dense_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "dimensionless",
+        "validation": {
+          "reason": "Each check carries its own verdict; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "probes_recorded": 6
+        }
+      },
+      {
         "class": "optimal",
         "day_zero": "2026.10.25.1",
         "decision_id": "point-source-source-source-plane-standard-gpu-a100",
@@ -223750,6 +224016,257 @@
         "values": {
           "abs_delta_log_likelihood": 0.00025241801267839037,
           "tolerance": 2.737315264651772
+        }
+      },
+      {
+        "class": "secondary",
+        "day_zero": null,
+        "decision_id": null,
+        "evidence": {
+          "fragment": null,
+          "path": "results/point_source_source/source_plane/simple/jax_cpu_na_fp64/local_laptop/properties.json"
+        },
+        "figures": [],
+        "host_class": "local_laptop",
+        "id": "lifecycle/d2c1aaf55824fcb82f73",
+        "identity": {
+          "backend": "cpu",
+          "device": "cpu",
+          "hardware_details": {
+            "autotune_cache_entries_at_start": 0,
+            "backend": "cpu",
+            "cache_fresh": false,
+            "cpu_count": 12,
+            "device": "cpu:0",
+            "hostname": "DESKTOP-H143S82",
+            "omp_num_threads": "1",
+            "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+          },
+          "library_version": "2026.8.17.1",
+          "precision": "float64",
+          "software": {
+            "PyAutoArray.library_revisions": "73fe33df1dfb6291ccd44a1fbd14339365cb6d84",
+            "PyAutoArray.library_versions": "2026.8.17.1",
+            "PyAutoFit.library_revisions": "595baaab2ce1a10175f9dfc2321602edb30ad85f",
+            "PyAutoFit.library_versions": "2026.8.17.1",
+            "PyAutoGalaxy.library_revisions": "ea3412d06d923dc7097c341149dce9edc6526336",
+            "PyAutoGalaxy.library_versions": "2026.8.17.1",
+            "PyAutoLens": "2026.8.17.1",
+            "PyAutoLens.library_revisions": "50af69d6ad6377c6e5e6e0d63a929c0ea87b01b6",
+            "PyAutoLens.library_versions": "2026.8.17.1",
+            "PyAutoNerves.library_revisions": "cbb6cec365d45676dcecabe03ba7f84ad08dcf05",
+            "PyAutoNerves.library_versions": "2026.8.17.1",
+            "autolens_profiling.library_revisions": "f413df1c3ff5af7f2d5c5b7892c8edc0c114e57d",
+            "finufft.dependency_versions": "2.5.1",
+            "jax.dependency_versions": "0.12.0.1",
+            "jaxlib.dependency_versions": "0.12.0.1",
+            "nufftax.dependency_versions": "0.6.1",
+            "numba.dependency_versions": "0.68.1",
+            "numpy.dependency_versions": "2.5.4",
+            "scipy.dependency_versions": "1.17.1"
+          },
+          "unknowns": {}
+        },
+        "instrument": "simple",
+        "likelihood": {
+          "dataset_type": "point_source_source",
+          "variant": "source_plane"
+        },
+        "limitations": [
+          "undesignated_regime_or_host: host local_laptop inherits the optimal role of designation point-source-source-source-plane-standard-cpu-many-core (standard regime, cpu_many_core) without its decision_id",
+          "properties_backend: these checks describe the jax likelihood only"
+        ],
+        "location": "cell",
+        "measured_at": "2026-12-23T09:28:36Z",
+        "measurement": "properties",
+        "method": {
+          "cache_state": null,
+          "id": "properties-witness",
+          "repetitions": null,
+          "statistic": null,
+          "synchronization": null,
+          "unknowns": {
+            "cache_state": "A properties witness checks the likelihood's values; not a timing.",
+            "repetitions": "A properties witness checks the likelihood's values; not a timing.",
+            "statistic": "A properties witness checks the likelihood's values; not a timing.",
+            "synchronization": "A properties witness checks the likelihood's values; not a timing.",
+            "warmup": "A properties witness checks the likelihood's values; not a timing."
+          },
+          "warmup": null
+        },
+        "metric": "probes_recorded",
+        "model_variant": "default",
+        "pointers": {},
+        "properties": {
+          "parameterisation": {
+            "description": "The model's free parameters, in physical units",
+            "id": "free_parameters",
+            "n_parameters": 5
+          },
+          "points": [
+            {
+              "description": "Median of every free prior, which is the true lens of the simulation",
+              "id": "prior_median",
+              "values": {
+                "galaxies.lens.mass.centre.centre_0": 0.0,
+                "galaxies.lens.mass.centre.centre_1": 0.0,
+                "galaxies.lens.mass.einstein_radius": 1.6,
+                "galaxies.lens.mass.ell_comps.ell_comps_0": 0.05263158,
+                "galaxies.lens.mass.ell_comps.ell_comps_1": 0.0
+              }
+            }
+          ],
+          "probes": {
+            "local_shape": {
+              "evidence": {
+                "fragment": "/probes/local_shape",
+                "path": "results/point_source_source/source_plane/simple/jax_cpu_na_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "point": "prior_median",
+              "reason": "Only for a smooth likelihood; smoothness found: spike",
+              "status": "unsupported"
+            },
+            "mock_truth": {
+              "counts": {
+                "evaluations": 32,
+                "exceptions": 0,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/mock_truth",
+                "path": "results/point_source_source/source_plane/simple/jax_cpu_na_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "chi_squared_bias",
+              "point": "prior_median",
+              "reason": "Mean chi-squared is +0.0148 from the expected 6 (as a fraction), +/- 0.072; scatter 0.408 +/- 0.037. A bias of 0.31 would be found in about 9 runs of 10 with many degrees of freedom, as few as half at 6, fewer below. Not agreed for this likelihood: mock_bias_se_v1 = 3 (only for weak). At the proposed values it would pass",
+              "status": "inconclusive",
+              "threshold_id": "mock_bias_se_v1",
+              "tolerance": 3.0,
+              "uncertainty": 0.07212848551829153,
+              "unit": "fraction of the expected chi-squared",
+              "value": 0.014770945272742919
+            },
+            "parameter_limits": {
+              "evidence": {
+                "fragment": "/probes/parameter_limits",
+                "path": "results/point_source_source/source_plane/simple/jax_cpu_na_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "point": "prior_median",
+              "reason": "No free parameter has a finite prior limit",
+              "status": "unsupported"
+            },
+            "prior_finite": {
+              "counts": {
+                "declined_but_finite": 0,
+                "evaluations": 256,
+                "exceptions": 0,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/prior_finite",
+                "path": "results/point_source_source/source_plane/simple/jax_cpu_na_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "failure_fraction",
+              "point": null,
+              "reason": "256 of 256 evaluations returned a finite value",
+              "status": "passed",
+              "uncertainty": 0.0073919282129357115,
+              "unit": "fraction of the prior",
+              "value": 0.0
+            },
+            "repeatability": {
+              "counts": {
+                "evaluations": 30,
+                "exceptions": 0,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/repeatability",
+                "path": "results/point_source_source/source_plane/simple/jax_cpu_na_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "largest_change",
+              "point": "prior_median",
+              "reason": "Largest change 0 in log-likelihood over a second call, a fresh compile, a batch, a reversed batch",
+              "status": "passed",
+              "unit": "log_likelihood",
+              "value": 0.0
+            },
+            "smoothness": {
+              "counts": {
+                "directions_flat": 0,
+                "directions_jump": 0,
+                "directions_rough": 2,
+                "directions_smooth": 1,
+                "evaluations": 572,
+                "exceptions": 0,
+                "extra_evaluations": 326,
+                "failures": 0,
+                "gradients": 0,
+                "infinite": 0,
+                "nan": 0,
+                "rejected": 0
+              },
+              "evidence": {
+                "fragment": "/probes/smoothness",
+                "path": "results/point_source_source/source_plane/simple/jax_cpu_na_fp64/local_laptop/properties.json"
+              },
+              "expectation": null,
+              "metric": "largest_irregularity",
+              "point": "prior_median",
+              "reason": "Of 6 slices at the sampled scale: spike in 2 (a kink or spike counts as a rough direction). 326 extra evaluations around irregular places. Not seen: structure narrower than the spacing (0.001 and 1e-05), or below 0.001 of a slice's range (a jump must be about 0.002 of it, and more on a slope)",
+              "status": "failed",
+              "threshold_id": "irregularity_v1",
+              "tolerance": 0.001,
+              "unit": "fraction of the slice's range",
+              "value": 0.06566851086576657
+            }
+          }
+        },
+        "provenance": {
+          "has_provenance": true,
+          "host": "DESKTOP-H143S82",
+          "measured_at": "2026-12-23T09:28:36Z",
+          "qualified": false,
+          "unknowns": {}
+        },
+        "regime": "standard",
+        "release_pin": "2026.8.17.1",
+        "run_id": "properties/6b2d3a491d7dd79e7e20",
+        "setup": {
+          "backend": "jax",
+          "device": "cpu",
+          "operator": "na",
+          "precision": "fp64",
+          "threads": null,
+          "transformer": "na"
+        },
+        "setup_id": "jax_cpu_na_fp64",
+        "status": "current",
+        "superseded_by": null,
+        "unit": "dimensionless",
+        "validation": {
+          "reason": "Each check carries its own verdict; not an accepted baseline.",
+          "status": "unreviewed"
+        },
+        "values": {
+          "probes_recorded": 6
         }
       },
       {
