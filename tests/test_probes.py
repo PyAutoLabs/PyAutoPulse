@@ -10,7 +10,17 @@ from test_freeze import LENS
 from test_ingest import _decisions
 from test_script_timings import DATA, NOW, _snapshot
 
-from pulse import ORGAN_ROOT, board, catalogue, freeze, ingest, setup_browser, summary
+from pulse import (
+    ORGAN_ROOT,
+    board,
+    catalogue,
+    freeze,
+    gradients,
+    ingest,
+    properties,
+    setup_browser,
+    summary,
+)
 
 V3 = ("profiling-summary", 3)
 
@@ -420,16 +430,42 @@ def test_new_evidence_never_enters_a_frozen_baseline(v3, tmp_path):
         build(new, "properties")
 
 
+def _without_properties(page):
+    """A rendered board less its property columns, their note and the Likelihood Properties section.
+
+    Everything else, the at-a-glance speeds and gradient answers included, stays.
+    """
+    page = page.replace(properties.GLANCE_NOTE, "").replace(properties.GLANCE_EMPTY, "")
+    if page.startswith("<!doctype"):
+        assert properties.glance_head() in page
+        page = page.replace(properties.glance_head(), "")
+        page = re.sub(r'<td class="property">.*?</td>', "", page)
+        start, end = '<h2 id="likelihood-properties">', '<h2 id="gradients">'
+    else:
+        lines = page.split("\n")
+        first = lines.index(f"## {gradients.GLANCE_TITLE}")
+        last = lines.index("## Profiling Timings")
+        for i in range(first, last):
+            if lines[i].startswith("|"):
+                cells = re.split(r"(?<!\\)\|", lines[i])
+                lines[i] = "|".join(cells[:5] + cells[8:])
+        page = "\n".join(lines)
+        start, end = f"## {properties.TITLE}", f"## {gradients.TITLE}"
+    return page[: page.index(start)] + page[page.index(end) :]
+
+
 def test_the_board_renders_unchanged_runtime_content(v3):
     old, new = _snapshot(v3), _snapshot(_with_new_evidence(v3))
     assert setup_browser.render(new) == setup_browser.render(old)
     assert setup_browser.markdown(new) == setup_browser.markdown(old)
     assert setup_browser.detail_pages(new, "?", "p") == setup_browser.detail_pages(old, "?", "p")
-    # The gradient sections show the failed run; without it, the whole page is unchanged.
+    # The gradient sections show the failed run. Without it, only the property columns
+    # and Likelihood Properties, which show the property record, differ.
     assert "Failed: out of memory" in board.render_html([new], NOW, campaign_data=DATA)
     del new.doc["failures"]
     for render in (board.render_html, board.render_markdown):
-        assert render([new], NOW, campaign_data=DATA) == render([old], NOW, campaign_data=DATA)
+        a, b = (render([s], NOW, campaign_data=DATA) for s in (old, new))
+        assert a != b and _without_properties(a) == _without_properties(b)
 
 
 def test_an_unqualified_property_record_moves_no_timing_total_or_state(v3):
@@ -449,9 +485,10 @@ def test_an_unqualified_property_record_moves_no_timing_total_or_state(v3):
     assert board.qualification(b).startswith("6/6 records")
     for total in (board.lifecycle, board.coverage, lambda s: board.counts([s])):
         assert total(b) == total(a)
-    del new["failures"]  # shown by the gradient sections; the property record never is
+    del new["failures"]  # shown by the gradient sections; the property record has its own
     for render in (board.render_html, board.render_markdown):
-        assert render([b], NOW, campaign_data=DATA) == render([a], NOW, campaign_data=DATA)
+        with_it, without = (render([s], NOW, campaign_data=DATA) for s in (b, a))
+        assert _without_properties(with_it) == _without_properties(without)
     # The validator and the receipt still count every record in the capture.
     assert ingest.lifecycle_counts(new)["current"] == ingest.lifecycle_counts(v3)["current"] + 1
     assert catalogue.timing_doc(v3) is v3

@@ -645,4 +645,4 @@ def test_captured_text_is_escaped(doc):
     assert "<img" not in md
     for line in md.splitlines():
         if line.startswith("| "):
-            assert len(re.findall(r"(?<!\\)\|", line)) in (9, 11)
+            assert len(re.findall(r"(?<!\\)\|", line)) in (12, 11)

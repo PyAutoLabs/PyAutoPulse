@@ -412,7 +412,12 @@ repeat, is it finite, is it smooth. The ordinary v3 record rules apply, plus:
   `counts.evaluations`. `unsupported` and `not_measured` carry no measurement.
 - `counts` needs `evaluations`, `failures` (numerical faults such as NaN) and
   `rejected` (models the likelihood declines). The last two are different things
-  and together cannot exceed `evaluations`. Other named counts are allowed.
+  and together cannot exceed `evaluations`. Other named counts are allowed. A
+  `smoothness` probe may give `directions_smooth`, `directions_jump`,
+  `directions_rough` and `directions_flat`: how many tested directions were each.
+  A jump is a sudden break in the value; a kink, a narrow spike or scatter is rough.
+  They are optional; the board uses them to say what a check found. `nan`, `infinite`,
+  `exceptions` and `gradients` are kinds of `failures`; the board shows those above 0.
 - `tolerance` (non-negative) and `threshold_id` say what the producer compared
   with. A `null` number needs a reason in the `unknowns` of the same object.
 
@@ -477,9 +482,9 @@ is still valid. When present:
 
 **Failures** (`failures`, an optional top-level list). A measurement that was
 attempted and gave no usable result, such as one that ran out of memory. The board
-shows `runtime` and `gradient` failures in Every likelihood at a glance and
-Gradients ("Failed: out of memory"). Other measurements are validated but not
-shown.
+shows `runtime`, `gradient` and `properties` failures in Every likelihood at a
+glance, and the last two in Gradients and Likelihood Properties ("Failed: out of
+memory"). Other measurements are validated but not shown.
 
 - Each entry has the key fields (`likelihood`, `instrument`, `setup_id`,
   `host_class`, `model_variant`, `measurement`, `regime`, plus `run` for
@@ -684,9 +689,10 @@ nothing; a new project commit moves both.
   and its detail pages are described under the v3 contract above.
 - **Every likelihood at a glance** (`#at-a-glance`) and **Gradients**
   (`#gradients`), before and after Profiling Timings; `pulse/gradients.py`. Both
-  appear when a v3 instance has a runtime or gradient record (or a failed run of
-  either); with no gradient record the second says so. One row per
-  `pulse.catalogue.row_key`. Neither adds a hidden page.
+  appear when a v3 instance has a runtime, gradient or property record (or a
+  failed run of one); with no gradient record the second says so. One row per
+  `pulse.catalogue.row_key` (`pulse/evidence.py`), shared with Likelihood
+  Properties. None of the three adds a hidden page.
   - Speed is a current `runtime` record of the `default` variant and `standard`
     regime, from the best class on that device; a tie goes to the set-up whose
     gradient was measured, never to the faster one. A numba CPU speed is
@@ -699,6 +705,11 @@ nothing; a new project commit moves both.
   - "Use a gradient search?" is a fixed translation: Matches → Reasonable to try,
     Wrong here → Not yet, any other result → Not shown to work, no
     record → Unknown.
+    Human ruling, 2026-12-22: 'change it to "Not yet" when it isn't smooth'. So when a
+    current `smoothness` check of the default likelihood `failed`, on any set-up,
+    Reasonable to try becomes Not yet, with "the likelihood is not smooth" beneath; the
+    set-up is named if another did not fail. An unclear check changes nothing, nor do
+    other answers or the gradient result itself.
   - A row's answer uses only its `default` variant at the `standard` size. Other
     records stay in the detailed table, labelled. When the default solver
     replaced theirs (`point_solver_change`), the row reads "Not measured, older
@@ -706,6 +717,44 @@ nothing; a new project commit moves both.
   - `fd_max_rel_error` is the `h_h2_richardson` error, not the sweep's, so the
     column is headed "older check". Error at each step size is not in the
     contract; the evidence link has it.
+- **Likelihood Properties** (`#likelihood-properties`), between Profiling Timings
+  and Gradients, and the Stable?, Smooth? and Mock data columns of Every
+  likelihood at a glance; `pulse/properties.py`. With no property record the
+  section says that nothing has been measured, and has no table.
+  - Known probe names: `prior_finite`, `repeatability` and `parameter_limits`
+    (Stable?), `smoothness` (Smooth?), `mock_truth` (Mock data), and
+    `local_shape` (detailed table only). Any other name is shown as it is under
+    "Other checks", in the detailed table only.
+  - Result words follow the probe's `status`: `passed` is **Passes**, `failed` is
+    **Fails**, `inconclusive` is **Unclear**, `not_measured` is **Not measured** and
+    `unsupported` is **Cannot be checked**. At a glance, a pass and a fail read
+    Stable / Not stable, Smooth / Not smooth and Agrees / Disagrees. The board
+    compares no value with its `tolerance`. It gives the unit of a limit whose
+    `threshold_id` it knows (`LIMIT_UNITS`), else the bare limit and its id.
+  - Each record is judged on all of a column's checks, and shows its most serious
+    status (failed, then inconclusive, not_measured, unsupported, passed) with the
+    check it came from. A check the record leaves out counts as not measured, so
+    Stable needs all three from one record. The one exception is `parameter_limits`
+    with status `unsupported`, which means that no parameter has a finite prior
+    limit: Stable? is then judged on the other two, with the line "2 of 2 checks that
+    apply", and the check is left out of the unanswered checks. The detailed table
+    still says Cannot be checked. A failed `smoothness` probe with
+    direction counts reads **Jumps**, else **Rough**, else **Flat**, for the first
+    count above 0; an inconclusive one stays Unclear with that finding beneath.
+  - With several set-ups, the most serious result is shown and its set-up named.
+    One without a result never hides one that has it: it adds a line such as "not
+    measured on numba CPU". A stopped run always adds a line.
+  - A likelihood with only a property record has a row at a glance and in Likelihood
+    Properties, but not in Gradients, whose counts it never changes.
+  - `failures` read "faults" and `rejected` reads "declined". `expectation` is shown
+    beside the result and never changes it.
+  - A row counts as measured only when a check of its default likelihood ran.
+  - Every cell names its backend and device, and its class unless `optimal`. Only
+    the `default` variant at the `standard` size answers for a row; other records
+    stay in the detailed table, labelled.
+  - "Compared with last time" sets a current record against the newest
+    `superseded` one with the same key and lists each check whose status, `tolerance`
+    or `threshold_id` differs.
 - **Inference Timings table** (a `walltime-validation` instance): only
   `sampler: nautilus:mass_total[1]` records, Sampler shown as `nautilus`.
   Columns: Dataset type | Model | Instrument | Setup | Hardware class | Lens

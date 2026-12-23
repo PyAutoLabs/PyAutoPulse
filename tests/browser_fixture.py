@@ -8,6 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import property_records  # noqa: E402
+
 from pulse import board  # noqa: E402
 from pulse.ingest import Snapshot  # noqa: E402
 from pulse.registry import Instance  # noqa: E402
@@ -333,6 +335,10 @@ def write(destination):
         }
     ]
     (destination / "gradients.html").write_text(board.render_html([evidence]))
+    # The same capture with a made-up property record on every row.
+    filled = copy.deepcopy(evidence)
+    property_records.populate(filled.doc)
+    (destination / "properties.html").write_text(board.render_html([filled]))
 
 
 if __name__ == "__main__":
