@@ -55,8 +55,8 @@ campaigns:
 - id: cluster-pointsolver
   title: Cluster PointSolver robustness and performance
   status: active
-  updated: '2026-12-09'
-  next: 'Update 2026-12-09: the certified point solver has landed (autolens_profiling#545 cluster and point image-plane cells; PyAutoLens#909 CertifiedPointSolver, closed 2026-12-06), recommended for clusters while the triangle solver stays the galaxy-scale default. Remaining work: multi-plane solving. Earlier: Human decision 2026-10-23 (chat): keep the 1.0″ starting grid as the production default (decision record
+  updated: '2026-12-23'
+  next: 'Update 2026-12-23: certified solver timed with local refinement (PyAutoLens#969, closed): A100 2.6 ms per model on Pandora, 0.12 s per call on MACS J0416 at 88 families. Compile time is a library task (PyAutoLens#972). Next bounded phase: profile the 88-family solve by stage, after #972 merges. Update 2026-12-09: the certified point solver has landed (autolens_profiling#545 cluster and point image-plane cells; PyAutoLens#909 CertifiedPointSolver, closed 2026-12-06), recommended for clusters while the triangle solver stays the galaxy-scale default. Remaining work: multi-plane solving. Earlier: Human decision 2026-10-23 (chat): keep the 1.0″ starting grid as the production default (decision record
     cluster-pointsolver-starting-grid; closes the phase-1 deferral). Inputs: phase-1 simple sweep (#438), A2744 pilot
     job 412573 (1.0″ misses fewest, 2/69), starting-grid follow-up autolens_profiling#439 → #440 merged 03d36c81 (no
     fixed scale finds every image; no separation rule). Mitigation: the workspace validation check. Next bounded task:
@@ -363,8 +363,8 @@ tasks:
   status: active
   priority: normal
   path: tasks/cluster_pointsolver_speed.md
-  updated: '2026-12-04'
-  next: 'Certified point solver research recorded 2026-12-04 (Knowledge block, acceptance criteria; evidence autolens_profiling
+  updated: '2026-12-23'
+  next: 'Knowledge block 2026-12-23: run times on CPU and A100, human rulings and three candidates. Next: re-time after PyAutoLens#972 merges, then profile the MACS 88 solve by stage. Earlier: Certified point solver research recorded 2026-12-04 (Knowledge block, acceptance criteria; evidence autolens_profiling
     b2edc8e6, #543). Next: al.CertifiedPointSolver port (PyAutoLens#909), then switch the cluster workspace scripts; RAL
     CPU timing (job 419805) as an autolens_profiling follow-up. Earlier: Decision taken 2026-10-23 (human): keep 1.0″ + validation check; #439/#440 merged (03d36c81). Next: spurious-core
     candidates library task (start_dev in progress), then the workspace validation check. Check-in 2026-11-06: spurious-core
