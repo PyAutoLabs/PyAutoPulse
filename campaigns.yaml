@@ -284,11 +284,11 @@ tasks:
 - id: numba_num_threads_pin_and_delaunay_nn_remeasure
   campaign: measurement-tools
   title: Pin NUMBA_NUM_THREADS=1 in profiling cells; re-measure the DelaunayNN numba Optimal cell after PyAutoArray#677 releases
-  status: ready
+  status: superseded
   priority: medium
   path: tasks/numba_num_threads_pin_and_delaunay_nn_remeasure.md
-  updated: '2026-12-09'
-  next: 'Unblocked 2026-12-09: PyAutoArray#677 released in 2026.11.12.1; step 1 (phase 1) done. Step 2 re-measure is ready. Step 1 done differently than filed: autolens_profiling#519/#520 (merged 2026-11-05, human decision) pin only
+  updated: '2026-12-23'
+  next: 'Closed 2026-12-23 (human decision in chat): superseded by the PyAutoMind copy, draft/feature/autolens_profiling/delaunay_nn_numba_optimal_remeasure_after_677.md. Evidence below kept. Unblocked 2026-12-09: PyAutoArray#677 released in 2026.11.12.1; step 1 (phase 1) done. Step 2 re-measure is ready. Step 1 done differently than filed: autolens_profiling#519/#520 (merged 2026-11-05, human decision) pin only
     the two DelaunayNN numba cells to the Nautilus worker route (patched parallel_kernel_allowed, serial Sibson) instead
     of adding NUMBA_NUM_THREADS to THREAD_ENV_VARS. Laptop witness: patched route matches a real forked worker (1.024x);
     serial Sibson is about 1.25x prange@1 (Mind draft draft/bug/autoarray/sibson_serial_kernel_loses_allocation_hoisting.md).

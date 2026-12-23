@@ -131,8 +131,14 @@ def load(root: Path = ORGAN_ROOT) -> dict:
 
 
 def cards(data: dict, root: Path = ORGAN_ROOT) -> dict[str, dict | None]:
-    """Each task's validated campaign card (None when its file has none); shape only."""
-    return {t["id"]: card.read(Path(root) / t["path"]) for t in data["tasks"]}
+    """Each open task's validated campaign card (None when its file has none); shape only.
+
+    A closed task keeps its card as history, so it reads as having none.
+    """
+    return {
+        t["id"]: None if t["status"] in CLOSED else card.read(Path(root) / t["path"])
+        for t in data["tasks"]
+    }
 
 
 def _legend() -> str:
