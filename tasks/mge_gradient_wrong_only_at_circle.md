@@ -96,7 +96,7 @@ So JWST and SMA are the real test.
 
 - A wrong gradient could pass if its error is below 1 part in 10,000 (0.01%), or happens to vanish along all
   three random directions. At the circle the committed records are further off than that. For Hubble and
-  JWST imaging the error at the smallest steps is 0.08% to 0.41%. For SMA it is 1.9%, 0.8% and 74%, and
+  JWST imaging the error at the smallest steps is 0.08% to 0.42%. For SMA it is 1.9%, 0.8% and 74%, and
   the check never settles in the third direction. An error of the same size at the ordinary point would be
   caught; one about ten times smaller than the smallest could be missed.
 - A right gradient could fail if the likelihood is rough near the ordinary point. The witness then names
