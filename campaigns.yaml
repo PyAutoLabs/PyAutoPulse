@@ -622,7 +622,7 @@ tasks:
   priority: medium
   path: tasks/mge_gradient_wrong_only_at_circle.md
   updated: '2026-12-23'
-  next: 'Waits for autolens_profiling#581 (a gradient check at two points). Set to ready once it is merged. About 10 minutes.'
+  next: 'Waits for autolens_profiling#581 (a gradient check at two points) and the producer half of PyAutoPulse#121 (both points in the catalogue). Set to ready once both are merged. About 10 minutes.'
   evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/581
 - id: properties_same_on_gpu
   campaign: laptop-checks

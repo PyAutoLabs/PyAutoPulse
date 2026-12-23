@@ -42,9 +42,15 @@ Filed: 2026-12-23 (Adaptation phase 9, PyAutoPulse#121)
 Nautilus workers run the serial build of the Sibson kernel. It was 1.25 times slower than the other build
 on this laptop, and #757 set out to remove that. It was checked on a cloud machine only.
 
-- **If yes**, the penalty is gone where it was found. The planned RAL re-measure should expect little or no
-  serial penalty, so its 3-10% band should be frozen again, lower, before it runs.
+- **If yes**, the penalty is gone where it was found. The planned RAL re-measure can drop the 1.25 factor
+  from its expectation. Most of the rise it expects would remain: the day-zero run used 8 threads
+  for this kernel and a worker uses one, which #757 does not change.
 - **If no**, the cloud result does not carry over, and the kernel needs another look before RAL time is spent.
+
+RAL has one result already. On 2026-11-12, before #757, the whole likelihood on the worker route took 1.214 s
+against 1.295 s on day zero ([autolens_profiling#529](https://github.com/PyAutoLabs/autolens_profiling/pull/529)).
+So the expected rise did not show there, though other library changes were in that run too. It timed the whole
+likelihood and did not compare the two kernels, so it does not answer this question.
 
 Any change to PyAutoArray or numba since November could also move the ratio. A yes says that the penalty
 is gone, not that #757 alone removed it.

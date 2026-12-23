@@ -23,6 +23,7 @@ card:
   dataset: imaging hst, imaging jwst and interferometer sma, all simulated
   depends-on:
     - https://github.com/PyAutoLabs/autolens_profiling/pull/581
+    - https://github.com/PyAutoLabs/PyAutoPulse/issues/121
     - https://github.com/PyAutoLabs/autolens_profiling/blob/07a9cf2d00631a7c2bd4c95b25349f544fa357ba/wiki/research/gradient_correctness_sweep.md
   proposer: profiling-conductor
   routes: [pulse]
@@ -50,8 +51,12 @@ ordinary point.
 
 ## Before starting
 
-The card needs autolens_profiling#581 (witness version 3) on `main`. Stop if `VERSION` in
-`scripts/misc/tooling/gradient_witness.py` is not 3: an older witness checks one point only.
+Two autolens_profiling changes must be on `main`:
+
+- **#581**, witness version 3. Stop if `VERSION` in `scripts/misc/tooling/gradient_witness.py` is not 3: an
+  older witness checks one point only.
+- **The producer half of PyAutoPulse#121**, which puts both points in the catalogue. Stop if `points` is missing from
+  `gradient_candidate` in `scripts/misc/tooling/build_catalogue.py`: Pulse would show one point only.
 
 ## Steps
 
@@ -89,9 +94,11 @@ So JWST and SMA are the real test.
 
 ## Could the answer be wrong?
 
-- A wrong gradient could pass if its error is below 1 part in 10,000, or happens to vanish along all
-  three random directions. The errors seen at the circle are 0.01% to 0.4%, so an error of the smallest
-  size could be missed.
+- A wrong gradient could pass if its error is below 1 part in 10,000 (0.01%), or happens to vanish along all
+  three random directions. At the circle the committed records are further off than that. For Hubble and
+  JWST imaging the error at the smallest steps is 0.08% to 0.41%. For SMA it is 1.9%, 0.8% and 74%, and
+  the check never settles in the third direction. An error of the same size at the ordinary point would be
+  caught; one about ten times smaller than the smallest could be missed.
 - A right gradient could fail if the likelihood is rough near the ordinary point. The witness then names
   "rough_function" as the likely cause. The answer is still no, and the report must say so.
 
