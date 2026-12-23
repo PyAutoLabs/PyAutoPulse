@@ -466,6 +466,7 @@ is still valid. When present:
   `directions`, a non-empty list of `{forward_slope, backward_slope, agree}`.
   Each may be `null` with an `unknowns` reason. `passed` means `agree` is true in
   every direction.
+- `points` (optional): the result at each point checked; see Gradient points.
 
 ```json
 {
@@ -478,6 +479,46 @@ is still valid. When present:
     {"forward_slope": 3.0, "backward_slope": -3.0, "agree": false}
   ]
 }
+```
+
+**Gradient points** (`points`, optional, inside the gradient block, only under
+`step_sweep`). A gradient can be wrong at one special point and right beside it, so
+a witness may check more than one. The first entry is the point that the block's
+other fields describe; the next is an ordinary point close to it, away from any
+special value. A block without `points` was checked at one point, as before.
+
+- `id` (unique in the block) and `description` (where the point is, in plain words).
+- `status`: `pass`, `fail` or `not_assessed`. `reason` is needed with
+  `not_assessed`, and with a `fail` that lists no classes.
+- `finite`: whether the gradient there is a finite number; `null` when it was not
+  evaluated.
+- `sweep_classes`: one class per direction, as in `fd_sweep_classes`; `null` when no
+  direction was checked.
+- `causes`: one entry per direction, `null` where it agrees and otherwise the
+  producer's likely cause: `wrong_gradient`, `rough_function`, `high_curvature`,
+  `precision_limited` or `insufficient_evidence`. `null` when `sweep_classes` is.
+- `continuity` (optional): as above, at this point.
+- Consistency: a point passes exactly when its gradient is finite and every
+  direction agrees; a non-finite gradient or a `mismatch` is a `fail`. With
+  `points`, `fd_status` is `pass` only when every point passes, `fail` when any
+  fails, and otherwise `not_assessed`. `fd_sweep_classes` (`[]` when the point has
+  none), `finite` and, when given, `continuity` equal the first point's.
+
+```json
+[
+  {
+    "id": "prior_medians", "description": "Every parameter at its prior median",
+    "status": "fail", "finite": true,
+    "sweep_classes": ["mismatch", "mismatch", "mismatch"],
+    "causes": ["wrong_gradient", "rough_function", "rough_function"]
+  },
+  {
+    "id": "ordinary", "description": "Every parameter moved by about 1%",
+    "status": "pass", "finite": true,
+    "sweep_classes": ["agree", "agree", "agree"],
+    "causes": [null, null, null]
+  }
+]
 ```
 
 **Failures** (`failures`, an optional top-level list). A measurement that was
