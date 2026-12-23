@@ -193,6 +193,13 @@ campaigns:
     (wiki/project/p4_backend_parity.md on the branch) awaits human rulings. Next: last legs -> 4e PR -> Pulse lens-walltime
     refresh; then phase 5 scoping.'
   evidence: https://github.com/PyAutoLabs/autolens_inference/pull/58
+- id: laptop-checks
+  title: Small checks on the laptop
+  status: parked
+  updated: '2026-12-23'
+  next: 'Three short experiments, each with a card. None needs RAL, and none changes a baseline. To run them, the human
+    sets this campaign to active and names pulse:laptop-checks in a shift brief.'
+  evidence: https://github.com/PyAutoLabs/PyAutoPulse/issues/121
 tasks:
 - id: setup_baseline_campaign
   campaign: setup-baseline
@@ -608,3 +615,30 @@ tasks:
     seeds miss group and cluster curves; coarse 0.2" fallback detector caught 47/47 failures. Record:
     https://github.com/PyAutoLabs/PyAutoMind/blob/main/complete/2026/11/critical-curves-jax-viz-feasibility.md'
   evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/522
+- id: mge_gradient_wrong_only_at_circle
+  campaign: laptop-checks
+  title: Is the Gaussian-light gradient wrong only at a perfect circle?
+  status: blocked
+  priority: medium
+  path: tasks/mge_gradient_wrong_only_at_circle.md
+  updated: '2026-12-23'
+  next: 'Waits for autolens_profiling#581 (a gradient check at two points). Set to ready once it is merged. About 10 minutes.'
+  evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/581
+- id: properties_same_on_gpu
+  campaign: laptop-checks
+  title: Do the first two property results hold on a GPU?
+  status: ready
+  priority: medium
+  path: tasks/properties_same_on_gpu.md
+  updated: '2026-12-23'
+  next: 'Run both likelihoods on the laptop GPU. About 5 minutes.'
+  evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/577
+- id: sibson_serial_kernel_after_757
+  campaign: laptop-checks
+  title: Did PyAutoArray#757 remove the serial Sibson penalty on the laptop?
+  status: ready
+  priority: medium
+  path: tasks/sibson_serial_kernel_after_757.md
+  updated: '2026-12-23'
+  next: 'One witness run on the laptop. About 5 minutes.'
+  evidence: https://github.com/PyAutoLabs/PyAutoArray/pull/757
