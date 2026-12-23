@@ -746,6 +746,21 @@ nothing; a new project commit moves both.
   - "Use a gradient search?" is a fixed translation: Matches → Reasonable to try,
     Wrong here → Not yet, any other result → Not shown to work, no
     record → Unknown.
+  - A record with `points` is as good as its worst point. When only the first point
+    fails and every other matches, the result is **Wrong at one point** (likewise Not
+    settled, Not smooth, Flat steps or Not finite at one point), with "matches at the
+    second point" beneath, and the answer is Not yet, with "it fails at one point"
+    beneath. Any other failure keeps its plain word and names the point. A first
+    point that matches beside one that was not checked is **Matches at one point**
+    and Not shown to work. So Reasonable to try needs every point checked to match.
+  - A record that checked fewer points does not disagree with one that checked more:
+    the row shows the fuller one, and says which device checked the second point.
+  - Causes are the producer's, shown as likely: `wrong_gradient` is "wrong gradient",
+    `rough_function` "rough likelihood", `high_curvature` "curves too sharply to
+    check", `precision_limited` "slope too small to measure" and
+    `insufficient_evidence` "cause unclear". The Why column gives them for each point.
+  - Superseded gradient records are listed under the table: laptop runs as Laptop
+    checks, which the producer never makes current, and the rest as Earlier results.
     Human ruling, 2026-12-22: 'change it to "Not yet" when it isn't smooth'. So when a
     current `smoothness` check of the default likelihood `failed`, on any set-up,
     Reasonable to try becomes Not yet, with "the likelihood is not smooth" beneath; the
@@ -856,6 +871,9 @@ list of:
 - `cause_known`: `true` only when a linked record establishes the cause for every
   row the note covers, or a human ruling accepts it. The page counts rows under a
   `false` note as not confirmed.
+- `second_point` (optional): text or a list of `not_checked`, `matches` and `fails`.
+  The note applies only while the record's second point reads so; a record of one
+  point is `not_checked`. Without it the note applies to all three.
 - `cpu_gpu_gap` (optional): `true` names the note's rows under "CPU and GPU
   disagree".
 - `accepted_by_human`: `true` or `false`; `true` also needs `accepted_source`, a

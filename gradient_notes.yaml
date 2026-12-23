@@ -11,6 +11,8 @@
 # label: optional; only "Not smooth", for no_plateau.
 # cause_known: true only when a linked record establishes the cause for every row the note covers,
 #   or a human ruling accepts it. The page counts the rows of the other notes as not confirmed.
+# second_point: optional; text or a list of not_checked, matches and fails. The note applies only
+#   while the record's second point reads so (a record of one point is not_checked). Default: any.
 # cpu_gpu_gap: optional; true names the note's rows under "CPU and GPU disagree".
 # accepted_by_human: true needs accepted_source, a link to the ruling. Name every
 #   instrument the ruling covered, so a likelihood added later never inherits it.
@@ -211,6 +213,7 @@ notes:
         variant: mge
         instrument: hst
       applies_to_class: mismatch
+      second_point: [not_checked, matches]
       note: >-
         The test point is the prior's central value, a perfect circle, where the
         gradient is wrong. It agrees once the model is moved slightly off the
@@ -227,9 +230,11 @@ notes:
         variant: mge
         instrument: [ao, euclid, jwst]
       applies_to_class: mismatch
+      second_point: not_checked
       note: >-
         The test point is the prior's central value, a perfect circle. That is the
-        cause measured for Hubble. It has not been confirmed for this instrument.
+        cause measured for Hubble. This record checked no other point, so it cannot
+        confirm it here.
       evidence:
         - https://github.com/PyAutoLabs/autolens_profiling/blob/07a9cf2d00631a7c2bd4c95b25349f544fa357ba/wiki/research/gradient_correctness_sweep.md
         - https://github.com/PyAutoLabs/PyAutoMind/blob/7e224ba634d8dad76323189c7034c104ea5c093f/draft/bug/autogalaxy/wrong_jax_gradient_on_mge_likelihoods_fd.md
@@ -242,6 +247,7 @@ notes:
         variant: mge
         instrument: sma
       applies_to_class: mismatch
+      second_point: not_checked
       note: >-
         The test point is the prior's central value, a perfect circle. This is
         probably the same cause as for Gaussian light imaging, but it has not been
