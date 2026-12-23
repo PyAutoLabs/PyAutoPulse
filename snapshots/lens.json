@@ -3,8 +3,8 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "f61e0b7d0ebaebac57876e158e03a43a929546fe",
-  "fetched_at": "2026-12-23T10:02:30Z",
+  "commit": "4637b9dce90bcc78d844aaa0e74128e549db3ccf",
+  "fetched_at": "2026-12-23T11:02:51Z",
   "summary": {
     "archive_record_count": 103,
     "comparison_policy": {
