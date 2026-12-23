@@ -1,6 +1,6 @@
 # PyAutoPulse — profiling dashboard
 
-<!-- pulse-campaigns:87ef787c675f2a504aa7b58c51a34a5cc6382972bf922610ba1e08c1e2c6fa67 -->
+<!-- pulse-campaigns:f83d36e2a0d419a4715cb5868c5864f80552905df252ea22a7c4c5566d3286f6 -->
 ## Profiling Check In
 
 <details><summary>Full check-in prompt</summary>
@@ -115,7 +115,7 @@ Reviewed 2026-12-23. Three short experiments, each with a card. None needs RAL, 
 
 ### Active tasks
 
-- [Is the Gaussian-light gradient wrong only at a perfect circle?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/mge_gradient_wrong_only_at_circle.md) — blocked: Waits for autolens_profiling#581 (a gradient check at two points). Set to ready once it is merged. About 10 minutes.
+- [Is the Gaussian-light gradient wrong only at a perfect circle?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/mge_gradient_wrong_only_at_circle.md) — blocked: Waits for autolens_profiling#581 (a gradient check at two points) and the producer half of PyAutoPulse#121 (both points in the catalogue). Set to ready once both are merged. About 10 minutes.
 - [Do the first two property results hold on a GPU?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/properties_same_on_gpu.md) — ready: Run both likelihoods on the laptop GPU. About 5 minutes.
 - [Did PyAutoArray#757 remove the serial Sibson penalty on the laptop?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/sibson_serial_kernel_after_757.md) — ready: One witness run on the laptop. About 5 minutes.
 
