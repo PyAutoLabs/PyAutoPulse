@@ -14,7 +14,7 @@ card:
   stop: One measured pair, or the human parks the task.
   compute: {packets: 1, partition: ral, cpu-hours: 8, gpu-hours: 0}
   proposer: profiling-conductor
-  routes: [pulse, cortex]
+  routes: [pulse, insight]
 ```
 
 # Task
