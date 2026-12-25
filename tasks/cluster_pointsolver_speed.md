@@ -120,6 +120,42 @@ start_dev in progress). This record changes no library or workspace default.
 - spurious-core shipped (PyAutoLens#800, default residual_threshold 10.0, 2026-10-23) plus the point-solver guide (PyAutoLens#801, autolens_workspace#600/#601, HowToLens#101). Next bounded task: the workspace validation check (Mind draft draft/feature/autolens_workspace/cluster_point_solver_validation_check.md, not started).
 - [Full dated review](../checkins/2026-11-06.md). Review time doesn't refresh measurement dates, and the check-in authorizes no compute, default change, release or merge.
 
+## Knowledge (2026-12-23): certified solver run times with local refinement, CPU and A100
+
+**Sources.** [PyAutoLens#969](https://github.com/PyAutoLabs/PyAutoLens/issues/969) (closed; tables, conditions and
+limits in its comments), Mind record `complete/2026/12/certified-solve-speed.md`. RAL jobs 425138, 425139 (A100 80 GB)
+and 425143 (12 CPUs, shared node), 2026-12-22, fp64, library mains with
+[PyAutoLens#966](https://github.com/PyAutoLabs/PyAutoLens/pull/966) (`refine_levels=16`). Diagnostic timings, not
+profiling rows: they are not in `autolens_profiling` and do not qualify a baseline.
+
+| Image-plane likelihood | A100, one model | A100, best batch, per model | 12 CPUs | 1 CPU |
+|---|---|---|---|---|
+| Pandora, 7 families | 8.7 ms | 2.6 ms (64) | 0.25 s | 0.52 s |
+| MACS J0416, 8 families | 19 ms | 12.6 ms (16) | 1.05 s | 2.8 s |
+| MACS J0416, 88 families | 0.118 s | 0.116 s (2) | 7.6 s | not run |
+
+- **Refinement** adds 17-23 % per single-model call on the A100 and 6-16 % on 12 CPUs, and clears every flag at the
+  published models. No unflagged family changed or became flagged.
+- **Where a CPU call goes.** The solver alone takes 0.135 s of Pandora's 0.247 s, 0.77 s of MACS 8's 1.05 s, and
+  essentially all of MACS 88's 7.6 s.
+- **Compile time** is outside the solver (3-7 s alone, 152-281 s for the full MACS 88 likelihood). That fix is a
+  library task: [PyAutoLens#972](https://github.com/PyAutoLabs/PyAutoLens/issues/972).
+
+**Human rulings.** 2026-12-23: no cheaper solver settings while sampling; further speed-ups of the certified solver
+belong to this campaign. 2026-12-12, still standing: no warm starts from the previous model's images, no hybrid local
+searches, no Lenstool-style local search (it misses images). Any speed-up keeps every flag honest: an unproven solve
+stays flagged.
+
+**Candidates (untested hypotheses, one bounded phase at a time).**
+1. Profile the certified solve at 88 families by stage (search, finish, refinement) on the A100 and CPU. Batching two
+   models gave no gain there, so find what limits it before changing anything.
+2. Measure node throughput with one core per model. If one-core times scaled perfectly over 236 cores, a CPU node would
+   roughly match one A100 on Pandora and MACS 8; the scaling is not measured.
+3. Re-time all three cases once PyAutoLens#972 merges, since it may also shorten the part of a call outside the solver.
+
+**Not measured.** The calls a real fit needs, sampler overhead, models far from the published ones (batches were 1 %
+prior draws), and a one-core MACS 88 call.
+
 ## Knowledge (2026-12-04): certified point solver research (point_solver_robust)
 
 **Sources.** All evidence is in autolens_profiling at
