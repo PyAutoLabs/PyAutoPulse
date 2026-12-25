@@ -195,10 +195,10 @@ campaigns:
   evidence: https://github.com/PyAutoLabs/autolens_inference/pull/58
 - id: laptop-checks
   title: Small checks on the laptop
-  status: parked
-  updated: '2026-12-23'
-  next: 'Three short experiments, each with a card. None needs RAL, and none changes a baseline. To run them, the human
-    sets this campaign to active and names pulse:laptop-checks in a shift brief.'
+  status: active
+  updated: '2026-12-25'
+  next: 'Made active by the human in chat 2026-12-25 for one cloud session, which ran only mge_gradient_wrong_only_at_circle.
+    Its results (autolens_profiling PR #583) wait for the human to merge. Two experiments remain, and both need the laptop.'
   evidence: https://github.com/PyAutoLabs/PyAutoPulse/issues/121
 tasks:
 - id: setup_baseline_campaign
@@ -618,12 +618,12 @@ tasks:
 - id: mge_gradient_wrong_only_at_circle
   campaign: laptop-checks
   title: Is the Gaussian-light gradient wrong only at a perfect circle?
-  status: blocked
+  status: ready
   priority: medium
   path: tasks/mge_gradient_wrong_only_at_circle.md
-  updated: '2026-12-23'
-  next: 'Waits for autolens_profiling#581 (a gradient check at two points) and the producer half of PyAutoPulse#121 (both points in the catalogue). Set to ready once both are merged. About 10 minutes.'
-  evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/581
+  updated: '2026-12-25'
+  next: 'Run 2026-12-25 on a cloud machine; do not run it again. autolens_profiling PR #583 waits for the human. After it merges, judge it under the frozen protocol.'
+  evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/583
 - id: properties_same_on_gpu
   campaign: laptop-checks
   title: Do the first two property results hold on a GPU?
