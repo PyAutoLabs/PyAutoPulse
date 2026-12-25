@@ -1,6 +1,6 @@
 # PyAutoPulse — profiling dashboard
 
-<!-- pulse-campaigns:3a2888d1fed85d24b919a162e2b17030e9069096cd7579de5498313f9fabf57d -->
+<!-- pulse-campaigns:e6ed26c4571ebff866b118054dbcff4cfe7505f43107720efba3379270c588f9 -->
 ## Profiling Check In
 
 <details><summary>Full check-in prompt</summary>
@@ -107,15 +107,15 @@ Reviewed 2026-11-06. Timing audit #410–#412 and raw HST/MGE pilot producer #41
 
 </details>
 
-<details><summary>Small checks on the laptop — parked</summary>
+<details><summary>Small checks on the laptop — active</summary>
 
-Reviewed 2026-12-23. Three short experiments, each with a card. None needs RAL, and none changes a baseline. To run them, the human sets this campaign to active and names pulse:laptop-checks in a shift brief.
+Reviewed 2026-12-25. Made active by the human in chat 2026-12-25 for one cloud session, which ran only mge_gradient_wrong_only_at_circle. Its results (autolens_profiling PR #583) wait for the human to merge. Two experiments remain, and both need the laptop.
 
 [Campaign evidence](https://github.com/PyAutoLabs/PyAutoPulse/issues/121)
 
 ### Active tasks
 
-- [Is the Gaussian-light gradient wrong only at a perfect circle?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/mge_gradient_wrong_only_at_circle.md) — blocked: Waits for autolens_profiling#581 (a gradient check at two points) and the producer half of PyAutoPulse#121 (both points in the catalogue). Set to ready once both are merged. About 10 minutes.
+- [Is the Gaussian-light gradient wrong only at a perfect circle?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/mge_gradient_wrong_only_at_circle.md) — ready: Run 2026-12-25 on a cloud machine; do not run it again. autolens_profiling PR #583 waits for the human. After it merges, judge it under the frozen protocol.
 - [Do the first two property results hold on a GPU?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/properties_same_on_gpu.md) — ready: Run both likelihoods on the laptop GPU. About 5 minutes.
 - [Did PyAutoArray#757 remove the serial Sibson penalty on the laptop?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/sibson_serial_kernel_after_757.md) — ready: One witness run on the laptop. About 5 minutes.
 
