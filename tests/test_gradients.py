@@ -10,7 +10,7 @@ import pytest
 import yaml
 from conftest import SHA_A, fixture_doc
 
-from pulse import ORGAN_ROOT, board, gradients, setup_browser
+from pulse import ORGAN_ROOT, board, catalogue, gradients, setup_browser
 from pulse.ingest import Snapshot
 from pulse.registry import Instance
 
@@ -531,6 +531,8 @@ def test_a_minimal_note_loads(tmp_path):
         ({"cause_known": ...}, "missing"),
         ({"cause_known": "no"}, "cause_known"),
         ({"cpu_gpu_gap": "yes"}, "cpu_gpu_gap"),
+        ({"second_point": "maybe"}, "second_point"),
+        ({"second_point": []}, "second_point"),
         ({"likelihood": []}, "likelihood"),
         ({"accepted_by_human": "yes"}, "accepted_by_human"),
         ({"accepted_by_human": True}, "accepted_source"),
@@ -562,6 +564,259 @@ def test_a_broken_notes_file_is_refused(tmp_path, text):
 def test_repeated_note_ids_are_refused(tmp_path):
     with pytest.raises(ValueError, match="repeated"):
         _notes(tmp_path, item=[GOOD, GOOD])
+
+
+# ---- more than one point ----
+
+MGE = ("imaging", "mge", "euclid")
+OK = {"status": "pass", "finite": True, "sweep_classes": ["agree"] * 3, "causes": [None] * 3}
+BAD = {
+    "status": "fail",
+    "finite": True,
+    "sweep_classes": ["mismatch"] * 3,
+    "causes": ["rough_function", "wrong_gradient", "rough_function"],
+}
+ROUGH = {**BAD, "sweep_classes": ["no_plateau"] * 3, "causes": ["insufficient_evidence"] * 3}
+FLAT = {**BAD, "sweep_classes": ["zero"] * 3, "causes": ["precision_limited"] * 3}
+NAN = {**BAD, "finite": False, "sweep_classes": None, "causes": None, "reason": "NaN in 2 of 9."}
+SKIPPED = {**NAN, "status": "not_assessed", "finite": None, "reason": "No finite value"}
+
+
+def set_points(record, *points):
+    """Give a record these points, with a verdict and first-point fields that agree with them."""
+    told = [p["status"] for p in points]
+    status = next((s for s in ("fail", "not_assessed") if s in told), "pass")
+    record["gradient"].update(
+        fd_status=status,
+        fd_sweep_classes=points[0]["sweep_classes"] or [],
+        finite=points[0]["finite"] is not False,
+        hazard=status == "fail",
+        hazard_reasons=["it fails"] if status == "fail" else [],
+        points=[
+            {"id": f"p{i}", "description": f"Place {i}", **copy.deepcopy(p)}
+            for i, p in enumerate(points)
+        ],
+    )
+
+
+def both(doc, *points, key=MGE):
+    for r in records(doc, *key):
+        set_points(r, *points)
+
+
+@pytest.mark.parametrize(
+    "points,word,detail,use",
+    [
+        ((OK, OK), "Matches", "at both points", ("Reasonable to try", "ok", "")),
+        (
+            (BAD, OK),
+            "Wrong at one point",
+            "matches at the second point; likely causes: rough likelihood, wrong gradient",
+            ("Not yet", "warn", "it fails at one point"),
+        ),
+        (
+            (NAN, OK),
+            "Not finite at one point",
+            "matches at the second point",
+            ("Not yet", "warn", "it fails at one point"),
+        ),
+        (
+            (FLAT, OK),
+            "Flat steps at one point",
+            "matches at the second point; likely cause: slope too small to measure",
+            ("Not yet", "warn", "it fails at one point"),
+        ),
+        (
+            (OK, NAN),
+            "Not finite",
+            "at the second point only",
+            ("Not shown to work", "warn", ""),
+        ),
+        (
+            (OK, BAD),
+            "Wrong here",
+            "at the second point only; likely causes: rough likelihood, wrong gradient",
+            ("Not yet", "bad", ""),
+        ),
+        (
+            (ROUGH, ROUGH),
+            "Not settled",
+            "at both points; cause unclear",
+            ("Not shown to work", "warn", ""),
+        ),
+        (
+            (BAD, FLAT),
+            "Wrong here",
+            "flat steps at the second point; likely causes: slope too small to measure, "
+            "rough likelihood, wrong gradient",
+            ("Not yet", "bad", ""),
+        ),
+        (
+            (OK, SKIPPED),
+            "Matches at one point",
+            "second point not checked",
+            ("Not shown to work", "warn", ""),
+        ),
+        (
+            (BAD, SKIPPED),
+            "Wrong here",
+            "second point not checked; likely causes: rough likelihood, wrong gradient",
+            ("Not yet", "bad", ""),
+        ),
+        ((OK, OK, NAN), "Not finite", "matches at 2 of 3 points", None),
+    ],
+)
+def test_the_result_names_the_points_it_holds_for(doc, points, word, detail, use):
+    both(doc, *points)
+    check = catalogue._Check()
+    catalogue._gradient(check, records(doc, *MGE)[0]["gradient"], "example")
+    assert check.errors == []
+    assert (answer(doc, *MGE)[0], answer(doc, *MGE)[2]) == (word, detail)
+    assert use is None or gradients.use_gradient(row(doc, *MGE)) == use
+    for text in (
+        gradients.glance_html([snap(doc)], NOTES),
+        "\n".join(gradients.glance_markdown([snap(doc)], NOTES)),
+    ):
+        assert word in text and detail in text
+
+
+def test_a_record_of_one_point_does_not_disagree_with_a_fuller_one(doc):
+    [cpu] = records(doc, *MGE, device="cpu")
+    set_points(cpu, BAD, OK)
+    word, _, detail = answer(doc, *MGE)
+    assert word == "Wrong at one point" and detail.endswith("; second point checked on CPU only")
+    set_points(cpu, OK, OK)
+    assert answer(doc, *MGE)[::2] == (
+        "CPU and GPU differ",
+        "CPU: Matches; GPU: Wrong here",
+    )
+    assert gradients.use_gradient(row(doc, *MGE))[0] == "Not shown to work"
+
+
+@pytest.mark.parametrize(
+    "cpu,gpu,word,detail,use",
+    [
+        (
+            (FLAT, SKIPPED),
+            (FLAT,),
+            "Flat steps",
+            "second point not checked; likely cause: slope too small to measure",
+            ("Not shown to work", "warn", ""),
+        ),
+        (
+            (OK, SKIPPED),
+            (OK, OK),
+            "Matches",
+            "at both points; second point checked on GPU only",
+            ("Not shown to work", "warn", "second point not checked on CPU"),
+        ),
+        (
+            (NAN, SKIPPED),
+            (NAN, OK),
+            "Not finite at one point",
+            "matches at the second point; second point checked on GPU only",
+            ("Not yet", "warn", "it fails at one point"),
+        ),
+        ((OK, OK), (OK,), "Matches", "at both points; second point checked on CPU only", None),
+        ((OK, SKIPPED), (OK,), "Matches at one point", "second point not checked", None),
+        ((OK, NAN), (OK, OK), "CPU and GPU differ", "CPU: Not finite; GPU: Matches", None),
+    ],
+)
+def test_an_unchecked_point_is_no_disagreement(doc, cpu, gpu, word, detail, use):
+    set_points(records(doc, *MGE, device="cpu")[0], *cpu)
+    set_points(records(doc, *MGE, device="gpu")[0], *gpu)
+    assert answer(doc, *MGE)[::2] == (word, detail)
+    assert use is None or gradients.use_gradient(row(doc, *MGE)) == use
+
+
+def test_the_word_key_explains_each_one_point_result(doc):
+    def key():
+        return {w: text for w, _, text in gradients.word_key(records(doc, *MGE))}
+
+    assert not {"… at one point", "Matches at one point"} & set(key())
+    both(doc, BAD, OK)
+    assert "fails at the first" in key()["… at one point"] and "Matches at one point" not in key()
+    both(doc, OK, SKIPPED)
+    assert "not checked" in key()["Matches at one point"] and "… at one point" not in key()
+
+
+def test_the_circle_note_never_contradicts_a_second_point(doc):
+    def notes(key):
+        return [n.id for n in gradients.notes_for(records(doc, *key)[0], NOTES, "lens")]
+
+    hubble = ("imaging", "mge", "hst")
+    assert (notes(MGE), notes(hubble)) == (["mge-circle-other"], ["mge-circle-hubble"])
+    for points, expected in (((BAD, OK), ["mge-circle-hubble"]), ((BAD, BAD), [])):
+        both(doc, *points)
+        both(doc, *points, key=hubble)
+        assert (notes(MGE), notes(hubble)) == ([], expected)
+    both(doc, BAD, SKIPPED)
+    assert notes(MGE) == ["mge-circle-other"]
+
+
+def test_each_point_and_its_causes_are_told(doc):
+    before = card(doc, "What is still unknown")
+    both(doc, {**BAD, "continuity": {"status": "failed", "reason": "It jumps."}}, NAN)
+    html = html_text(gradients.section_html([snap(doc)], NOTES))
+    md = "\n".join(gradients.section_markdown([snap(doc)], NOTES))
+    for text in (html, md):
+        assert "First point: 0 of 3 directions agree. Likely cause, by direction: rough" in text
+        assert "rough likelihood (2), wrong gradient (1). Second point: the gradient is" in text
+        assert "not a finite number. NaN in 2 of 9." in text
+        assert "not a proof" in text
+    assert "First point: Place 0. Directions: different value (rough likelihood);" in html
+    assert "Slopes on either side: fails (It jumps)." in html
+    assert "have no recorded cause" not in before + card(doc, "What is still unknown")
+
+
+def test_the_number_of_points_is_true_for_any_mix(doc):
+    def said():
+        return card(doc, "What is still unknown"), gradients.glance_notes([gradients.rows(doc)])[-2]
+
+    total = sum(r["measurement"] == "gradient" for r in doc["records"])
+    text, caveat = said()
+    assert gradients.ONE_POINT in text and "check at one point." in caveat
+    both(doc, BAD, SKIPPED)
+    assert gradients.ONE_POINT in said()[0]
+    both(doc, BAD, OK)
+    text, caveat = said()
+    assert f"2 of {total} gradients were checked at two points, the rest at one." in text
+    assert "a few points at most" in caveat and "fails at one of the points" in caveat
+    for r in doc["records"]:
+        if r["measurement"] == "gradient":
+            set_points(r, OK, OK)
+    assert gradients.TWO_POINTS in said()[0]
+    assert "does not prove" in said()[1]
+
+
+def test_old_records_say_nothing_of_a_second_point(doc):
+    page = gradients.glance_html([snap(doc)], NOTES) + gradients.section_html([snap(doc)], NOTES)
+    for text in (
+        "second point",
+        "at one point</b>",
+        "Likely cause, by",
+        'class="points"',
+        "Laptop",
+    ):
+        assert text not in page
+
+
+def test_a_laptop_check_is_listed_apart_and_never_answers(doc):
+    old = copy.deepcopy(records(doc, *MGE, device="cpu")[0])
+    old.update(id="laptop", status="superseded", host_class="local_laptop")
+    set_points(old, BAD, OK)
+    doc["records"].append(old)
+    assert answer(doc, *MGE)[0] == "Wrong here"
+    html = html_text(gradients.section_html([snap(doc)], NOTES))
+    md = "\n".join(gradients.section_markdown([snap(doc)], NOTES))
+    for text in (html, md):
+        assert "Laptop checks" in text and "Earlier results" not in text
+        assert "Euclid, CPU: Wrong at one point" in text and "… at one point" in text
+        assert gradients.ONE_POINT not in text
+        assert "Each gradient in the table was checked at one point in parameter space." in text
+        assert "Some results listed below the table were checked at more than one." in text
+    [line] = [x for x in md.splitlines() if x.startswith("- Imaging") and "at one point" in x]
+    assert line.endswith("/gradient.json)") and "[evidence](https://github.com/" in line
 
 
 # ---- the board ----

@@ -14,7 +14,7 @@ card:
   stop: One measured pair, or the human parks the task.
   compute: {packets: 1, partition: ral, cpu-hours: 8, gpu-hours: 0}
   proposer: profiling-conductor
-  routes: [pulse, cortex]
+  routes: [pulse, insight]
 ```
 
 # Task
@@ -45,10 +45,36 @@ def ledger(root, status="active", body=CARD):
     return data
 
 
-def test_real_card_on_measurement_tools():
+RETIRED = "numba_num_threads_pin_and_delaunay_nn_remeasure"
+
+
+def test_the_laptop_cards_fit_one_short_step():
     data = campaigns.load()
-    found = {k: v for k, v in campaigns.cards(data).items() if v}
-    assert {"numba_num_threads_pin_and_delaunay_nn_remeasure"} <= set(found)
+    found = campaigns.cards(data)
+    tasks = [t for t in data["tasks"] if t["campaign"] == "laptop-checks"]
+    assert tasks
+    for task in tasks:
+        block = found[task["id"]]
+        assert block["compute"]["partition"] == "none" and block["routes"] == ["pulse"]
+        assert block["limits"]["wall-minutes"] <= 30 and block["limits"]["threads"] <= 8
+        assert all(word in block["protocol"] for word in ("Yes if", "No if", "Unclear"))
+
+
+def test_a_retired_task_keeps_its_card_as_history_and_offers_none():
+    data = campaigns.load()
+    [task] = [t for t in data["tasks"] if t["id"] == RETIRED]
+    path = ORGAN_ROOT / task["path"]
+    assert task["status"] == "superseded" and card.read(path)
+    assert campaigns.cards(data)[RETIRED] is None
+    assert path.read_text().startswith("> **Superseded 2026-12-23**")
+
+
+@pytest.mark.parametrize("status", sorted(campaigns.CLOSED))
+def test_a_closed_task_offers_no_card(tmp_path, status):
+    ledger(tmp_path)
+    data = campaigns.load(tmp_path)
+    data["tasks"][0]["status"] = status
+    assert campaigns.cards(data, tmp_path) == {"task": None}
 
 
 def test_fixture_card_passes(tmp_path):

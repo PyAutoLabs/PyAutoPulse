@@ -193,6 +193,13 @@ campaigns:
     (wiki/project/p4_backend_parity.md on the branch) awaits human rulings. Next: last legs -> 4e PR -> Pulse lens-walltime
     refresh; then phase 5 scoping.'
   evidence: https://github.com/PyAutoLabs/autolens_inference/pull/58
+- id: laptop-checks
+  title: Small checks on the laptop
+  status: parked
+  updated: '2026-12-23'
+  next: 'Three short experiments, each with a card. None needs RAL, and none changes a baseline. To run them, the human
+    sets this campaign to active and names pulse:laptop-checks in a shift brief.'
+  evidence: https://github.com/PyAutoLabs/PyAutoPulse/issues/121
 tasks:
 - id: setup_baseline_campaign
   campaign: setup-baseline
@@ -284,11 +291,11 @@ tasks:
 - id: numba_num_threads_pin_and_delaunay_nn_remeasure
   campaign: measurement-tools
   title: Pin NUMBA_NUM_THREADS=1 in profiling cells; re-measure the DelaunayNN numba Optimal cell after PyAutoArray#677 releases
-  status: ready
+  status: superseded
   priority: medium
   path: tasks/numba_num_threads_pin_and_delaunay_nn_remeasure.md
-  updated: '2026-12-09'
-  next: 'Unblocked 2026-12-09: PyAutoArray#677 released in 2026.11.12.1; step 1 (phase 1) done. Step 2 re-measure is ready. Step 1 done differently than filed: autolens_profiling#519/#520 (merged 2026-11-05, human decision) pin only
+  updated: '2026-12-23'
+  next: 'Closed 2026-12-23 (human decision in chat): superseded by the PyAutoMind copy, draft/feature/autolens_profiling/delaunay_nn_numba_optimal_remeasure_after_677.md. Evidence below kept. Unblocked 2026-12-09: PyAutoArray#677 released in 2026.11.12.1; step 1 (phase 1) done. Step 2 re-measure is ready. Step 1 done differently than filed: autolens_profiling#519/#520 (merged 2026-11-05, human decision) pin only
     the two DelaunayNN numba cells to the Nautilus worker route (patched parallel_kernel_allowed, serial Sibson) instead
     of adding NUMBA_NUM_THREADS to THREAD_ENV_VARS. Laptop witness: patched route matches a real forked worker (1.024x);
     serial Sibson is about 1.25x prange@1 (Mind draft draft/bug/autoarray/sibson_serial_kernel_loses_allocation_hoisting.md).
@@ -608,3 +615,30 @@ tasks:
     seeds miss group and cluster curves; coarse 0.2" fallback detector caught 47/47 failures. Record:
     https://github.com/PyAutoLabs/PyAutoMind/blob/main/complete/2026/11/critical-curves-jax-viz-feasibility.md'
   evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/522
+- id: mge_gradient_wrong_only_at_circle
+  campaign: laptop-checks
+  title: Is the Gaussian-light gradient wrong only at a perfect circle?
+  status: blocked
+  priority: medium
+  path: tasks/mge_gradient_wrong_only_at_circle.md
+  updated: '2026-12-23'
+  next: 'Waits for autolens_profiling#581 (a gradient check at two points) and the producer half of PyAutoPulse#121 (both points in the catalogue). Set to ready once both are merged. About 10 minutes.'
+  evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/581
+- id: properties_same_on_gpu
+  campaign: laptop-checks
+  title: Do the first two property results hold on a GPU?
+  status: ready
+  priority: medium
+  path: tasks/properties_same_on_gpu.md
+  updated: '2026-12-23'
+  next: 'Run both likelihoods on the laptop GPU. About 5 minutes.'
+  evidence: https://github.com/PyAutoLabs/autolens_profiling/pull/577
+- id: sibson_serial_kernel_after_757
+  campaign: laptop-checks
+  title: Did PyAutoArray#757 remove the serial Sibson penalty on the laptop?
+  status: ready
+  priority: medium
+  path: tasks/sibson_serial_kernel_after_757.md
+  updated: '2026-12-23'
+  next: 'One witness run on the laptop. About 5 minutes.'
+  evidence: https://github.com/PyAutoLabs/PyAutoArray/pull/757
