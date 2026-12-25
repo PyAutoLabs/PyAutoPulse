@@ -15,7 +15,7 @@ The card is the task file's first fenced ```` ```yaml ```` block, placed before 
       stop: <when the campaign ends either way>
       compute: {packets: 2, partition: ral, cpu-hours: 40, gpu-hours: 0}
       proposer: profiling-conductor
-      routes: [pulse, cortex]
+      routes: [pulse, insight]
     ```
 
 A task file without one simply has no card: it is reported, never picked.
@@ -66,7 +66,8 @@ KINDS = {"experiment", "review"}
 LIMITS_REQUIRED = {"wall-minutes", "memory-gb", "threads"}
 LIMITS_FIELDS = {*LIMITS_REQUIRED, "evaluations", "compile-minutes"}
 PROPOSERS = {"profiling-conductor", "samplers-faculty", "protocol"}
-ROUTES = {"pulse", "insight", "cortex", "memory"}
+#: Not the Cortex: Adaptation is for software, and the Cortex records science.
+ROUTES = {"pulse", "insight", "memory"}
 
 #: The largest number a new field may hold: refuses inf and absurd integers.
 MAX_NUMBER = 1e12
