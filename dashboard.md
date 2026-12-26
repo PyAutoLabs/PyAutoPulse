@@ -1,6 +1,6 @@
 # PyAutoPulse — profiling dashboard
 
-<!-- pulse-campaigns:e6ed26c4571ebff866b118054dbcff4cfe7505f43107720efba3379270c588f9 -->
+<!-- pulse-campaigns:b7618db0af746c61b8445c7508f6c753d405f0c7ccb3c18811223ebf7f659c9c -->
 ## Profiling Check In
 
 <details><summary>Full check-in prompt</summary>
@@ -52,6 +52,17 @@ Reviewed 2026-12-23. Update 2026-12-23: certified solver timed with local refine
 ### Active tasks
 
 - [Cluster PointSolver — robustness, analysis settings and performance](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/cluster_pointsolver_speed.md) — active: Knowledge block 2026-12-23: run times on CPU and A100, human rulings and three candidates. Next: re-time after PyAutoLens#972 merges, then profile the MACS 88 solve by stage. Earlier: Certified point solver research recorded 2026-12-04 (Knowledge block, acceptance criteria; evidence autolens_profiling b2edc8e6, #543). Next: al.CertifiedPointSolver port (PyAutoLens#909), then switch the cluster workspace scripts; RAL CPU timing (job 419805) as an autolens_profiling follow-up. Earlier: Decision taken 2026-10-23 (human): keep 1.0″ + validation check; #439/#440 merged (03d36c81). Next: spurious-core candidates library task (start_dev in progress), then the workspace validation check. Check-in 2026-11-06: spurious-core shipped (PyAutoLens#800, default residual_threshold 10.0, 2026-10-23) plus the point-solver guide (PyAutoLens#801, autolens_workspace#600/#601, HowToLens#101). Next bounded task: the workspace validation check (Mind draft draft/feature/autolens_workspace/cluster_point_solver_validation_check.md, not started).
+
+</details>
+
+<details><summary>Joint multi-exposure and multi-wavelength likelihoods — awaiting-compute-go</summary>
+
+Reviewed 2026-12-26. Two likelihoods which solve several datasets together: multi_dataset/delaunay_joint (four Euclid exposures, one source) and multi_dataset/delaunay_joint_colour (HST F814W and F160W, with and without colour regularization). No reference timing exists. Four draft RAL submits (28 legs, two CPU arrays and two A100 jobs) wait for the human&#x27;s go on each packet. CPU pilots on a cloud machine, not reference timings, numba on one thread: 1.42 s per call for the four exposures; two wavelengths 8.49 s with colour regularization and 2.21 s without. Next: run the packets, commit the rows, then propose the designations.
+
+[Campaign evidence](https://github.com/PyAutoLabs/autolens_profiling/blob/main/results/misc/likelihood_breakdown/multi_dataset_joint_cloud_cpu_2026_12_26/README.md)
+
+### Active tasks
+
 
 </details>
 
