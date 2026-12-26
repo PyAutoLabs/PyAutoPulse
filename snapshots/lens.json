@@ -3,8 +3,8 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "summary_path": "dashboard/catalogue.json",
-  "commit": "39719e166c7c216d982859e1ff98f455277c6af8",
-  "fetched_at": "2026-12-26T17:57:37Z",
+  "commit": "ff886f8dc2cb225cf98e88b26445a589a9ece3ed",
+  "fetched_at": "2026-12-26T19:12:53Z",
   "summary": {
     "archive_record_count": 103,
     "comparison_policy": {
@@ -2192,7 +2192,7 @@
     },
     "evidence_updated_at": null,
     "evidence_updated_at_reason": "No common measurement wall-clock across legacy evidence; inspect each record's measured_at.",
-    "generated_at": "2026-12-26T16:32:48Z",
+    "generated_at": "2026-12-26T17:59:33Z",
     "hazards": [],
     "limitations": [
       "Phase-0 labels (autolens_profiling#442): nothing was re-measured. A current record is the canonical cell row on a reference host class for a planned baseline cell.",
@@ -8430,7 +8430,7 @@
         "setup_id": "jax_cpu_dense_fp64"
       }
     ],
-    "producer_revision": "5c96e301620cad8551247d27e171c2d509b7cc0f",
+    "producer_revision": "3c879fe627ff27a654c867c0832b4716524426bf",
     "project": "autolens_profiling",
     "recommendations": [],
     "records": [
