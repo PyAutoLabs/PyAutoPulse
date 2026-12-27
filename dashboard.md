@@ -1,6 +1,6 @@
 # PyAutoPulse — profiling dashboard
 
-<!-- pulse-campaigns:b7618db0af746c61b8445c7508f6c753d405f0c7ccb3c18811223ebf7f659c9c -->
+<!-- pulse-campaigns:536f0199746214228a882d1141bd4ab7f7a58de9687f2ca215ba4187de190c13 -->
 ## Profiling Check In
 
 <details><summary>Full check-in prompt</summary>
@@ -115,6 +115,7 @@ Reviewed 2026-11-06. Timing audit #410–#412 and raw HST/MGE pilot producer #41
 - [MGE likelihood_breakdown steps are cumulative and `linear_gaussians` is reported as 0](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/mge_likelihood_breakdown_steps_are_cumulative_an.md) — ready: Unchanged and unissued (no GitHub refs, 2026-10-04). Select one bounded step when measurement-tools is prioritised. Check-in 2026-11-06: unchanged (no autolens_profiling PR/issue, Mind record or measurement touching it since the last review).
 - [jax_profiling/gradient/imaging/pixelization.py: 3.2% of its pin move is unattributed](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/gradient_pixelization_pin_residual_drift.md) — ready: Unchanged and unissued (PyAutoArray#490 merged 2026-08-26). Select one bounded step when prioritised. Check-in 2026-11-06: unchanged (no autolens_profiling PR/issue, Mind record or measurement touching it since the last review).
 - [Pair JAX/XLA env vars with measured compile and run times, per backend](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/pair_jax_xla_env_vars_with_measured.md) — ready: Unchanged and unissued. Context: the jax-version policy is now released (2026.10.7.1 libraries require Nerves with the JAX deadlock exclusions). Select one bounded step when prioritised. Check-in 2026-11-06: unchanged (no autolens_profiling PR/issue, Mind record or measurement touching it since the last review).
+- [How much can batching speed up each GPU likelihood?](https://github.com/PyAutoLabs/PyAutoPulse/blob/main/tasks/gpu_batch_gain_pilot.md) — ready: Let the rectangular runtime cell time a list of batch sizes, through a Mind prompt. Then one A100 job of up to 1 GPU hour, which needs the human&#x27;s go.
 
 </details>
 

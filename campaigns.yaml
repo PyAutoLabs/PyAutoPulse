@@ -653,3 +653,13 @@ tasks:
   updated: '2026-12-23'
   next: 'One witness run on the laptop. About 5 minutes.'
   evidence: https://github.com/PyAutoLabs/PyAutoArray/pull/757
+- id: gpu_batch_gain_pilot
+  campaign: measurement-tools
+  title: How much can batching speed up each GPU likelihood?
+  status: ready
+  priority: medium
+  path: tasks/gpu_batch_gain_pilot.md
+  updated: '2026-12-27'
+  next: 'Let the rectangular runtime cell time a list of batch sizes, through a Mind prompt. Then one A100 job of up to
+    1 GPU hour, which needs the human''s go.'
+  evidence: https://github.com/PyAutoLabs/autolens_profiling/blob/902f102b7cb8418839dca0cc7d30c7c2dd9d203b/results/misc/likelihood_breakdown/point_source_image/gpu_bottleneck_map_hpc_ral_a100_fp64.json
