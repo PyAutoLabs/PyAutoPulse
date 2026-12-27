@@ -642,3 +642,13 @@ tasks:
   updated: '2026-12-23'
   next: 'One witness run on the laptop. About 5 minutes.'
   evidence: https://github.com/PyAutoLabs/PyAutoArray/pull/757
+- id: gpu_floor_and_limit_pilot
+  campaign: measurement-tools
+  title: How far is each GPU likelihood from its floor, and what limits it?
+  status: ready
+  priority: medium
+  path: tasks/gpu_floor_and_limit_pilot.md
+  updated: '2026-12-27'
+  next: 'Add the batch sweep, hand counts and calibration cell to autolens_profiling through a Mind prompt. Then one A100
+    job of up to 2 GPU hours, which needs the human''s go.'
+  evidence: https://github.com/PyAutoLabs/autolens_profiling/blob/902f102b7cb8418839dca0cc7d30c7c2dd9d203b/results/misc/likelihood_breakdown/point_source_image/gpu_bottleneck_map_hpc_ral_a100_fp64.json
