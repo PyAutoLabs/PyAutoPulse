@@ -3,8 +3,8 @@
   "organ": "pulse",
   "repo": "PyAutoPulse",
   "status": "yellow",
-  "headline": "3 projects · 2167 records · 0 cached",
-  "updated": "2026-12-23T10:02:36Z",
+  "headline": "3 projects · 2167 records · 2 cached",
+  "updated": "2026-12-27T11:35:53Z",
   "pages_url": "https://pyautolabs.github.io/PyAutoPulse/",
   "items": [
     {
@@ -20,6 +20,56 @@
           "label": "Open the project dashboard",
           "kind": "link",
           "target": "https://pyautolabs.github.io/autolens_profiling/",
+          "safety": "read_only"
+        }
+      ]
+    },
+    {
+      "id": "pulse:fit:cached",
+      "severity": "yellow",
+      "state": "stale",
+      "text": "fit: fetch unavailable; showing cached capture a6b21599 from 2026-12-21T20:07:58Z",
+      "reason": "GET https://raw.githubusercontent.com/PyAutoLabs/autofit_profiling/a6b2159925154e0f29916e13697115fef1ac65ed/dashboard/catalogue.json: HTTP Error 503: Backend.max_conn reached",
+      "url": "https://github.com/PyAutoLabs/PyAutoPulse/blob/main/receipts/fit.json",
+      "prompt": null,
+      "actions": [
+        {
+          "id": "fetch",
+          "label": "Re-fetch this instance",
+          "kind": "command",
+          "target": "bin/pyauto-pulse fetch --instance fit",
+          "safety": "read_only"
+        },
+        {
+          "id": "open",
+          "label": "Open the project dashboard",
+          "kind": "link",
+          "target": "https://pyautolabs.github.io/autofit_profiling/",
+          "safety": "read_only"
+        }
+      ]
+    },
+    {
+      "id": "pulse:lens-walltime:cached",
+      "severity": "yellow",
+      "state": "stale",
+      "text": "lens-walltime: fetch unavailable; showing cached capture 8a1a39b6 from 2026-12-23T10:05:05Z",
+      "reason": "GET https://raw.githubusercontent.com/PyAutoLabs/autolens_inference/8a1a39b642b1d5b0228ff81f63a21d4d4d8dd5be/dashboard/walltime_validation.json: HTTP Error 503: Backend.max_conn reached",
+      "url": "https://github.com/PyAutoLabs/PyAutoPulse/blob/main/receipts/lens-walltime.json",
+      "prompt": null,
+      "actions": [
+        {
+          "id": "fetch",
+          "label": "Re-fetch this instance",
+          "kind": "command",
+          "target": "bin/pyauto-pulse fetch --instance lens-walltime",
+          "safety": "read_only"
+        },
+        {
+          "id": "open",
+          "label": "Open the project dashboard",
+          "kind": "link",
+          "target": "https://pyautolabs.github.io/autolens_inference/",
           "safety": "read_only"
         }
       ]
