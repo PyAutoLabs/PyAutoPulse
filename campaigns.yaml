@@ -66,6 +66,17 @@ campaigns:
     bounded task: the workspace validation check, filed as Mind draft draft/feature/autolens_workspace/cluster_point_solver_validation_check.md
     (not started). Lifecycle 2e cluster rows (#490) are the day-zero cluster cells. No default changed.'
   evidence: https://github.com/PyAutoLabs/autolens_profiling/blob/03d36c810b2a4f7d31342d9a75f46cd7fe10f43a/results/notes/cluster_pointsolver_campaign.md
+- id: joint-multi-dataset
+  title: Joint multi-exposure and multi-wavelength likelihoods
+  status: awaiting-compute-go
+  updated: '2026-12-26'
+  next: 'Two likelihoods which solve several datasets together: multi_dataset/delaunay_joint (four Euclid exposures,
+    one source) and multi_dataset/delaunay_joint_colour (HST F814W and F160W, with and without colour regularization).
+    No reference timing exists. Four draft RAL submits (28 legs, two CPU arrays and two A100 jobs) wait for the human''s
+    go on each packet. CPU pilots on a cloud machine, not reference timings, numba on one thread: 1.42 s per call for
+    the four exposures; two wavelengths 8.49 s with colour regularization and 2.21 s without. Next: run the packets,
+    commit the rows, then propose the designations.'
+  evidence: https://github.com/PyAutoLabs/autolens_profiling/blob/main/results/misc/likelihood_breakdown/multi_dataset_joint_cloud_cpu_2026_12_26/README.md
 - id: interferometer
   title: Interferometer likelihood and streaming
   status: parked
