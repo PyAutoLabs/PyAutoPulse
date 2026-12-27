@@ -6,14 +6,12 @@
   "resolved_commit": "a6b2159925154e0f29916e13697115fef1ac65ed",
   "summary_path": "dashboard/catalogue.json",
   "source": "remote",
-  "fetched_at": "2026-12-27T11:35:50Z",
-  "outcome": "unavailable",
-  "schema": null,
-  "version": null,
-  "record_count": null,
-  "errors": [
-    "GET https://raw.githubusercontent.com/PyAutoLabs/autofit_profiling/a6b2159925154e0f29916e13697115fef1ac65ed/dashboard/catalogue.json: HTTP Error 503: Backend.max_conn reached"
-  ],
-  "cached_from": "2026-12-21T20:07:58Z",
-  "refreshed_at": null
+  "fetched_at": "2026-12-27T21:48:32Z",
+  "outcome": "ok",
+  "schema": "profiling-summary",
+  "version": 2,
+  "record_count": 157,
+  "errors": [],
+  "cached_from": null,
+  "refreshed_at": "2026-12-27T21:48:32Z"
 }
