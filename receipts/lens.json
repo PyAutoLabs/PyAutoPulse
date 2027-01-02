@@ -3,10 +3,10 @@
   "repo": "autolens_profiling",
   "github": "PyAutoLabs/autolens_profiling",
   "branch": "main",
-  "resolved_commit": "3807663e3bca3d7efa9b61d67d7259d08c071616",
+  "resolved_commit": "f4afff856e3cb3225025bcef813fb6167e49d8e6",
   "summary_path": "dashboard/catalogue.json",
   "source": "remote",
-  "fetched_at": "2027-01-01T16:05:23Z",
+  "fetched_at": "2027-01-02T00:06:48Z",
   "outcome": "ok",
   "schema": "profiling-summary",
   "version": 3,
@@ -18,5 +18,5 @@
     "superseded": 957,
     "archived": 103
   },
-  "refreshed_at": "2027-01-01T16:05:23Z"
+  "refreshed_at": "2027-01-02T00:06:48Z"
 }
